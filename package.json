@@ -1,0 +1,16 @@
+{
+  "name": "junqi-tszyuntsi",
+  "version": "2.0.0",
+  "private": true,
+  "description": "军棋 · Цзюньци — китайские военные шахматы: автономная игра и сетевой сервер со скрытыми фигурами",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node build.mjs",
+    "test": "node build.mjs && node tests/engine.test.mjs && node tests/build.test.mjs && node tests/server.test.mjs",
+    "test:browser": "node tests/browser.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

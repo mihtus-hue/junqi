@@ -1,0 +1,39 @@
+# systemd-юнит для 军棋-сервера.
+# 1) положить файл как /etc/systemd/system/junqi.service
+# 2) sudo useradd --system --home /opt/junqi --shell /usr/sbin/nologin junqi
+# 3) sudo systemctl daemon-reload && sudo systemctl enable --now junqi
+# 4) журнал: sudo journalctl -u junqi -f
+
+[Unit]
+Description=Junqi (Chinese military chess) game server
+Documentation=https://github.com/USER/junqi
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=junqi
+Group=junqi
+WorkingDirectory=/opt/junqi
+Environment=NODE_ENV=production
+Environment=PORT=8080
+Environment=MOVE_MS=60000
+Environment=GRACE_MS=60000
+ExecStart=/usr/bin/node /opt/junqi/server.js
+Restart=always
+RestartSec=2
+
+# ограничения прав: серверу нужен только собственный каталог и сеть
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/junqi
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+// Сборка: 1) вставляет общий движок и общие значки в автономный junqi.html,
+//          2) собирает styles.css для онлайн-клиента (стили junqi.html + app-extra.css).
+// Запуск: node build.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const write = (f, s) => fs.writeFileSync(path.join(ROOT, f), s);
+
+const engine = read('engine.js').replace(/^export /gm, '').trim();
+const glyphs = read('glyphs.js').replace(/^export /gm, '').trim();
+
+/* ---------- 1. автономный junqi.html ---------- */
+let html = read('junqi.html');
+const re = /(\/\/ ===== ENGINE START =====\n)[\s\S]*?(\n\/\/ ===== ENGINE END =====)/;
+if (!re.test(html)) throw new Error('в junqi.html нет маркеров // ===== ENGINE START/END =====');
+html = html.replace(re, (m, start, end) => start + engine + end);
+
+const reGlyphs = /(\/\/ ===== GLYPHS START =====\n)[\s\S]*?(\n\s*\/\/ ===== GLYPHS END =====)/;
+if (!reGlyphs.test(html)) throw new Error('в junqi.html нет маркеров // ===== GLYPHS START/END =====');
+html = html.replace(reGlyphs, (m, start, end) => start + glyphs + end);
+write('junqi.html', html);
+
+/* ---------- 2. styles.css ---------- */
+const cssMatch = html.match(/<style>\r?\n([\s\S]*?)\r?\n<\/style>/);
+if (!cssMatch) throw new Error('в junqi.html нет блока <style>');
+const extra = read('app-extra.css').trimEnd();
+write(
+  'styles.css',
+  '/* Сгенерировано build.mjs: стили junqi.html + app-extra.css. Правьте источники, а не этот файл. */\n'
+  + cssMatch[1] + '\n\n/* ---------- онлайн-клиент ---------- */\n' + extra + '\n',
+);
+
+console.log('build ok: junqi.html <- engine.js; styles.css <- junqi.html + app-extra.css');

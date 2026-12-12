@@ -1,0 +1,16 @@
+# зависимости и локальные настройки
+node_modules/
+.env
+.env.*
+
+# служебные файлы браузера и тестов
+.edge-tmp/
+check.html
+*-check.png
+*.log
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

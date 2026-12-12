@@ -1,0 +1,5 @@
+# Единый перевод строки (LF) во всех текстовых файлах: на сервере Linux
+# конфиги nginx и systemd не должны получить CRLF при клонировании на Windows.
+* text=auto eol=lf
+
+*.png binary
