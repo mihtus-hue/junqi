@@ -19,9 +19,14 @@ Environment=NODE_ENV=production
 Environment=PORT=8080
 Environment=MOVE_MS=60000
 Environment=GRACE_MS=60000
+Environment=DB_FILE=/var/lib/junqi/junqi.db
 ExecStart=/usr/bin/node /opt/junqi/server.js
 Restart=always
 RestartSec=2
+
+# каталог для SQLite создаётся и принадлежит пользователю junqi
+StateDirectory=junqi
+StateDirectoryMode=0750
 
 # ограничения прав: серверу нужен только собственный каталог и сеть
 NoNewPrivileges=true

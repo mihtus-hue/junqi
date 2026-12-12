@@ -9,6 +9,12 @@ check.html
 *-check.png
 *.log
 
+# локальная база партий
+*.db
+*.db-wal
+*.db-shm
+data/
+
 # ОС и редакторы
 .DS_Store
 Thumbs.db

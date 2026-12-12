@@ -1,15 +1,20 @@
 # 军棋 · Цзюньци — сервер без внешних зависимостей.
 # Сборка: docker build -t junqi .
-# Запуск: docker run -d --name junqi --restart=always -p 8080:8080 junqi
-FROM node:22-alpine
+# Запуск: docker run -d --name junqi --restart=always -p 8080:8080 -v junqi-data:/data junqi
+FROM node:24-alpine
 
 WORKDIR /app
 
 # npm install не нужен: зависимостей нет, копируем только файлы, которые раздаёт сервер.
-COPY package.json server.js engine.js app.html app.js glyphs.js styles.css ./
+COPY package.json server.js store.js engine.js app.html app.js glyphs.js styles.css ./
+
+# база партий живёт в томе, чтобы пережить пересоздание контейнера
+RUN mkdir -p /data && chown node:node /data
+VOLUME /data
 
 ENV PORT=8080
 ENV NODE_ENV=production
+ENV DB_FILE=/data/junqi.db
 EXPOSE 8080
 
 # процесс не работает под root

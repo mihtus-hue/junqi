@@ -14,13 +14,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { QI } from './engine.js';
+import { openStore } from './store.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 // Версия протокола — растёт при несовместимых изменениях формата сообщений.
 const PROTOCOL = 3;
-const VERSION = '3.0.1';
+const VERSION = '3.1.0';
 
 const STATIC = {
   '/': ['app.html', 'text/html; charset=utf-8'],
@@ -174,9 +175,12 @@ export function createApp(opts = {}) {
   const trustProxy = opts.trustProxy ?? (process.env.TRUST_PROXY === '1');
   const roomsPerIp = opts.roomsPerIp ?? 10;
   const connsPerIp = opts.connsPerIp ?? 24;
+  const store = opts.store || null;
+  const persistRooms = !!store;
 
   const rooms = new Map();
   const conns = new Set();
+  let closed = false;
   const ipStats = new Map();   // ip -> { conns, rooms, reset }
   const startedAt = Date.now();
 
@@ -203,6 +207,8 @@ export function createApp(opts = {}) {
   }
 
   /* ---------- таймер хода ---------- */
+  const anyOnline = room => ['red', 'blue'].some(s => room.players[s] && room.players[s].connected);
+
   function clearTimer(room) {
     if (room.moveTimer) { clearTimeout(room.moveTimer); room.moveTimer = null; }
     room.deadline = 0;
@@ -211,6 +217,8 @@ export function createApp(opts = {}) {
   function armTimer(room) {
     if (room.moveTimer) { clearTimeout(room.moveTimer); room.moveTimer = null; }
     if (room.status !== 'playing') { room.deadline = 0; return; }
+    // Пока оба офлайн (например, партия восстановлена после перезапуска), часы стоят.
+    if (!anyOnline(room)) { room.deadline = 0; return; }
     room.deadline = Date.now() + moveMs;
     room.moveTimer = setTimeout(() => {
       if (room.status !== 'playing') return;
@@ -240,6 +248,24 @@ export function createApp(opts = {}) {
   function revealAll(room) {
     if (!room.state) return;
     for (const k in room.state.pieces) room.revealed.add(room.state.pieces[k].id);
+  }
+
+  // Финальная позиция и журнал уходят в архив (таблица games).
+  function archiveGame(room) {
+    if (closed || !store) return;
+    try {
+      store.archiveGame({
+        code: room.code,
+        finishedAt: Date.now(),
+        winner: room.winner,
+        reason: room.reason,
+        redName: room.players.red ? room.players.red.name : null,
+        blueName: room.players.blue ? room.players.blue.name : null,
+        moves: room.seq,
+        log: room.log,
+        state: room.state,
+      });
+    } catch (err) { console.error('не удалось сохранить партию в архив', room.code, err.message); }
   }
 
   /* ---------- запись хода ---------- */
@@ -274,6 +300,7 @@ export function createApp(opts = {}) {
       revealAll(room);
       log(room, `Партия окончена: победа ${who} — ${REASON[ev.reason] || ev.reason}`, 'win');
       clearTimer(room);
+      archiveGame(room);
     } else {
       armTimer(room);
     }
@@ -309,7 +336,12 @@ export function createApp(opts = {}) {
     if (p && p.conn && p.conn.open) p.conn.send(snapshot(room, p));
   }
 
+  // Каждая рассылка — это изменение состояния: сохраняем комнату в SQLite.
   function broadcast(room) {
+    if (closed) return;
+    if (persistRooms) {
+      try { store.saveRoom(room); } catch (err) { console.error('не удалось сохранить комнату', room.code, err.message); }
+    }
     for (const side of ['red', 'blue']) sendSnap(room, room.players[side]);
   }
 
@@ -363,6 +395,43 @@ export function createApp(opts = {}) {
     armTimer(room);
   }
 
+  // Восстановление активных комнат из SQLite после перезапуска сервера.
+  function restoreRooms() {
+    if (!store) return 0;
+    let count = 0;
+    try {
+      for (const row of store.loadRooms(Date.now() - roomTtlMs)) {
+        if (rooms.has(row.code)) continue;
+        const room = newRoom(row.code);
+        room.createdAt = row.createdAt || room.createdAt;
+        room.status = row.status === 'playing' ? 'playing' : 'waiting';
+        room.state = row.state || null;
+        room.revealed = new Set(Array.isArray(row.revealed) ? row.revealed : []);
+        room.log = Array.isArray(row.log) ? row.log : [];
+        room.seq = Number(row.seq) || 0;
+        room.winner = row.winner || null;
+        room.reason = row.reason || null;
+        room.rematch = row.rematch || { red: false, blue: false };
+        room.lastMove = row.lastMove || null;
+        for (const p of row.players || []) {
+          room.players[p.side] = {
+            token: p.token,
+            name: p.name,
+            side: p.side,
+            conn: null,
+            connected: false,
+            graceTimer: null,
+          };
+        }
+        rooms.set(room.code, room);
+        count += 1;
+      }
+    } catch (err) {
+      console.error('не удалось восстановить комнаты:', err.message);
+    }
+    return count;
+  }
+
   /* ---------- сообщения ---------- */
   function doCreate(client, msg) {
     if (rooms.size >= maxRooms) return error(client.conn, 'busy', 'Сервер перегружен, попробуйте позже');
@@ -398,6 +467,7 @@ export function createApp(opts = {}) {
       attach(client, room, p);
       room.lastActivity = Date.now();
       if (room.status === 'playing') log(room, `${p.name} вернулся в партию.`, 'info');
+      if (room.status === 'playing') armTimer(room);
       client.conn.send({ t: 'room', code, token: p.token, side: p.side, reconnected: true });
       broadcast(room);
       return;
@@ -444,6 +514,7 @@ export function createApp(opts = {}) {
     clearTimer(room);
     log(room, `${player.name} сдался. Победа за ${colorWord(room.winner)}.`, 'win');
     room.lastActivity = Date.now();
+    archiveGame(room);
     broadcast(room);
   }
 
@@ -472,7 +543,11 @@ export function createApp(opts = {}) {
     client.room = null;
     client.player = null;
     room.lastActivity = Date.now();
-    if (!room.players.red && !room.players.blue) { clearTimer(room); rooms.delete(room.code); }
+    if (!room.players.red && !room.players.blue) {
+      clearTimer(room);
+      rooms.delete(room.code);
+      if (store) { try { store.deleteRoom(room.code); } catch (err) { console.error('store delete error', err.message); } }
+    }
     else broadcast(room);
   }
 
@@ -523,9 +598,12 @@ export function createApp(opts = {}) {
         revealAll(room);
         clearTimer(room);
         log(room, `${player.name} не вернулся. Победа за ${colorWord(room.winner)} по неявке.`, 'win');
+        archiveGame(room);
         broadcast(room);
       }, graceMs);
     }
+    // если оба офлайн — останавливаем часы, чтобы ходы не делались в пустоту
+    if (!anyOnline(room)) clearTimer(room);
     broadcast(room);
   }
 
@@ -560,6 +638,14 @@ export function createApp(opts = {}) {
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
+    const sendJson = (status, body) => {
+      res.writeHead(status, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        ...SECURITY_HEADERS,
+      });
+      res.end(JSON.stringify(body));
+    };
 
     if (url.pathname === '/healthz') {
       const players = [...rooms.values()].reduce((n, r) =>
@@ -571,15 +657,26 @@ export function createApp(opts = {}) {
         rooms: rooms.size,
         players,
         conns: conns.size,
+        persisted: persistRooms,
         uptimeSec: Math.round((Date.now() - startedAt) / 1000),
       });
-      res.writeHead(200, {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
-        ...SECURITY_HEADERS,
-      });
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS });
       res.end(body);
       return;
+    }
+
+    // Архив завершённых партий (только если включено хранилище).
+    if (url.pathname === '/api/games') {
+      if (!store) return sendJson(503, { error: 'archives-disabled' });
+      const limit = Number(url.searchParams.get('limit') || 20);
+      return sendJson(200, { games: store.listGames(limit) });
+    }
+    if (url.pathname.startsWith('/api/games/')) {
+      if (!store) return sendJson(503, { error: 'archives-disabled' });
+      const code = decodeURIComponent(url.pathname.slice('/api/games/'.length)).toUpperCase().slice(0, 12);
+      const game = store.getGame(code);
+      if (!game) return sendJson(404, { error: 'not-found' });
+      return sendJson(200, game);
     }
 
     const entry = STATIC[url.pathname];
@@ -655,6 +752,7 @@ export function createApp(opts = {}) {
       if (!busy && now - room.lastActivity > roomTtlMs) {
         clearTimer(room);
         rooms.delete(code);
+        if (store) { try { store.deleteRoom(code); } catch (err) { console.error('store delete error', err.message); } }
       }
     }
   }, 60000);
@@ -672,12 +770,20 @@ export function createApp(opts = {}) {
   if (heartbeat.unref) heartbeat.unref();
 
   function close() {
+    closed = true;
     clearInterval(sweep);
     clearInterval(heartbeat);
-    for (const room of rooms.values()) clearTimer(room);
+    for (const room of rooms.values()) {
+      clearTimer(room);
+      for (const side of ['red', 'blue']) {
+        const p = room.players[side];
+        if (p && p.graceTimer) { clearTimeout(p.graceTimer); p.graceTimer = null; }
+      }
+    }
     for (const c of conns) { try { c.conn.close(); } catch { /* ignore */ } }
     conns.clear();
     ipStats.clear();
+    if (store) { try { store.close(); } catch { /* уже закрыта */ } }
     return new Promise(resolve => server.close(() => resolve()));
   }
 
@@ -689,6 +795,8 @@ export function createApp(opts = {}) {
     await new Promise(r => setTimeout(r, 60));
     await close();
   }
+
+  restoreRooms();
 
   return {
     server,
@@ -706,9 +814,19 @@ export function createApp(opts = {}) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const port = Number(process.env.PORT || 8080);
+  const dbFile = process.env.DB_FILE || path.join(ROOT, 'junqi.db');
+  let store = null;
+  try {
+    store = openStore(dbFile);
+    console.log(`база партий: ${dbFile}`);
+  } catch (err) {
+    console.error(`не удалось открыть SQLite (${dbFile}): ${err.message}`);
+    console.error('партии не будут сохраняться');
+  }
   const app = createApp({
     moveMs: Number(process.env.MOVE_MS || 60000),
     graceMs: Number(process.env.GRACE_MS || 60000),
+    store,
   });
   const addr = await app.listen(port);
   const shown = addr.port;
