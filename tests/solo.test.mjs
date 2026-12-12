@@ -296,6 +296,65 @@ ok(!duelReferee.includes('Лейтенант'), 'в режиме рефери п
   ok(afterCurtain.ownsBlue >= 20, 'синие видят свои фигуры: ' + afterCurtain.ownsBlue);
 }
 
+/* анимация хода не выдаёт закрытую фигуру соперника */
+async function ghostOfAiMove(visibility) {
+  return evaluate(`(async () => {
+    const sleep = ms => new Promise(r => setTimeout(r, 10));
+    const q = window.__junqi, S = q.S;
+    q.newRound();
+    S.phase = 'play';
+    S.mode = 'ai';
+    S.visibility = '${visibility}';
+    S.human = 'red'; S.aiSide = 'blue';
+    S.busy = false;
+    let id = 0;
+    const mk = (side, type) => ({ id: ++id, side, type });
+    S.game = { pieces: {
+      [QI.idx(12, 2)]: mk('red', 'junqi'),
+      [QI.idx(12, 1)]: mk('red', 'dilei'),
+      [QI.idx(9, 1)]: mk('red', 'tuanzhang'),
+      [QI.idx(1, 2)]: mk('blue', 'junqi'),
+      [QI.idx(1, 1)]: mk('blue', 'dilei'),
+      [QI.idx(7, 1)]: mk('blue', 'siling'),
+    }, turn: 'blue' };
+    S.revealed = new Set(); S.notes = new Map(); S.fallen = { red: [], blue: [] };
+    S.log = []; S.hist = []; S.states = [];
+    S.initial = { pieces: { ...S.game.pieces }, turn: 'blue' };
+    S.sel = null; S.moves = [];
+    q.render();
+    // дожидаемся конца предыдущей анимации, если она ещё идёт
+    for (let i = 0; i < 100 && document.querySelector('.ghost'); i++) await sleep(20);
+    q.scheduleAi();
+    for (let i = 0; i < 400; i++) {
+      const g = document.querySelector('.ghost');
+      if (g) {
+        return {
+          found: true,
+          back: g.classList.contains('back'),
+          backMark: !!g.querySelector('.back-mark'),
+          face: !!g.querySelector('.face, .sym'),
+          cls: g.className,
+        };
+      }
+      await sleep(10);
+    }
+    return { found: false };
+  })()`);
+}
+
+{
+  const hiddenGhost = await ghostOfAiMove('hidden');
+  ok(hiddenGhost.found, 'анимация хода компьютера найдена');
+  ok(hiddenGhost.back, 'в скрытом режиме летит рубашка: ' + hiddenGhost.cls);
+  ok(hiddenGhost.backMark, 'у рубашки есть эмблема');
+  ok(!hiddenGhost.face, 'лицо закрытой фигуры не появляется');
+
+  const openGhost = await ghostOfAiMove('open');
+  ok(openGhost.found, 'анимация в открытом режиме найдена');
+  ok(!openGhost.back, 'в открытом режиме летит лицо');
+  ok(openGhost.face, 'у открытой фигуры видны цифры или значки');
+}
+
 /* никаких ошибок на странице */
 eq(pageErrors.length, 0, 'ошибок JS нет: ' + JSON.stringify(pageErrors.slice(0, 2)));
 

@@ -21,7 +21,7 @@ const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 // Версия протокола — растёт при несовместимых изменениях формата сообщений.
 const PROTOCOL = 3;
-const VERSION = '3.1.0';
+const VERSION = '3.1.1';
 
 const STATIC = {
   '/': ['app.html', 'text/html; charset=utf-8'],

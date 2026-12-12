@@ -1500,6 +1500,8 @@ const AI = (QI) => {
   }
 
   function renderBoard() {
+    // призраки прошлых анимаций не должны переживать перерисовку (новая партия, отмена хода)
+    el.board.querySelectorAll('.ghost').forEach(g => g.remove());
     const frag = document.createDocumentFragment();
     for (let i = 0; i < QI.N; i++) frag.appendChild(makeCell(i));
     el.cells.replaceChildren(frag);
@@ -1730,14 +1732,21 @@ const AI = (QI) => {
   }
 
   /* ---------- ход и анимация ---------- */
-  function animatePath(path, pieceType, side) {
+  // visibleType === null означает «для смотрящего фигура закрыта»: рисуем рубашку,
+  // иначе анимация выдавала бы звание чужой фигуры в момент хода.
+  function animatePath(path, visibleType, side) {
     if (!path || path.length < 2) return Promise.resolve();
     const c0 = cellCenter(path[0]);
     const ghost = document.createElement('div');
-    ghost.className = 'ghost piece ' + side;
     ghost.style.width = (c0.w * 0.78) + 'px';
     ghost.style.height = (c0.h * 0.78) + 'px';
-    ghost.innerHTML = G.pieceFace(pieceType);
+    if (visibleType) {
+      ghost.className = 'ghost piece ' + side;
+      ghost.innerHTML = G.pieceFace(visibleType);
+    } else {
+      ghost.className = 'ghost piece back ' + side + '-tint';
+      ghost.innerHTML = `<span class="back-mark">${G.BACK}</span>`;
+    }
     el.board.appendChild(ghost);
     const frames = path.map(i => {
       const c = cellCenter(i);
@@ -1753,6 +1762,7 @@ const AI = (QI) => {
     const before = S.game;
     const path = QI.routePath(before, mv.from, mv.to) || [mv.from, mv.to];
     const mover = before.pieces[mv.from];
+    const moverVisible = typeVisible(mover);
 
     S.sel = null; S.moves = [];
     el.trail.innerHTML = '';
@@ -1768,7 +1778,7 @@ const AI = (QI) => {
     };
 
     const ev = QI.applyMove(before, mv);
-    await animatePath(path, mover.type, mover.side);
+    await animatePath(path, moverVisible, mover.side);
 
     S.hist.push(snapshot);
     S.game = ev.state;
@@ -1998,7 +2008,7 @@ const AI = (QI) => {
   setUnit();
 
   // отладочный доступ (используется автотестами, на игру не влияет)
-  window.__junqi = { S, render, startPlay, newRound, applySetupToGame };
+  window.__junqi = { S, render, startPlay, newRound, applySetupToGame, scheduleAi };
 })();
 // ===== UI END =====
 </script>
