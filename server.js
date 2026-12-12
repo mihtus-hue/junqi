@@ -9,6 +9,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,10 @@ import { QI } from './engine.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+
+// Версия протокола — растёт при несовместимых изменениях формата сообщений.
+const PROTOCOL = 3;
+const VERSION = '3.0.1';
 
 const STATIC = {
   '/': ['app.html', 'text/html; charset=utf-8'],
@@ -55,6 +60,7 @@ class WsConn {
     this.socket = socket;
     this.buf = Buffer.alloc(0);
     this.open = true;
+    this.lastSeen = Date.now();
     this.onmessage = () => {};
     this.onclose = () => {};
     socket.on('data', d => this._feed(d));
@@ -64,6 +70,10 @@ class WsConn {
 
   send(obj) {
     if (this.open) this._frame(1, Buffer.from(JSON.stringify(obj)));
+  }
+
+  ping() {
+    if (this.open) this._frame(9, Buffer.alloc(0));
   }
 
   close() {
@@ -98,6 +108,7 @@ class WsConn {
   }
 
   _feed(chunk) {
+    this.lastSeen = Date.now();
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
     for (;;) {
       const frame = this._parse();
@@ -111,6 +122,9 @@ class WsConn {
         return;
       } else if (frame.opcode === 9) {
         this._frame(10, frame.payload);
+      } else if (frame.opcode === 10) {
+        // pong — соединение живо
+        this.lastSeen = Date.now();
       }
     }
   }
@@ -155,9 +169,32 @@ export function createApp(opts = {}) {
   const graceMs = opts.graceMs ?? 60000;
   const roomTtlMs = opts.roomTtlMs ?? 3 * 60 * 60 * 1000;
   const maxRooms = opts.maxRooms ?? 500;
+  const heartbeatMs = opts.heartbeatMs ?? 25000;
+  const connTimeoutMs = opts.connTimeoutMs ?? 60000;
+  const trustProxy = opts.trustProxy ?? (process.env.TRUST_PROXY === '1');
+  const roomsPerIp = opts.roomsPerIp ?? 10;
+  const connsPerIp = opts.connsPerIp ?? 24;
 
   const rooms = new Map();
   const conns = new Set();
+  const ipStats = new Map();   // ip -> { conns, rooms, reset }
+  const startedAt = Date.now();
+
+  function ipOf(req) {
+    if (trustProxy) {
+      const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+      if (xff) return xff;
+    }
+    return (req.socket && req.socket.remoteAddress) || 'unknown';
+  }
+
+  function ipBucket(ip) {
+    const now = Date.now();
+    let b = ipStats.get(ip);
+    if (!b) { b = { conns: 0, rooms: 0, reset: now + 60 * 60 * 1000 }; ipStats.set(ip, b); }
+    if (now > b.reset) { b.rooms = 0; b.reset = now + 60 * 60 * 1000; }
+    return b;
+  }
 
   /* ---------- журнал комнаты ---------- */
   function log(room, text, cls) {
@@ -329,6 +366,11 @@ export function createApp(opts = {}) {
   /* ---------- сообщения ---------- */
   function doCreate(client, msg) {
     if (rooms.size >= maxRooms) return error(client.conn, 'busy', 'Сервер перегружен, попробуйте позже');
+    const bucket = client.ip ? ipBucket(client.ip) : null;
+    if (bucket && bucket.rooms >= roomsPerIp) {
+      return error(client.conn, 'limit', 'Слишком много комнат с одного адреса, попробуйте позже');
+    }
+    if (bucket) bucket.rooms += 1;
     let code = newCode();
     while (rooms.has(code)) code = newCode();
     const room = newRoom(code);
@@ -441,6 +483,16 @@ export function createApp(opts = {}) {
     if (client.hits.length > 60) { client.conn.close(); return; }
 
     switch (msg.t) {
+      case 'hello': {
+        const v = Number(msg.v);
+        if (Number.isFinite(v) && v !== PROTOCOL) {
+          error(client.conn, 'outdated', 'Версия клиента не совпадает с сервером — обновите страницу');
+          client.conn.close();
+          return;
+        }
+        client.conn.send({ t: 'hello', v: PROTOCOL, version: VERSION });
+        return;
+      }
       case 'create': return doCreate(client, msg);
       case 'join': return doJoin(client, msg);
       case 'move': return doMove(client, msg);
@@ -478,20 +530,106 @@ export function createApp(opts = {}) {
   }
 
   /* ---------- HTTP ---------- */
+  const SECURITY_HEADERS = {
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    'referrer-policy': 'no-referrer',
+    'permissions-policy': 'geolocation=(), microphone=(), camera=()',
+    'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+      + "script-src 'self'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  };
+
+  // Сжатая и несжатая версии статики кешируются по имени+mtime.
+  const fileCache = new Map();
+
+  function loadFile(name) {
+    const full = path.join(ROOT, name);
+    const st = fs.statSync(full);
+    const key = name + ':' + st.mtimeMs;
+    let hit = fileCache.get(key);
+    if (!hit) {
+      const data = fs.readFileSync(full);
+      const etag = '"' + crypto.createHash('sha1').update(data).digest('hex').slice(0, 16) + '"';
+      hit = { data, etag, gzip: zlib.gzipSync(data, { level: 9 }) };
+      fileCache.set(key, hit);
+      // не держим в памяти старые версии файлов
+      for (const k of fileCache.keys()) if (!k.startsWith(name + ':')) fileCache.delete(k);
+    }
+    return hit;
+  }
+
   const server = http.createServer((req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
+
+    if (url.pathname === '/healthz') {
+      const players = [...rooms.values()].reduce((n, r) =>
+        n + (r.players.red && r.players.red.connected ? 1 : 0) + (r.players.blue && r.players.blue.connected ? 1 : 0), 0);
+      const body = JSON.stringify({
+        ok: true,
+        version: VERSION,
+        protocol: PROTOCOL,
+        rooms: rooms.size,
+        players,
+        conns: conns.size,
+        uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+      });
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        ...SECURITY_HEADERS,
+      });
+      res.end(body);
+      return;
+    }
+
     const entry = STATIC[url.pathname];
-    if (!entry) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('404'); return; }
-    fs.readFile(path.join(ROOT, entry[0]), (err, data) => {
-      if (err) { res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }); res.end('500'); return; }
-      res.writeHead(200, { 'content-type': entry[1], 'cache-control': 'no-cache' });
-      res.end(data);
-    });
+    if (!entry) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+      res.end('404');
+      return;
+    }
+
+    let file;
+    try { file = loadFile(entry[0]); } catch {
+      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+      res.end('500');
+      return;
+    }
+
+    const headers = {
+      'content-type': entry[1],
+      'cache-control': 'no-cache',
+      etag: file.etag,
+      vary: 'accept-encoding',
+      ...SECURITY_HEADERS,
+    };
+    if (req.headers['if-none-match'] === file.etag) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
+    const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    if (gz) {
+      headers['content-encoding'] = 'gzip';
+      res.writeHead(200, headers);
+      res.end(file.gzip);
+      return;
+    }
+    res.writeHead(200, headers);
+    res.end(file.data);
   });
 
   server.on('upgrade', (req, socket) => {
     const key = req.headers['sec-websocket-key'];
     if (!key || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
+    const ip = ipOf(req);
+    const bucket = ipBucket(ip);
+    if (bucket.conns >= connsPerIp) {
+      try { socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n'); } catch { /* уже закрыт */ }
+      socket.destroy();
+      return;
+    }
+    bucket.conns += 1;
     socket.write(
       'HTTP/1.1 101 Switching Protocols\r\n'
       + 'Upgrade: websocket\r\n'
@@ -500,10 +638,14 @@ export function createApp(opts = {}) {
     );
     socket.setNoDelay(true);
     const conn = new WsConn(socket);
-    const client = { conn, room: null, player: null, hits: [] };
+    const client = { conn, room: null, player: null, hits: [], ip };
     conns.add(client);
     conn.onmessage = msg => { try { onMessage(client, msg); } catch (err) { console.error('message error', err); } };
-    conn.onclose = () => { conns.delete(client); try { onClose(client); } catch (err) { console.error('close error', err); } };
+    conn.onclose = () => {
+      conns.delete(client);
+      bucket.conns = Math.max(0, bucket.conns - 1);
+      try { onClose(client); } catch (err) { console.error('close error', err); }
+    };
   });
 
   const sweep = setInterval(() => {
@@ -518,18 +660,42 @@ export function createApp(opts = {}) {
   }, 60000);
   if (sweep.unref) sweep.unref();
 
+  // Heartbeat: ping всем и закрытие мёртвых соединений (иначе «тихий» сокет живёт часами).
+  const heartbeat = setInterval(() => {
+    const now = Date.now();
+    for (const c of conns) {
+      if (!c.conn.open) { conns.delete(c); continue; }
+      if (now - c.conn.lastSeen > connTimeoutMs) { c.conn.close(); continue; }
+      c.conn.ping();
+    }
+  }, heartbeatMs);
+  if (heartbeat.unref) heartbeat.unref();
+
   function close() {
     clearInterval(sweep);
+    clearInterval(heartbeat);
     for (const room of rooms.values()) clearTimer(room);
     for (const c of conns) { try { c.conn.close(); } catch { /* ignore */ } }
     conns.clear();
+    ipStats.clear();
     return new Promise(resolve => server.close(() => resolve()));
+  }
+
+  // Аккуратное завершение: предупредить игроков и закрыть сокеты.
+  async function shutdown(message) {
+    for (const c of conns) {
+      try { c.conn.send({ t: 'server', message: message || 'Сервер перезапускается, переподключитесь' }); } catch { /* уже закрыт */ }
+    }
+    await new Promise(r => setTimeout(r, 60));
+    await close();
   }
 
   return {
     server,
     rooms,
     close,
+    shutdown,
+    info: { protocol: PROTOCOL, version: VERSION },
     listen(port = 0, host = '0.0.0.0') {
       return new Promise(resolve => server.listen(port, host, () => resolve(server.address())));
     },
@@ -547,10 +713,22 @@ if (isMain) {
   const addr = await app.listen(port);
   const shown = addr.port;
   console.log(`军棋 сервер слушает ${addr.address}:${shown}`);
+  console.log(`  версия ${VERSION}, протокол ${PROTOCOL}`);
   console.log(`  локально:  http://localhost:${shown}`);
   for (const list of Object.values(os.networkInterfaces())) {
     for (const ni of list || []) {
       if (ni.family === 'IPv4' && !ni.internal) console.log(`  в сети:    http://${ni.address}:${shown}`);
     }
   }
+
+  let stopping = false;
+  const stop = async sig => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`${sig}: завершаемся, предупреждаем игроков`);
+    await app.shutdown('Сервер перезапускается — переподключитесь');
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => { stop('SIGTERM'); });
+  process.on('SIGINT', () => { stop('SIGINT'); });
 }

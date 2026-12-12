@@ -8,6 +8,9 @@ import { GLYPHS } from './glyphs.js';
 const TYPE = QI.TYPE;
 const G = GLYPHS(TYPE);
 
+// Версия протокола: должна совпадать с сервером, иначе просим обновить страницу.
+const PROTOCOL = 3;
+
 const $ = id => document.getElementById(id);
 const el = {
   game: $('gameScreen'), lobby: $('lobby'), board: $('board'), cells: $('cells'), lines: $('lines'),
@@ -17,6 +20,7 @@ const el = {
   btnCreate: $('btn-create'), btnJoin: $('btn-join'), btnResign: $('btn-resign'), btnRematch: $('btn-rematch'),
   btnNewRoom: $('btn-newroom'), btnCopy: $('btn-copy'), btnAgain: $('btn-again'), btnOverNew: $('btn-over-new'),
   btnReload: $('btn-reload'), conn: $('connOverlay'), over: $('overOverlay'),
+  connTitle: $('connTitle'), connText: $('connText'),
   overTitle: $('overTitle'), overText: $('overText'), toast: $('toast'),
 };
 
@@ -24,7 +28,7 @@ const S = {
   ws: null, open: false, snap: null,
   code: null, token: null, you: null,
   sel: null, moves: [], pending: false,
-  retry: 0, reconnectTimer: null, autoJoin: null, toastTimer: null,
+  retry: 0, reconnectTimer: null, autoJoin: null, toastTimer: null, fatal: false,
 };
 
 const SIDE = { red: 'красные', blue: 'синие' };
@@ -63,6 +67,7 @@ function connect() {
     S.retry = 0;
     el.conn.classList.remove('show');
     lobbyButtons(true);
+    send({ t: 'hello', v: PROTOCOL });
     if (S.code && S.token) {
       send({ t: 'join', code: S.code, token: S.token, name: playerName() });
     } else if (S.autoJoin) {
@@ -81,10 +86,19 @@ function connect() {
     S.open = false;
     lobbyButtons(false);
     if (S.code && S.token) el.conn.classList.add('show');
-    schedule();
+    if (!S.fatal) schedule();
   };
 
   ws.onerror = () => { /* закроется сам */ };
+}
+
+function showFatal(title, text) {
+  S.fatal = true;
+  S.open = false;
+  clearTimeout(S.reconnectTimer);
+  el.connTitle.textContent = title;
+  el.connText.textContent = text;
+  el.conn.classList.add('show');
 }
 
 function schedule() {
@@ -104,6 +118,16 @@ function playerName() {
 
 /* ---------- сообщения сервера ---------- */
 function handle(msg) {
+  if (msg.t === 'hello') {
+    if (Number(msg.v) !== PROTOCOL) {
+      showFatal('Версия игры устарела', 'Сервер обновлён до новой версии. Перезагрузите страницу, чтобы продолжить.');
+    }
+    return;
+  }
+  if (msg.t === 'server') {
+    toast(msg.message || 'Сервер перезапускается');
+    return;
+  }
   if (msg.t === 'room') {
     S.code = msg.code;
     S.token = msg.token;
@@ -126,6 +150,10 @@ function handle(msg) {
   }
   if (msg.t === 'error') {
     S.pending = false;
+    if (msg.code === 'outdated') {
+      showFatal('Версия игры устарела', msg.message || 'Перезагрузите страницу, чтобы продолжить.');
+      return;
+    }
     if (!S.code || msg.code === 'no-room' || msg.code === 'full') {
       // комнаты больше нет или она занята — возвращаемся в лобби
       if (S.code) store('junqi.token.' + S.code, '');
