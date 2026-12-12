@@ -144,13 +144,13 @@ git init
 git add .
 git commit -m "军棋: автономная игра и сетевой сервер со скрытыми фигурами"
 git branch -M main
-git remote add origin https://github.com/USER/junqi.git
+git remote add origin https://github.com/mihtus-hue/junqi.git
 git push -u origin main
 ```
 
 Если git ещё не установлен: `winget install Git.Git` (Windows) или `sudo apt install git`.
 Для https-пуша GitHub попросит не пароль, а **personal access token**; можно вместо этого
-добавить SSH-ключ и использовать `git@github.com:USER/junqi.git`.
+добавить SSH-ключ и использовать `git@github.com:mihtus-hue/junqi.git`.
 
 **Вариант 2 — GitHub CLI:** `gh repo create junqi --public --source=. --remote=origin --push`.
 
@@ -170,7 +170,7 @@ git push -u origin main
 ```bash
 sudo apt update && sudo apt install -y git
 sudo useradd --system --home /opt/junqi --shell /usr/sbin/nologin junqi
-sudo git clone https://github.com/USER/junqi.git /opt/junqi
+sudo git clone https://github.com/mihtus-hue/junqi.git /opt/junqi
 sudo chown -R junqi:junqi /opt/junqi
 ```
 
@@ -178,7 +178,7 @@ sudo chown -R junqi:junqi /opt/junqi
 Или одной командой:
 
 ```bash
-curl -L https://github.com/USER/junqi/archive/refs/heads/main.tar.gz | sudo tar xz -C /opt
+curl -L https://github.com/mihtus-hue/junqi/archive/refs/heads/main.tar.gz | sudo tar xz -C /opt
 sudo mv /opt/junqi-main /opt/junqi          # папка называется <репозиторий>-main
 ```
 
@@ -220,7 +220,7 @@ sudo certbot --nginx -d junqi.example.com
 **Docker:**
 
 ```bash
-git clone https://github.com/USER/junqi.git && cd junqi
+git clone https://github.com/mihtus-hue/junqi.git && cd junqi
 docker build -t junqi .
 docker run -d --name junqi --restart=always -p 127.0.0.1:8080:8080 junqi
 ```

@@ -6,7 +6,7 @@
 
 [Unit]
 Description=Junqi (Chinese military chess) game server
-Documentation=https://github.com/USER/junqi
+Documentation=https://github.com/mihtus-hue/junqi
 After=network-online.target
 Wants=network-online.target
 
