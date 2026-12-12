@@ -1,7 +1,9 @@
 {
   "name": "junqi-tszyuntsi",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
+  "license": "MIT",
+  "author": "mihtus-hue",
   "description": "军棋 · Цзюньци — китайские военные шахматы: автономная игра и сетевой сервер со скрытыми фигурами",
   "type": "module",
   "scripts": {
