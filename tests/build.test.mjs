@@ -12,6 +12,7 @@ const strip = s => s.replace(/^export /gm, '').trim();
 const html = read('junqi.html');
 const engine = strip(read('engine.js'));
 const glyphs = strip(read('glyphs.js'));
+const ai = strip(read('ai.js'));
 
 const engineMatch = html.match(/\/\/ ===== ENGINE START =====\n([\s\S]*?)\n\/\/ ===== ENGINE END =====/);
 assert.ok(engineMatch, 'в junqi.html нет блока ENGINE');
@@ -21,9 +22,13 @@ const glyphMatch = html.match(/\/\/ ===== GLYPHS START =====\n([\s\S]*?)\n\s*\/\
 assert.ok(glyphMatch, 'в junqi.html нет блока GLYPHS');
 assert.equal(glyphMatch[1].trim(), glyphs, 'значки в junqi.html устарели — запустите node build.mjs');
 
+const aiMatch = html.match(/\/\/ ===== AI START =====\n([\s\S]*?)\n\s*\/\/ ===== AI END =====/);
+assert.ok(aiMatch, 'в junqi.html нет блока AI');
+assert.equal(aiMatch[1].trim(), ai, 'ИИ в junqi.html устарел — запустите node build.mjs');
+
 const cssMatch = html.match(/<style>\r?\n([\s\S]*?)\r?\n<\/style>/);
 assert.ok(cssMatch, 'в junqi.html нет блока <style>');
 const css = read('styles.css');
 assert.ok(css.includes(cssMatch[1].trim()), 'styles.css устарел — запустите node build.mjs');
 
-console.log('OK: сборка синхронна (engine.js, glyphs.js, styles.css)');
+console.log('OK: сборка синхронна (engine.js, glyphs.js, ai.js, styles.css)');

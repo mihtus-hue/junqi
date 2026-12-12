@@ -94,6 +94,20 @@ export const QI = (() => {
     return out;
   })();
 
+  // Плоские структуры для быстрого поиска ИИ: без Map/Set в горячем цикле.
+  const ADJ_FLAT = [];
+  const RAIL_FLAT = [];
+  const RAIL_NODE_FLAG = new Uint8Array(N);
+  const CAMP_FLAG = new Uint8Array(N);
+  const HQ_FLAG = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    ADJ_FLAT.push([...(ADJ.get(i) || [])]);
+    RAIL_FLAT.push([...(RAIL.get(i) || [])]);
+    RAIL_NODE_FLAG[i] = RAIL.has(i) ? 1 : 0;
+    CAMP_FLAG[i] = CAMPS.has(i) ? 1 : 0;
+    HQ_FLAG[i] = HQS.has(i) ? 1 : 0;
+  }
+
   function sideSquares(side) {
     const out = [];
     for (const r of SIDE_ROWS[side]) {
@@ -189,27 +203,29 @@ export const QI = (() => {
     if (p.type === 'junqi' || p.type === 'dilei') return [];
     if (HQS.has(from)) return [];
 
-    const add = to => {
+    const add = (to, path) => {
       const q = state.pieces[to];
       if (q && q.side === p.side) return false;
       if (q && CAMPS.has(to)) return false;         // лагерь защищает стоящую в нём фигуру
-      out.set(to, { from, to, capture: !!q });
+      out.set(to, { from, to, capture: !!q, path });
       return !q;
     };
 
-    for (const to of ADJ.get(from) || []) add(to);
+    for (const to of ADJ.get(from) || []) add(to, [from, to]);
 
     if (RAIL.has(from)) {
       const r0 = rowOf(from), c0 = colOf(from);
       for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         let r = r0, c = c0, cur = from;
+        const path = [from];
         for (;;) {
           r += dr; c += dc;
           if (r < 1 || r > ROWS || c < 1 || c > COLS) break;
           const nxt = idx(r, c);
           const set = RAIL.get(cur);
           if (!set || !set.has(nxt)) break;
-          if (!add(nxt)) break;
+          path.push(nxt);
+          if (!add(nxt, path.slice())) break;
           cur = nxt;
         }
       }
@@ -218,17 +234,35 @@ export const QI = (() => {
     if (p.type === 'gongbing' && RAIL.has(from)) {
       const seen = new Set([from]);
       const queue = [from];
+      const parent = new Map();
       while (queue.length) {
         const cur = queue.shift();
         for (const nxt of RAIL.get(cur) || []) {
           if (seen.has(nxt)) continue;
           seen.add(nxt);
-          if (add(nxt)) queue.push(nxt);
+          parent.set(nxt, cur);
+          // восстановление маршрута до исходного пункта
+          const path = [nxt];
+          let q = cur;
+          while (q !== from) {
+            path.push(q);
+            q = parent.get(q);
+            if (q === undefined) break;
+          }
+          path.push(from);
+          path.reverse();
+          if (add(nxt, path)) queue.push(nxt);
         }
       }
     }
 
     return [...out.values()];
+  }
+
+  // Маршрут конкретного хода — для анимации и подсветки последнего хода.
+  function routePath(state, from, to) {
+    const mv = movesFrom(state, from).find(m => m.to === to);
+    return mv ? mv.path : null;
   }
 
   function allMoves(state, side) {
@@ -345,9 +379,10 @@ export const QI = (() => {
 
   return {
     ROWS, COLS, N, TYPE, ORDER, CAMPS, HQS, EDGES, RAIL_NODES, RAIL_EDGE,
+    ADJ_FLAT, RAIL_FLAT, RAIL_NODE_FLAG, CAMP_FLAG, HQ_FLAG,
     SIDE_ROWS, FRONT_ROW, BACK_ROWS,
     idx, rowOf, colOf, cellName, isCamp, isHQ, other, sideSquares,
     generateSetup, assignIds, createGame, publicView,
-    movesFrom, allMoves, randomMove, applyMove, fight, chooseAiMove,
+    movesFrom, allMoves, randomMove, applyMove, fight, chooseAiMove, routePath,
   };
 })();

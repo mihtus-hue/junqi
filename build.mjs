@@ -1,4 +1,4 @@
-// Сборка: 1) вставляет общий движок и общие значки в автономный junqi.html,
+// Сборка: 1) вставляет общий движок, значки и ИИ в автономный junqi.html,
 //          2) собирает styles.css для онлайн-клиента (стили junqi.html + app-extra.css).
 // Запуск: node build.mjs
 import fs from 'node:fs';
@@ -11,6 +11,7 @@ const write = (f, s) => fs.writeFileSync(path.join(ROOT, f), s);
 
 const engine = read('engine.js').replace(/^export /gm, '').trim();
 const glyphs = read('glyphs.js').replace(/^export /gm, '').trim();
+const ai = read('ai.js').replace(/^export /gm, '').trim();
 
 /* ---------- 1. автономный junqi.html ---------- */
 let html = read('junqi.html');
@@ -21,6 +22,10 @@ html = html.replace(re, (m, start, end) => start + engine + end);
 const reGlyphs = /(\/\/ ===== GLYPHS START =====\n)[\s\S]*?(\n\s*\/\/ ===== GLYPHS END =====)/;
 if (!reGlyphs.test(html)) throw new Error('в junqi.html нет маркеров // ===== GLYPHS START/END =====');
 html = html.replace(reGlyphs, (m, start, end) => start + glyphs + end);
+
+const reAi = /(\/\/ ===== AI START =====\n)[\s\S]*?(\n\s*\/\/ ===== AI END =====)/;
+if (!reAi.test(html)) throw new Error('в junqi.html нет маркеров // ===== AI START/END =====');
+html = html.replace(reAi, (m, start, end) => start + ai + end);
 write('junqi.html', html);
 
 /* ---------- 2. styles.css ---------- */

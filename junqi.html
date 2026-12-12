@@ -2,49 +2,60 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1218">
 <title>军棋 · Цзюньци — китайские военные шахматы</title>
 <style>
   :root{
     --bg:#0e1218; --panel:#161c24; --panel2:#1b232d; --line:#26313d;
     --text:#e9eff6; --muted:#8d9aab; --gold:#c9a227;
-    --redline:#e0573f; --blueline:#4d8ecb;
+    --board-bg:#182029; --board-line:#465563; --board-edge:#2b3744;
+    --rail:#bccedf; --road:#465563; --shade:rgba(0,0,0,.45);
+  }
+  [data-theme="light"]{
+    --bg:#efe9da; --panel:#fbf7ee; --panel2:#f4eee1; --line:#d8cfbb;
+    --text:#2a2419; --muted:#6f6450; --gold:#8a6a10;
+    --board-bg:#f7f1e2; --board-line:#a4977c; --board-edge:#cfc3a9;
+    --rail:#7c6f57; --road:#a4977c; --shade:rgba(90,70,40,.18);
   }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
     margin:0; color:var(--text);
-    background: radial-gradient(1100px 620px at 50% -12%, #1c2734 0%, #0e1218 62%) fixed;
+    background:radial-gradient(1100px 620px at 50% -12%, var(--panel2) 0%, var(--bg) 62%) fixed;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  .app{max-width:1220px;margin:0 auto;padding:16px 16px 44px;display:flex;flex-direction:column;gap:14px}
+  .app{max-width:1220px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
   header.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:0 2px}
   header.top h1{margin:0;font-size:22px;letter-spacing:.02em;font-weight:650}
   header.top h1 .cn{color:var(--gold)}
   header.top .sub{color:var(--muted);font-size:13px}
+  .top-actions{margin-left:auto;display:flex;gap:8px}
   .wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center}
   .board-col{display:flex;flex-direction:column;align-items:center;gap:10px}
 
   /* ---------- board ---------- */
   .board{
     position:relative;
-    height:min(86vh, 900px);
-    width:calc(min(86vh, 900px) * 5 / 12);
-    background:#182029;
-    border:1px solid #2b3744;
+    height:min(76vh, 820px);
+    width:calc(min(76vh, 820px) * 5 / 12);
+    background:var(--board-bg);
+    border:1px solid var(--board-edge);
     border-radius:14px;
-    box-shadow:0 20px 60px rgba(0,0,0,.55), inset 0 0 70px rgba(0,0,0,.5);
+    box-shadow:0 20px 60px var(--shade), inset 0 0 70px var(--shade);
     overflow:hidden;
     --u:3.2px;
     touch-action:manipulation;
   }
   .board svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .board svg.trail{pointer-events:none}
   .board line{stroke-linecap:round}
-  .road{stroke:#465563;stroke-width:2.2}
-  .rail{stroke:#bccedf;stroke-width:8.5}
-  .rail-gap{stroke:#182029;stroke-width:2.8}
+  .road{stroke:var(--road);stroke-width:2.2}
+  .rail{stroke:var(--rail);stroke-width:8.5}
+  .rail-gap{stroke:var(--board-bg);stroke-width:2.8}
   .pass{stroke:rgba(201,162,39,.55);stroke-width:3;stroke-dasharray:9 11}
+  .trail-line{fill:none;stroke:rgba(255,215,102,.75);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 7}
 
   .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(12,1fr)}
   .cell{position:relative;display:flex;align-items:center;justify-content:center;cursor:default}
@@ -70,87 +81,141 @@
   }
   .cell.last-from{background:rgba(255,255,255,.022)}
   .cell.last-to{background:rgba(255,255,255,.045)}
+  .cell.flash::after{
+    content:'';position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle, rgba(255,180,90,.55), transparent 70%);
+    animation:flash .5s ease-out forwards;pointer-events:none;z-index:4;
+  }
+  @keyframes flash{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.4)}}
 
   .piece{
     position:relative;z-index:2;width:78%;height:78%;
     border-radius:calc(var(--u) * 2.6);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:calc(var(--u) * .35);color:#fff;line-height:1;
-    box-shadow:0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.22);
-    user-select:none;
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;line-height:1;user-select:none;
+    box-shadow:0 2px 6px var(--shade), inset 0 1px 0 rgba(255,255,255,.22);
   }
   .piece .face{position:absolute;inset:2% 0}
   .piece .face svg,.piece .sym svg{display:block;width:100%;height:100%}
   .piece .sym{position:absolute;inset:12%}
   .piece.red{background:linear-gradient(180deg,#d4553c,#97281a);border:1px solid rgba(255,190,170,.5)}
   .piece.blue{background:linear-gradient(180deg,#3b7cb8,#1f4a70);border:1px solid rgba(170,210,255,.45)}
+  .piece.back{background:linear-gradient(180deg,#3d4b5b,#242e39);border:1px solid #4d5f72}
+  .piece.back.red-tint{background:linear-gradient(180deg,#4b2c26,#2b1915);border-color:#6d3c31}
+  .piece.back.blue-tint{background:linear-gradient(180deg,#243a4e,#141f2b);border-color:#345271}
+  .piece .back-mark{position:absolute;inset:14%;color:#c8d6e5;opacity:.8}
+  .piece .back-mark svg{display:block;width:100%;height:100%}
+  .piece.revealed{box-shadow:0 0 0 2px rgba(201,162,39,.5), 0 2px 6px var(--shade)}
   .cell.sel .piece{box-shadow:0 0 0 3px #ffd766, 0 0 20px rgba(255,215,102,.6)}
 
+  .badge{
+    position:absolute;right:-2%;bottom:-2%;z-index:4;
+    background:#0b1017;color:#ffd766;border:1px solid rgba(255,215,102,.55);
+    border-radius:6px;padding:1px 3px;font-size:calc(var(--u)*2.9);line-height:1.1;font-weight:700;
+    pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4);
+  }
+  .badge.mine{background:#2a1915;color:#ffb27a;border-color:rgba(255,140,90,.6)}
+  .ghost{position:absolute;left:0;top:0;z-index:6;pointer-events:none;will-change:transform;opacity:.98}
+
+  /* ---------- павшие ---------- */
+  .fallen{display:flex;flex-direction:column;gap:4px;width:100%;max-width:calc(min(76vh, 820px) * 5 / 12 + 120px)}
+  .fallen .row{display:flex;align-items:center;gap:4px;min-height:26px;flex-wrap:wrap}
+  .fallen .tag{font-size:11px;color:var(--muted);width:44px;flex:0 0 auto}
+  .fallen .mini{
+    width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;color:#fff;background:linear-gradient(180deg,#d4553c,#97281a);
+  }
+  .fallen .mini.blue{background:linear-gradient(180deg,#3b7cb8,#1f4a70)}
+  .fallen .mini.unknown{background:linear-gradient(180deg,#4b5563,#2b3440);color:#c8d6e5}
+  .fallen .empty{font-size:11.5px;color:var(--muted)}
+
   /* ---------- panel ---------- */
-  .panel{flex:1 1 340px;max-width:430px;min-width:280px;display:flex;flex-direction:column;gap:12px}
+  .panel{flex:1 1 350px;max-width:440px;min-width:280px;display:flex;flex-direction:column;gap:12px}
   .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:12px 14px}
   .card h3{margin:0 0 8px;font-size:12px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
   .status-card{display:flex;flex-direction:column;gap:6px}
   .turnline{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600}
-  .tdot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .tdot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;background:var(--muted)}
   .tdot.red{background:#e0573f;box-shadow:0 0 10px rgba(224,87,63,.8)}
   .tdot.blue{background:#4d8ecb;box-shadow:0 0 10px rgba(77,142,203,.8)}
   .tdot.gold{background:var(--gold);box-shadow:0 0 10px rgba(201,162,39,.8)}
   .score{color:var(--muted);font-size:12.5px}
+  .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .pill.you{border-color:rgba(201,162,39,.5);color:var(--gold)}
+  .pill.think::before{content:'';width:7px;height:7px;border-radius:50%;background:#67c587;animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.25}}
+
   .controls{display:flex;flex-direction:column;gap:10px}
-  .mode{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-  select{background:#121820;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .field-inline{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);flex:1 1 120px}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;width:100%}
   .btns{display:flex;flex-wrap:wrap;gap:8px}
   button{
-    background:#202a35;color:var(--text);border:1px solid #33414f;border-radius:9px;
+    background:var(--panel2);color:var(--text);border:1px solid rgba(201,162,39,.25);border-radius:9px;
     padding:8px 13px;font:inherit;font-size:13px;cursor:pointer;transition:.15s
   }
-  button:hover:not(:disabled){background:#283546;border-color:#46586b}
+  button:hover:not(:disabled){background:rgba(201,162,39,.12);border-color:rgba(201,162,39,.5)}
   button:disabled{opacity:.42;cursor:default}
   button.primary{background:linear-gradient(180deg,#c9a227,#9d7b16);border-color:#dfbe4a;color:#1a1405;font-weight:650}
   button.primary:hover:not(:disabled){background:linear-gradient(180deg,#dfbe4a,#b08a1c)}
+  .icon-btn{padding:6px 10px;font-size:14px;line-height:1}
 
-  .log{max-height:230px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.45}
-  .log .e{padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.03);border-left:2px solid #35424f}
+  .log{max-height:210px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.45}
+  .log .e{padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.03);border-left:2px solid var(--line);cursor:default}
   .log .e.fight{border-left-color:#e0573f;background:rgba(224,87,63,.08)}
   .log .e.info{border-left-color:#5a6b7d;color:var(--muted)}
   .log .e.win{border-left-color:var(--gold);background:rgba(201,162,39,.12);font-weight:600}
-  .log .nm{color:#fff;font-weight:600}
+  .log .e.pick{cursor:pointer}
+  .log .e.pick:hover{background:rgba(201,162,39,.16)}
+  .log .e.cur{outline:1px solid rgba(201,162,39,.6)}
+  .log .nm{color:var(--text);font-weight:600}
 
   table{width:100%;border-collapse:collapse;font-size:12px}
   th{color:var(--muted);font-weight:600;text-align:right;padding:3px 4px;font-size:11px;letter-spacing:.04em}
   th:first-child,th:nth-child(2),th:nth-child(3){text-align:left}
-  td{padding:3px 4px;text-align:right;border-top:1px solid rgba(255,255,255,.05)}
-  td.sign{text-align:left;width:46px;color:#e4edf7;line-height:0}
-  td.sign .lins,td.sign .lsym{display:inline-block;color:#e4edf7}
+  td{padding:3px 4px;text-align:right;border-top:1px solid rgba(127,127,127,.12)}
+  td.sign{text-align:left;width:46px;line-height:0}
+  td.sign .lins,td.sign .lsym{display:inline-block;color:var(--text)}
   td.sign .lins svg{width:40px;height:13px;display:block}
   td.sign .lsym svg{width:17px;height:17px;display:block}
-  td.name{text-align:left;color:#dfe8f2;font-size:12px}
-  td.v{color:#8fa4b8;font-variant-numeric:tabular-nums}
-  td.cr{color:#e07a64;font-variant-numeric:tabular-nums}
-  td.cb{color:#6fa8dc;font-variant-numeric:tabular-nums}
+  td.name{text-align:left;font-size:12px}
+  td.v{color:var(--muted);font-variant-numeric:tabular-nums}
 
-  details.rules{font-size:13px;line-height:1.55}
-  details.rules summary{cursor:pointer;font-weight:650;color:var(--gold);font-size:13px;list-style:none}
-  details.rules summary::-webkit-details-marker{display:none}
-  details.rules summary::before{content:'▸ ';color:var(--muted)}
-  details.rules[open] summary::before{content:'▾ '}
-  details.rules .body{margin-top:10px;color:#cbd6e2}
+  details.rules,details.legend-card{font-size:13px;line-height:1.55}
+  details summary{cursor:pointer;font-weight:650;color:var(--gold);font-size:13px;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:'▸ ';color:var(--muted)}
+  details[open] summary::before{content:'▾ '}
+  details.rules .body{margin-top:10px;color:var(--muted)}
   details.rules h4{margin:12px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
   details.rules ul{margin:4px 0;padding-left:18px}
   details.rules li{margin:3px 0}
-  details.rules .sign{display:inline-block;vertical-align:-2px;color:#cfdae6}
-  details.rules .sign svg{width:30px;height:11px}
-  details.rules .sign.sym svg{width:14px;height:14px}
-  details.rules b{color:#fff;font-weight:600}
-  kbd{background:#202a35;border:1px solid #35424f;border-radius:5px;padding:0 5px;font-size:11.5px}
+  details.rules b{color:var(--text);font-weight:600}
 
   .hint{font-size:12px;color:var(--muted);min-height:16px;text-align:center}
+
+  /* ---------- оверлеи ---------- */
+  .overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(6,9,13,.78)}
+  .overlay.show{display:flex}
+  .overlay .box{
+    width:min(400px,100%);padding:22px;border-radius:16px;display:flex;flex-direction:column;gap:12px;
+    text-align:center;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  .overlay .box h2{margin:0;font-size:19px}
+  .overlay .box p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+  .overlay .box .btns{justify-content:center}
+
+  .reviewbar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .reviewbar .pos{font-variant-numeric:tabular-nums;color:var(--text)}
+  .reviewbar button{padding:5px 10px}
 
   @media (max-width:860px){
     .wrap{flex-direction:column;align-items:center}
     .panel{max-width:none;width:100%}
-    .board{height:min(72vh,720px);width:calc(min(72vh,720px) * 5 / 12)}
+    .board{height:min(66vh,640px);width:calc(min(66vh,640px) * 5 / 12)}
+    .fallen{max-width:none}
   }
 </style>
 </head>
@@ -158,15 +223,20 @@
 <div class="app">
   <header class="top">
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
-    <span class="sub">китайские военные шахматы · 5 × 12, железные дороги, лагеря и ставки</span>
+    <span class="sub">одиночная игра · фигуры соперника скрыты</span>
+    <div class="top-actions">
+      <button id="btn-theme" class="icon-btn" title="Светлая или тёмная тема">◐</button>
+    </div>
   </header>
 
   <div class="wrap">
     <div class="board-col">
       <div class="board" id="board">
         <svg id="lines" viewBox="0 0 500 1200" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <svg id="trail" class="trail" viewBox="0 0 500 1200" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="cells" id="cells"></div>
       </div>
+      <div class="fallen" id="fallen"></div>
       <div class="hint" id="hint"></div>
     </div>
 
@@ -174,21 +244,60 @@
       <div class="card status-card">
         <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status">Расстановка</span></div>
         <div class="score" id="score"></div>
+        <div class="pills" id="pills"></div>
       </div>
 
       <div class="card controls">
-        <label class="mode">Режим:
-          <select id="mode">
-            <option value="ai">против компьютера</option>
-            <option value="duo">два игрока</option>
-          </select>
-        </label>
+        <div class="row">
+          <label class="field-inline">Соперник
+            <select id="mode">
+              <option value="ai">компьютер</option>
+              <option value="duo">второй игрок</option>
+            </select>
+          </label>
+          <label class="field-inline">Уровень
+            <select id="level">
+              <option value="easy">новичок</option>
+              <option value="medium" selected>средний</option>
+              <option value="hard">сложный</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="field-inline">Фигуры соперника
+            <select id="visibility">
+              <option value="hidden" selected>скрыты</option>
+              <option value="open">открыты</option>
+              <option value="referee">рефери</option>
+            </select>
+          </label>
+          <label class="field-inline">Расстановка
+            <select id="setup">
+              <option value="random">случайная</option>
+              <option value="mine">мины у ставки</option>
+              <option value="flank">фланговая</option>
+              <option value="fortress">глухая защита</option>
+            </select>
+          </label>
+        </div>
         <div class="btns">
           <button id="btn-start" class="primary">Начать партию</button>
           <button id="btn-reshuffle">Пересобрать</button>
           <button id="btn-undo">Отменить ход</button>
+          <button id="btn-resign">Сдаться</button>
           <button id="btn-new">Новая партия</button>
         </div>
+      </div>
+
+      <div class="card" id="reviewCard" hidden>
+        <h3>Разбор партии</h3>
+        <div class="reviewbar">
+          <button id="btn-prev" title="Предыдущий ход">◀</button>
+          <span class="pos" id="reviewPos">стартовая позиция</span>
+          <button id="btn-next" title="Следующий ход">▶</button>
+          <button id="btn-close-review">Выйти</button>
+        </div>
+        <div class="hint" style="text-align:left;margin-top:6px" id="reviewHint">Щёлкните ход в журнале, чтобы перейти к нему.</div>
       </div>
 
       <div class="card log-card">
@@ -196,66 +305,70 @@
         <div class="log" id="log"></div>
       </div>
 
-      <div class="card legend-card">
-        <h3>Фигуры и потери</h3>
-        <div id="legend"></div>
-      </div>
+      <details class="card legend-card" open>
+        <summary>Фигуры</summary>
+        <div id="legend" style="margin-top:8px"></div>
+      </details>
 
-      <details class="card rules" open>
-        <summary>Правила этой реализации</summary>
+      <details class="card rules">
+        <summary>Правила и режимы</summary>
         <div class="body">
-          <p>Доска 5 × 12: у каждой стороны 25 фигур на 25 пунктах своей половины, плюс 5 лагерей
-          (на доске кружки) и 2 ставки (углы заднего ряда). Фигуры видны обеим сторонам — это открытая
-          партия с компьютерным судьёй.</p>
-
+          <p>Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).</p>
           <h4>Обозначения</h4>
           <ul>
-            <li>В центре фигуры — <b>цифра старшинства</b>: 9 — главком, 1 — сапёр.</li>
-            <li>Под цифрой — <b>значки звания</b>: один-три шеврона — 1–3,
-              одна-три звезды — 4–6, одна-три крупные звезды — 7–9.</li>
-            <li>Особые фигуры — пиктограммы: <b>флаг</b> (знамя), <b>мина</b> (не двигается),
-              <b>бомба</b> (гибнет вместе с любой фигурой).</li>
-            <li>Полная таблица с названиями — в блоке «Фигуры и потери» справа.</li>
+            <li>В центре фигуры — <b>цифра старшинства</b> (9 — главком, 1 — сапёр), под ней значки звания:
+              шевроны 1–3, звёзды 4–6, крупные звёзды 7–9.</li>
+            <li><b>Флаг</b>, <b>мина</b> и <b>бомба</b> — пиктограммы. Щит — закрытая фигура соперника.</li>
+            <li>Метка <b>≥N</b> на чужой фигуре — вывод из боя: она выжила после атаки фигуры N.
+              Метка <b>мина</b> — мина, которая уже сработала.</li>
           </ul>
-
           <h4>Ход</h4>
           <ul>
-            <li>Красные ходят первыми. За ход двигается одна фигура.</li>
-            <li>По <b>дороге</b> — на один пункт по горизонтали или вертикали.</li>
-            <li>По <b>диагонали</b> — только если один из двух пунктов лагерь (диагонали нарисованы только у лагерей).</li>
-            <li>Через середину доски между половинами есть только три прохода — колонны <b>A</b>, <b>C</b> и <b>E</b>
-              (на доске пунктир «перевалов»).</li>
-            <li>По <b>железной дороге</b> (две крайние колонны и четыре горизонтали) фигура едет по прямой на любое
-              расстояние, не поворачивая и не перепрыгивая фигуры.</li>
-            <li>Только <b>сапёр (1)</b> может поворачивать на железной дороге и проехать всю сеть.</li>
+            <li>По дороге — на один пункт; по диагонали — только через лагерь.</li>
+            <li>Через середину доски прохода всего три — колонны <b>A</b>, <b>C</b>, <b>E</b>.</li>
+            <li>По железной дороге — по прямой на любое расстояние; поворачивать умеет только <b>сапёр</b>.</li>
+            <li>В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается.</li>
           </ul>
-
-          <h4>Особые пункты</h4>
-          <ul>
-            <li><b>Лагерь:</b> фигуру в лагере нельзя атаковать. Сама она выходить оттуда может.</li>
-            <li><b>Ставка:</b> вошедшая фигура больше не двигается, но её можно атаковать.</li>
-          </ul>
-
           <h4>Бой</h4>
           <ul>
-            <li>Старшинство: <b>9</b> Главком &gt; <b>8</b> Генерал &gt; <b>7</b> Комдив &gt;
-              <b>6</b> Комбриг &gt; <b>5</b> Полковник &gt; <b>4</b> Майор &gt; <b>3</b> Капитан &gt;
-              <b>2</b> Лейтенант &gt; <b>1</b> Сапёр.</li>
-            <li>Старший съедает младшего. Равные звания гибнут оба.</li>
-            <li><b>Бомба</b> при столкновении с любой фигурой гибнет вместе с ней.</li>
-            <li><b>Мина</b> не двигается; атакующий, кроме сапёра, гибнет.
-              Сапёр мину обезвреживает; бомба и мина гибнут обе.</li>
-            <li><b>Флаг</b> стоит в ставке, не двигается; его захват — победа.</li>
+            <li>Старший съедает младшего, равные гибнут оба.</li>
+            <li>Бомба гибнет вместе с любой фигурой; мину снимает только сапёр.</li>
+            <li>Победа: захват флага или отсутствие ходов у соперника.</li>
           </ul>
-
-          <h4>Расстановка и победа</h4>
+          <h4>Режимы</h4>
           <ul>
-            <li>Флаг — в одной из ставок; мины — только в двух задних рядах; бомбы — не в переднем ряду.</li>
-            <li>Победа: захват знамени или у соперника не остаётся ни одного хода.</li>
+            <li><b>Скрыты</b> — чужие фигуры закрыты; погибшие вскрываются.</li>
+            <li><b>Открыты</b> — все фигуры видны, как в шахматах.</li>
+            <li><b>Рефери</b> — даже погибшие не вскрываются: видно только, что фигура погибла.
+              Мина и бомба при срабатывании себя выдают.</li>
+          </ul>
+          <h4>Расстановки</h4>
+          <ul>
+            <li>В фазе расстановки можно щёлкнуть две свои фигуры и поменять их местами
+              (если правила расстановки не нарушаются).</li>
           </ul>
         </div>
       </details>
     </aside>
+  </div>
+</div>
+
+<div class="overlay" id="curtain">
+  <div class="box">
+    <h2 id="curtainTitle">Передайте устройство</h2>
+    <p id="curtainText">Следующий ход — за красными.</p>
+    <button id="btn-curtain" class="primary">Готово</button>
+  </div>
+</div>
+
+<div class="overlay" id="overOverlay">
+  <div class="box">
+    <h2 id="overTitle">Партия окончена</h2>
+    <p id="overText"></p>
+    <div class="btns">
+      <button id="btn-review" class="primary">Разбор</button>
+      <button id="btn-over-new">Новая партия</button>
+    </div>
   </div>
 </div>
 
@@ -357,6 +470,20 @@ const QI = (() => {
     return out;
   })();
 
+  // Плоские структуры для быстрого поиска ИИ: без Map/Set в горячем цикле.
+  const ADJ_FLAT = [];
+  const RAIL_FLAT = [];
+  const RAIL_NODE_FLAG = new Uint8Array(N);
+  const CAMP_FLAG = new Uint8Array(N);
+  const HQ_FLAG = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    ADJ_FLAT.push([...(ADJ.get(i) || [])]);
+    RAIL_FLAT.push([...(RAIL.get(i) || [])]);
+    RAIL_NODE_FLAG[i] = RAIL.has(i) ? 1 : 0;
+    CAMP_FLAG[i] = CAMPS.has(i) ? 1 : 0;
+    HQ_FLAG[i] = HQS.has(i) ? 1 : 0;
+  }
+
   function sideSquares(side) {
     const out = [];
     for (const r of SIDE_ROWS[side]) {
@@ -452,27 +579,29 @@ const QI = (() => {
     if (p.type === 'junqi' || p.type === 'dilei') return [];
     if (HQS.has(from)) return [];
 
-    const add = to => {
+    const add = (to, path) => {
       const q = state.pieces[to];
       if (q && q.side === p.side) return false;
       if (q && CAMPS.has(to)) return false;         // лагерь защищает стоящую в нём фигуру
-      out.set(to, { from, to, capture: !!q });
+      out.set(to, { from, to, capture: !!q, path });
       return !q;
     };
 
-    for (const to of ADJ.get(from) || []) add(to);
+    for (const to of ADJ.get(from) || []) add(to, [from, to]);
 
     if (RAIL.has(from)) {
       const r0 = rowOf(from), c0 = colOf(from);
       for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         let r = r0, c = c0, cur = from;
+        const path = [from];
         for (;;) {
           r += dr; c += dc;
           if (r < 1 || r > ROWS || c < 1 || c > COLS) break;
           const nxt = idx(r, c);
           const set = RAIL.get(cur);
           if (!set || !set.has(nxt)) break;
-          if (!add(nxt)) break;
+          path.push(nxt);
+          if (!add(nxt, path.slice())) break;
           cur = nxt;
         }
       }
@@ -481,17 +610,35 @@ const QI = (() => {
     if (p.type === 'gongbing' && RAIL.has(from)) {
       const seen = new Set([from]);
       const queue = [from];
+      const parent = new Map();
       while (queue.length) {
         const cur = queue.shift();
         for (const nxt of RAIL.get(cur) || []) {
           if (seen.has(nxt)) continue;
           seen.add(nxt);
-          if (add(nxt)) queue.push(nxt);
+          parent.set(nxt, cur);
+          // восстановление маршрута до исходного пункта
+          const path = [nxt];
+          let q = cur;
+          while (q !== from) {
+            path.push(q);
+            q = parent.get(q);
+            if (q === undefined) break;
+          }
+          path.push(from);
+          path.reverse();
+          if (add(nxt, path)) queue.push(nxt);
         }
       }
     }
 
     return [...out.values()];
+  }
+
+  // Маршрут конкретного хода — для анимации и подсветки последнего хода.
+  function routePath(state, from, to) {
+    const mv = movesFrom(state, from).find(m => m.to === to);
+    return mv ? mv.path : null;
   }
 
   function allMoves(state, side) {
@@ -608,70 +755,18 @@ const QI = (() => {
 
   return {
     ROWS, COLS, N, TYPE, ORDER, CAMPS, HQS, EDGES, RAIL_NODES, RAIL_EDGE,
+    ADJ_FLAT, RAIL_FLAT, RAIL_NODE_FLAG, CAMP_FLAG, HQ_FLAG,
     SIDE_ROWS, FRONT_ROW, BACK_ROWS,
     idx, rowOf, colOf, cellName, isCamp, isHQ, other, sideSquares,
     generateSetup, assignIds, createGame, publicView,
-    movesFrom, allMoves, randomMove, applyMove, fight, chooseAiMove,
+    movesFrom, allMoves, randomMove, applyMove, fight, chooseAiMove, routePath,
   };
 })();
 // ===== ENGINE END =====
 </script>
 
 <script>
-// ===== UI START =====
-(function () {
-  'use strict';
-
-  const TYPE = QI.TYPE;
-  const boardEl = document.getElementById('board');
-  const cellsEl = document.getElementById('cells');
-  const linesEl = document.getElementById('lines');
-  const logEl = document.getElementById('log');
-  const statusEl = document.getElementById('status');
-  const turnDot = document.getElementById('turnDot');
-  const scoreEl = document.getElementById('score');
-  const legendEl = document.getElementById('legend');
-  const modeEl = document.getElementById('mode');
-  const hintEl = document.getElementById('hint');
-  const btnStart = document.getElementById('btn-start');
-  const btnShuffle = document.getElementById('btn-reshuffle');
-  const btnUndo = document.getElementById('btn-undo');
-  const btnNew = document.getElementById('btn-new');
-
-  const S = {
-    game: null, phase: 'setup', sel: null, moves: [],
-    hist: [], log: [], over: null, lastEv: null, mode: 'ai', busy: false,
-  };
-
-  const sideRu = { red: 'Красные', blue: 'Синие' };
-  const sideGen = { red: 'красных', blue: 'синих' };
-
-  function cloneGame(g) {
-    return { pieces: Object.assign({}, g.pieces), turn: g.turn };
-  }
-
-  /* ---------- отрисовка линий ---------- */
-  function drawLines() {
-    const cx = c => (c - 0.5) * 100;
-    const cy = r => (r - 0.5) * 100;
-    let roads = '', rails = '';
-    for (const [a, b, isRail] of QI.EDGES) {
-      const seg = `x1="${cx(QI.colOf(a))}" y1="${cy(QI.rowOf(a))}" x2="${cx(QI.colOf(b))}" y2="${cy(QI.rowOf(b))}"`;
-      if (isRail) rails += `<line class="rail" ${seg}/><line class="rail-gap" ${seg}/>`;
-      else roads += `<line class="road" ${seg}/>`;
-    }
-    const passes = `<line class="pass" x1="100" y1="600" x2="200" y2="600"/>`
-                 + `<line class="pass" x1="300" y1="600" x2="400" y2="600"/>`;
-    linesEl.innerHTML = roads + rails + passes;
-  }
-
-  function setUnit() {
-    const w = boardEl.clientWidth;
-    if (w) boardEl.style.setProperty('--u', (w / 100).toFixed(3) + 'px');
-  }
-
-  /* ---------- значки званий и пиктограммы (общий модуль glyphs.js) ---------- */
-  // ===== GLYPHS START =====
+// ===== GLYPHS START =====
 // Значки званий и пиктограммы фигур — общие для автономной (junqi.html)
 // и сетевой (app.js) версий. Фабрика, потому что нужен словарь типов из движка.
 const GLYPHS = (TYPE) => {
@@ -763,48 +858,617 @@ const GLYPHS = (TYPE) => {
 
   return { starPath, insigniaGroup, insigniaSVG, rankSVG, SYMBOL, pieceFace, BACK };
 };
-  // ===== GLYPHS END =====
-  const G = GLYPHS(TYPE);
-  const { insigniaSVG, rankSVG, SYMBOL, pieceFace } = G;
+// ===== GLYPHS END =====
+</script>
 
-  /* ---------- журнал ---------- */
-  function pushLog(html, cls) {
-    S.log.unshift({ html, cls: cls || '' });
-    if (S.log.length > 200) S.log.pop();
-  }
+<script>
+// ===== AI START =====
+// 军棋 · Цзюньци — ИИ для одиночной игры.
+//
+// Принципы:
+//  1) ИИ НЕ видит истинное состояние. Он получает тот же срез, что и человек:
+//     свои фигуры целиком, чужие — закрытыми. Всё, что он знает о противнике,
+//     это позиции, вскрытые фигуры, потери (если их вскрывают) и выводы из боёв.
+//  2) Неизвестные фигуры он доставляет сам — много раз подряд (PIMC):
+//     несколько правдоподобных раскладов, в каждом поиск, затем голосование.
+//  3) Оценка позиции — не «съел фигуру», а материал с весами по роли, защита флага,
+//     контроль перевалов, лагеря, уязвимость на рельсах.
+//
+// Уровни: easy (1 полуход), medium (2), hard (3 + больше выборок).
 
-  function renderLog() {
-    logEl.innerHTML = S.log.map(e => `<div class="e ${e.cls}">${e.html}</div>`).join('');
-  }
+const AI = (QI) => {
+  'use strict';
 
-  function describe(ev) {
-    const who = ev.side === 'red' ? 'Красные' : 'Синие';
-    const p = TYPE[ev.piece];
-    if (!ev.defender) {
-      return `${who}: <span class="nm">${p.name}</span> ${QI.cellName(ev.from)} → ${QI.cellName(ev.to)}`;
+  const N = QI.N;
+  const ORDER = QI.ORDER;
+  const TI = {};
+  ORDER.forEach((t, i) => { TI[t] = i; });
+
+  // веса по ORDER: 司令…工兵, бомба, мина, флаг
+  const VAL = [120, 90, 70, 55, 42, 32, 24, 16, 26, 34, 20, 0];
+  const RANK = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0];
+  const RED_BASE = 1, BLUE_BASE = 13;
+
+  const codeOf = (side, t) => (side === 'red' ? RED_BASE : BLUE_BASE) + TI[t];
+  const tOf = c => (c - 1) % 12;
+  const isRedCode = c => c > 0 && c < BLUE_BASE;
+  const typeOfCode = c => ORDER[tOf(c)];
+
+  const RAIL_LINK = new Uint8Array(N * N);
+  for (let i = 0; i < N; i++) for (const j of QI.RAIL_FLAT[i]) RAIL_LINK[i * N + j] = 1;
+
+  const WIN = 900000;
+  const INF = 1e9;
+
+  const LEVELS = {
+    easy:   { depth: 1, samples: 1, noise: 70, budget: 120 },
+    medium: { depth: 2, samples: 4, noise: 12, budget: 450 },
+    hard:   { depth: 4, samples: 8, noise: 0, budget: 1200 },
+  };
+
+  /* ---------- генерация ходов на быстрой доске ---------- */
+  const mark = new Int32Array(N);
+  let markGen = 0;
+
+  function genMoves(b, side) {
+    const out = [];
+    const redTurn = side === 'red';
+
+    for (let i = 0; i < N; i++) {
+      const c = b[i];
+      if (!c || isRedCode(c) !== redTurn) continue;
+      const type = typeOfCode(c);
+      if (type === 'junqi' || type === 'dilei') continue;
+      if (QI.HQ_FLAG[i]) continue;
+      // дедупликация — в пределах одной фигуры: разные фигуры могут бить один пункт
+      markGen += 1;
+
+      const target = (to) => {
+        if (mark[to] === markGen) return;
+        const q = b[to];
+        if (q) {
+          if (isRedCode(q) === redTurn) return;
+          if (QI.CAMP_FLAG[to]) return;
+        }
+        mark[to] = markGen;
+        out.push((i << 6) | to);
+      };
+
+      for (const to of QI.ADJ_FLAT[i]) target(to);
+
+      if (QI.RAIL_NODE_FLAG[i]) {
+        if (type === 'gongbing') {
+          const seen = new Uint8Array(N);
+          seen[i] = 1;
+          const stack = [i];
+          while (stack.length) {
+            const cur = stack.pop();
+            for (const nxt of QI.RAIL_FLAT[cur]) {
+              if (seen[nxt]) continue;
+              seen[nxt] = 1;
+              const q = b[nxt];
+              if (q) {
+                if (isRedCode(q) !== redTurn && !QI.CAMP_FLAG[nxt] && mark[nxt] !== markGen) {
+                  mark[nxt] = markGen;
+                  out.push((i << 6) | nxt);
+                }
+                continue;
+              }
+              if (mark[nxt] !== markGen) {
+                mark[nxt] = markGen;
+                out.push((i << 6) | nxt);
+              }
+              stack.push(nxt);
+            }
+          }
+        } else {
+          for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            let r = QI.rowOf(i), col = QI.colOf(i), cur = i;
+            for (;;) {
+              r += dr; col += dc;
+              if (r < 1 || r > QI.ROWS || col < 1 || col > QI.COLS) break;
+              const nxt = QI.idx(r, col);
+              if (!RAIL_LINK[cur * N + nxt]) break;
+              const q = b[nxt];
+              if (q) {
+                if (isRedCode(q) !== redTurn && !QI.CAMP_FLAG[nxt] && mark[nxt] !== markGen) {
+                  mark[nxt] = markGen;
+                  out.push((i << 6) | nxt);
+                }
+                break;
+              }
+              if (mark[nxt] !== markGen) {
+                mark[nxt] = markGen;
+                out.push((i << 6) | nxt);
+              }
+              cur = nxt;
+            }
+          }
+        }
+      }
     }
-    const d = TYPE[ev.defender];
-    const res = ev.result === 'attacker' ? 'побеждает атакующий'
-      : ev.result === 'defender' ? 'атакующий гибнет' : 'гибнут оба';
-    return `${who}: <span class="nm">${p.name}</span> ${QI.cellName(ev.from)} × `
-      + `<span class="nm">${d.name}</span> ${QI.cellName(ev.to)} — ${res}`;
+    return out;
   }
 
-  /* ---------- клетки ---------- */
+  /* ---------- бой и применение хода ---------- */
+  // 0 — победил атакующий, 1 — защитник, 2 — оба, 3 — взят флаг
+  function fightCode(a, d) {
+    const at = typeOfCode(a), dt = typeOfCode(d);
+    if (dt === 'junqi') return 3;
+    if (dt === 'dilei') {
+      if (at === 'gongbing') return 0;
+      if (at === 'zhadan') return 2;
+      return 1;
+    }
+    if (at === 'zhadan' || dt === 'zhadan') return 2;
+    const av = RANK[TI[at]], dv = RANK[TI[dt]];
+    return av > dv ? 0 : av < dv ? 1 : 2;
+  }
+
+  function apply(b, mv) {
+    const from = mv >> 6, to = mv & 63;
+    const a = b[from], d = b[to];
+    if (!d) {
+      b[to] = a;
+      b[from] = 0;
+      return { from, to, a, d: 0, res: 0 };
+    }
+    const res = fightCode(a, d);
+    if (res === 0 || res === 3) {
+      b[to] = a;
+      b[from] = 0;
+    } else if (res === 1) {
+      b[from] = 0;
+    } else {
+      b[from] = 0;
+      b[to] = 0;
+    }
+    return { from, to, a, d, res };
+  }
+
+  function unapply(b, u) {
+    b[u.from] = u.a;
+    b[u.to] = u.d;
+  }
+
+  /* ---------- оценка позиции ---------- */
+  function evalBoard(b, side) {
+    const red = side === 'red';
+    let score = 0;
+    let myFlag = -1, opFlag = -1;
+
+    for (let i = 0; i < N; i++) {
+      const c = b[i];
+      if (!c) continue;
+      const t = typeOfCode(c);
+      const my = isRedCode(c) === red;
+      if (t === 'junqi') { if (my) myFlag = i; else opFlag = i; continue; }
+
+      let v = VAL[TI[t]];
+      if (t !== 'dilei') {
+        const adv = red ? (12 - QI.rowOf(i)) : (QI.rowOf(i) - 1);
+        v += adv * 0.4;
+        if (QI.CAMP_FLAG[i]) v += 5;
+        if (QI.RAIL_NODE_FLAG[i] && RANK[TI[t]] >= 7) v -= 7;   // тяжёлая фигура на рельсах — мишень
+        if (QI.RAIL_NODE_FLAG[i] && t === 'gongbing') v += 3;    // сапёр любит рельсы
+      }
+      score += my ? v : -v;
+    }
+
+    if (opFlag < 0) return WIN;
+    if (myFlag < 0) return -WIN;
+
+    // давление на мой флаг и защита своего
+    const hq = red ? [QI.idx(12, 2), QI.idx(12, 4)] : [QI.idx(1, 2), QI.idx(1, 4)];
+    for (const h of hq) {
+      const hr = QI.rowOf(h), hc = QI.colOf(h);
+      for (let i = 0; i < N; i++) {
+        const c = b[i];
+        if (!c) continue;
+        if (isRedCode(c) === red) continue;
+        const dist = Math.abs(QI.rowOf(i) - hr) + Math.abs(QI.colOf(i) - hc);
+        if (dist <= 2) score -= 9;
+        else if (dist <= 4) score -= 3;
+      }
+    }
+    // флаг прикрыт своими — спокойнее
+    for (const h of hq) {
+      if (b[h] === 0 || typeOfCode(b[h]) !== 'junqi') continue;
+      for (const j of QI.ADJ_FLAT[h]) {
+        const c = b[j];
+        if (c && isRedCode(c) === red) score += 6;
+      }
+    }
+    return score;
+  }
+
+  /* ---------- поиск ---------- */
+  function capValue(b, mv) {
+    const d = b[mv & 63];
+    return d ? VAL[TI[typeOfCode(d)]] : 0;
+  }
+
+  function search(b, side, depth, alpha, beta, ply) {
+    if (depth <= 0) return evalBoard(b, side);
+    const moves = genMoves(b, side);
+    if (!moves.length) return -WIN + ply;
+
+    moves.sort((x, y) => capValue(b, y) - capValue(b, x));
+
+    let best = -INF;
+    for (const mv of moves) {
+      const u = apply(b, mv);
+      const sc = u.res === 3 ? WIN - ply : -search(b, QI.other(side), depth - 1, -beta, -alpha, ply + 1);
+      unapply(b, u);
+      if (sc > best) best = sc;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  function rootSearch(b, side, depth, rng, noise) {
+    const moves = genMoves(b, side);
+    if (!moves.length) return null;
+    moves.sort((x, y) => capValue(b, y) - capValue(b, x));
+
+    let bestMv = moves[0], best = -INF, alpha = -INF;
+    for (const mv of moves) {
+      const u = apply(b, mv);
+      let sc = u.res === 3 ? WIN : -search(b, QI.other(side), depth - 1, -INF, -alpha, 1);
+      unapply(b, u);
+      if (noise) sc += (rng() - 0.5) * noise;
+      if (sc > best) { best = sc; bestMv = mv; alpha = sc; }
+    }
+    return { move: { from: bestMv >> 6, to: bestMv & 63 }, score: best };
+  }
+
+  /* ---------- доска из среза + выборка раскладов ---------- */
+  function boardFromView(view, side, deadKnown, notes, rng) {
+    const enemy = QI.other(side);
+    const base = new Int8Array(N);
+    const enemyPositions = [];
+    const knownEnemy = {};
+
+    for (let i = 0; i < N; i++) {
+      const p = view.pieces[i];
+      if (!p) continue;
+      if (p.side === side) base[i] = codeOf(side, p.type);
+      else if (p.type) {
+        base[i] = codeOf(enemy, p.type);
+        knownEnemy[p.type] = (knownEnemy[p.type] || 0) + 1;
+      } else enemyPositions.push(i);
+    }
+
+    // Состав неизвестных: полный набор минус вскрытые на доске и вскрытые погибшие.
+    const rem = {};
+    for (const t of ORDER) rem[t] = QI.TYPE[t].n - (knownEnemy[t] || 0);
+    for (const t of deadKnown) if (rem[t] > 0) rem[t] -= 1;
+
+    let slots = enemyPositions.length;
+    let total = 0;
+    for (const t of ORDER) total += rem[t];
+    // типы, о которых есть подсказки, нельзя выбрасывать при подгонке состава
+    const required = {};
+    if (notes) {
+      for (const nt of notes.values()) {
+        if (nt && nt.mine) required.dilei = (required.dilei || 0) + 1;
+      }
+    }
+    // В режиме «рефери» состав неизвестен: лишние типы выбрасываем (флаг — последним).
+    if (total > slots) {
+      const order = ORDER.slice();
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = order[i]; order[i] = order[j]; order[j] = t;
+      }
+      let idx = 0;
+      let guard = 0;
+      while (total > slots && guard++ < 4000) {
+        const t = order[idx % order.length];
+        idx++;
+        const need = required[t] || 0;
+        // флаг всегда есть на доске, пока партия идёт: его не выбрасываем никогда
+        const keepFlag = t === 'junqi';
+        if (rem[t] > need && !keepFlag) { rem[t] -= 1; total -= 1; }
+      }
+    }
+    while (total < slots) { rem.paizhang += 1; total += 1; }
+
+    const pick = arr => arr[Math.floor(rng() * arr.length)];
+    const takeFrom = (pool, t) => { const i = pool.indexOf(t); if (i >= 0) { pool.splice(i, 1); return true; } return false; };
+
+    return function sample() {
+      const b = base.slice();
+      const pool = [];
+      for (const t of ORDER) for (let k = 0; k < rem[t]; k++) pool.push(t);
+
+      const pending = enemyPositions.slice();
+      const takePos = pos => { const i = pending.indexOf(pos); if (i >= 0) pending.splice(i, 1); };
+
+      // 1. мины и известные нижние границы из боёв
+      for (const pos of enemyPositions.slice()) {
+        const nt = notes && notes.get(pos);
+        if (!nt) continue;
+        if (nt.mine && takeFrom(pool, 'dilei')) {
+          b[pos] = codeOf(enemy, 'dilei');
+          takePos(pos);
+          continue;
+        }
+        if (nt.minV) {
+          const cand = pool.filter(t => RANK[TI[t]] >= nt.minV && RANK[TI[t]] > 0);
+          if (cand.length) {
+            const t = pick(cand);
+            takeFrom(pool, t);
+            b[pos] = codeOf(enemy, t);
+            takePos(pos);
+          }
+        }
+      }
+
+      // 2. флаг обязан стоять в ставке
+      if (pool.indexOf('junqi') >= 0) {
+        const hqFree = pending.filter(p => QI.HQ_FLAG[p] && !(notes && notes.get(p)));
+        if (hqFree.length) {
+          const pos = pick(hqFree);
+          takeFrom(pool, 'junqi');
+          b[pos] = codeOf(enemy, 'junqi');
+          takePos(pos);
+        }
+      }
+
+      // 3. мины — только в двух задних рядах противника
+      const backRows = enemy === 'red' ? [11, 12] : [1, 2];
+      let minesLeft = pool.filter(t => t === 'dilei').length;
+      while (minesLeft > 0) {
+        const cand = pending.filter(p => backRows.indexOf(QI.rowOf(p)) >= 0);
+        if (!cand.length) break;
+        const pos = pick(cand);
+        takeFrom(pool, 'dilei');
+        b[pos] = codeOf(enemy, 'dilei');
+        takePos(pos);
+        minesLeft--;
+      }
+
+      // 4. остальное — случайно
+      for (let i = pending.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = pending[i]; pending[i] = pending[j]; pending[j] = t;
+      }
+      let k = 0;
+      for (const pos of pending) {
+        const t = k < pool.length ? pool[k++] : 'paizhang';
+        b[pos] = codeOf(enemy, t);
+      }
+      return b;
+    };
+  }
+
+  /* ---------- публичный выбор хода ---------- */
+  function chooseMove(opts) {
+    const {
+      view, side, level = 'medium', budgetMs,
+      deadKnown = [], notes = null, rng = Math.random,
+    } = opts;
+
+    const cfg = LEVELS[level] || LEVELS.medium;
+    const budget = budgetMs || cfg.budget;
+    const deadline = Date.now() + budget;
+    const sample = boardFromView(view, side, deadKnown, notes, rng);
+
+    const votes = new Map();
+    let count = 0;
+    while (count < cfg.samples) {
+      if (count > 0 && Date.now() > deadline) break;
+      const b = sample();
+      const r = rootSearch(b, side, cfg.depth, rng, cfg.noise);
+      count++;
+      if (!r) break;
+      const key = r.move.from * 64 + r.move.to;
+      const v = votes.get(key) || { move: r.move, n: 0, sum: 0 };
+      v.n++;
+      v.sum += r.score;
+      votes.set(key, v);
+    }
+
+    let best = null;
+    for (const v of votes.values()) {
+      if (!best || v.n > best.n || (v.n === best.n && v.sum > best.sum)) best = v;
+    }
+    if (best) return best.move;
+
+    const legal = QI.allMoves(view, side);
+    return legal.length ? { from: legal[0].from, to: legal[0].to } : null;
+  }
+
+  return {
+    chooseMove,
+    LEVELS,
+    // внутренности для тестов и диагностики
+    __debug: { genMoves, apply, unapply, evalBoard, boardFromView, search, fightCode, WIN, VAL, RANK },
+  };
+};
+// ===== AI END =====
+</script>
+
+<script>
+// ===== UI START =====
+(function () {
+  'use strict';
+
+  const TYPE = QI.TYPE;
+  const G = GLYPHS(TYPE);
+  const AI_ENGINE = AI(QI);
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    board: $('board'), cells: $('cells'), lines: $('lines'), trail: $('trail'),
+    status: $('status'), turnDot: $('turnDot'), score: $('score'), pills: $('pills'),
+    log: $('log'), legend: $('legend'), fallen: $('fallen'), hint: $('hint'),
+    mode: $('mode'), level: $('level'), visibility: $('visibility'), setup: $('setup'),
+    btnStart: $('btn-start'), btnShuffle: $('btn-reshuffle'), btnUndo: $('btn-undo'), btnNew: $('btn-new'),
+    btnResign: $('btn-resign'),
+    btnTheme: $('btn-theme'), curtain: $('curtain'), curtainTitle: $('curtainTitle'),
+    curtainText: $('curtainText'), btnCurtain: $('btn-curtain'),
+    over: $('overOverlay'), overTitle: $('overTitle'), overText: $('overText'),
+    btnReview: $('btn-review'), btnOverNew: $('btn-over-new'),
+    reviewCard: $('reviewCard'), reviewPos: $('reviewPos'), reviewHint: $('reviewHint'),
+    btnPrev: $('btn-prev'), btnNext: $('btn-next'), btnCloseReview: $('btn-close-review'),
+  };
+
+  const SIDE = { red: 'красные', blue: 'синие' };
+  const SIDE_ONE = { red: 'красных', blue: 'синих' };
+  const MODE_TITLE = { hidden: 'скрыты', open: 'открыты', referee: 'рефери' };
+
+  const S = {
+    phase: 'setup',          // setup | play | over | review
+    mode: 'ai',
+    level: 'medium',
+    visibility: 'hidden',
+    game: null,
+    mover: 'red',
+    sel: null,
+    moves: [],
+    log: [],
+    hist: [],                // снимки состояния перед каждым ходом
+    states: [],              // позиции после каждого хода (для разбора)
+    initial: null,           // стартовая позиция партии
+    notes: new Map(),        // id фигуры -> { minV, mine }
+    revealed: new Set(),     // id вскрытых (в т.ч. сработавшие мины)
+    fallen: { red: [], blue: [] },
+    busy: false,
+    lastMove: null,
+    reviewIndex: -1,
+    reviewState: null,
+    theme: 'dark',
+    aiSide: 'blue',
+    human: 'red',
+    pendingHumanTurn: false,
+  };
+
+  /* ---------- тема ---------- */
+  function applyTheme(t) {
+    S.theme = t;
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('junqi.theme', t); } catch { /* приватный режим */ }
+  }
+  try {
+    const saved = localStorage.getItem('junqi.theme');
+    if (saved === 'light' || saved === 'dark') applyTheme(saved);
+  } catch { /* приватный режим */ }
+
+  /* ---------- доска: линии и размеры ---------- */
+  function drawLines() {
+    const cx = c => (c - 0.5) * 100;
+    const cy = r => (r - 0.5) * 100;
+    let roads = '', rails = '';
+    for (const [a, b, isRail] of QI.EDGES) {
+      const seg = `x1="${cx(QI.colOf(a))}" y1="${cy(QI.rowOf(a))}" x2="${cx(QI.colOf(b))}" y2="${cy(QI.rowOf(b))}"`;
+      if (isRail) rails += `<line class="rail" ${seg}/><line class="rail-gap" ${seg}/>`;
+      else roads += `<line class="road" ${seg}/>`;
+    }
+    const passes = '<line class="pass" x1="100" y1="600" x2="200" y2="600"/>'
+      + '<line class="pass" x1="300" y1="600" x2="400" y2="600"/>';
+    el.lines.innerHTML = roads + rails + passes;
+  }
+
+  function setUnit() {
+    const w = el.board.clientWidth;
+    if (w) el.board.style.setProperty('--u', (w / 100).toFixed(3) + 'px');
+  }
+
+  function cellCenter(i) {
+    const w = el.board.clientWidth, h = el.board.clientHeight;
+    return { x: (QI.colOf(i) - 0.5) * (w / 5), y: (QI.rowOf(i) - 0.5) * (h / 12), w: w / 5, h: h / 12 };
+  }
+
+  function drawTrail(path) {
+    if (!path || path.length < 2) { el.trail.innerHTML = ''; return; }
+    const pts = path.map(i => {
+      const c = cellCenter(i);
+      return `${c.x.toFixed(1)},${c.y.toFixed(1)}`;
+    }).join(' ');
+    el.trail.innerHTML = `<polyline class="trail-line" points="${pts}"/>`;
+  }
+
+  /* ---------- видимость ---------- */
+  function currentGame() {
+    if (S.phase === 'review') return S.reviewState || S.game;
+    return S.game;
+  }
+
+  function stateAt(index) {
+    if (index < 0) return S.initial || S.game;
+    return S.states[index] || S.game;
+  }
+
+  function typeVisible(p) {
+    if (!p) return null;
+    const vis = S.phase === 'setup' ? el.visibility.value : S.visibility;
+    if (vis === 'open') return p.type;
+    if (S.phase === 'review') return p.type;
+    if (p.side === S.human) return p.type;
+    if (S.mode === 'duo' && p.side === currentGame().turn) return p.type;
+    if (S.revealed.has(p.id)) return p.type;
+    return null;
+  }
+
+  function isOwnTurnPiece(p) {
+    return p && p.side === S.game.turn;
+  }
+
+  /* ---------- знания ---------- */
+  function noteFor(id) { return S.notes.get(id); }
+  function setNote(id, note) {
+    const cur = S.notes.get(id) || {};
+    S.notes.set(id, { ...cur, ...note });
+  }
+
+  function learnFromEvent(ev) {
+    if (!ev.defenderId) return;
+    const atk = ev.piece, def = ev.defender;
+    const atkV = TYPE[atk] ? TYPE[atk].v : 0;
+    // защитник выжил — он заведомо старше атакующего (если тот не мина/бомба)
+    if (ev.result === 'defender') {
+      if (def === 'dilei') setNote(ev.defenderId, { mine: true });
+      else if (atkV > 0) setNote(ev.defenderId, { minV: atkV + 1 });
+    }
+    // атакующий выжил после боя и остался на доске — о нём знаем, что он старше защитника
+    if (ev.result === 'attacker') {
+      if (def === 'dilei') S.revealed.add(ev.defenderId);
+    }
+  }
+
+  /* ---------- рендер ---------- */
+  function pieceNode(p, visibleType, opts = {}) {
+    const div = document.createElement('div');
+    if (!visibleType) {
+      div.className = 'piece back ' + p.side + '-tint';
+      div.innerHTML = `<span class="back-mark">${G.BACK}</span>`;
+      div.title = (p.side === 'red' ? 'Красная' : 'Синяя') + ' фигура — закрыта';
+      return div;
+    }
+    div.className = 'piece ' + p.side + (opts.revealed ? ' revealed' : '');
+    div.innerHTML = G.pieceFace(visibleType);
+    div.title = TYPE[visibleType].name + (opts.own ? ' · ваша фигура' : ' · вскрыта');
+    return div;
+  }
+
   function makeCell(i) {
+    const game = currentGame();
     const d = document.createElement('div');
     d.className = 'cell';
     d.dataset.i = i;
-    const r = QI.rowOf(i);
     if (QI.isCamp(i)) d.classList.add('camp');
     if (QI.isHQ(i)) d.classList.add('hq');
     if (S.sel === i) d.classList.add('sel');
-    if (S.lastEv) {
-      if (S.lastEv.from === i) d.classList.add('last-from');
-      if (S.lastEv.to === i) d.classList.add('last-to');
+    if (S.lastMove) {
+      if (S.lastMove.from === i) d.classList.add('last-from');
+      if (S.lastMove.to === i) d.classList.add('last-to');
     }
+    if (S.flashCell === i) d.classList.add('flash');
 
-    const p = S.game.pieces[i];
+    const p = game.pieces[i];
     if (!p && QI.isHQ(i)) {
       const lab = document.createElement('span');
       lab.className = 'hq-label';
@@ -812,12 +1476,16 @@ const GLYPHS = (TYPE) => {
       d.appendChild(lab);
     }
     if (p) {
-      const el = document.createElement('div');
-      el.className = 'piece ' + p.side;
-      el.innerHTML = pieceFace(p.type, p.side);
-      const meta = TYPE[p.type];
-      el.title = meta.sym ? meta.name : `${meta.name} · сила ${meta.v}`;
-      d.appendChild(el);
+      const own = p.side === S.human || (S.mode === 'duo' && p.side === game.turn);
+      const vt = typeVisible(p);
+      d.appendChild(pieceNode(p, vt, { own, revealed: !vt ? false : !own }));
+      const note = noteFor(p.id);
+      if (note && !own) {
+        const b = document.createElement('span');
+        b.className = 'badge' + (note.mine ? ' mine' : '');
+        b.textContent = note.mine ? 'мина' : '≥' + note.minV;
+        d.appendChild(b);
+      }
     }
 
     const mv = S.moves.find(m => m.to === i);
@@ -831,212 +1499,506 @@ const GLYPHS = (TYPE) => {
     return d;
   }
 
-  function render() {
-    cellsEl.innerHTML = '';
+  function renderBoard() {
     const frag = document.createDocumentFragment();
     for (let i = 0; i < QI.N; i++) frag.appendChild(makeCell(i));
-    cellsEl.appendChild(frag);
-    renderStatus();
-    renderScore();
-    renderLegend();
-    renderLog();
-    btnStart.disabled = S.phase !== 'setup';
-    btnShuffle.disabled = S.phase !== 'setup';
-    btnUndo.disabled = S.hist.length === 0 && S.phase !== 'over';
+    el.cells.replaceChildren(frag);
+    S.flashCell = null;
+  }
+
+  function renderFallen() {
+    const rows = ['red', 'blue'].map(side => {
+      const list = S.fallen[side];
+      const minis = list.map(p => {
+        const t = (S.visibility === 'referee' && side !== S.human && S.phase !== 'review' && S.phase !== 'over') ? null : p.type;
+        if (!t) return '<span class="mini unknown" title="фигура">?</span>';
+        const v = TYPE[t].v;
+        const label = t === 'junqi' ? '⚑' : t === 'dilei' ? '✳' : t === 'zhadan' ? '✹' : String(v);
+        return `<span class="mini ${side}${t === 'junqi' ? '' : ''}" title="${TYPE[t].name}">${label}</span>`;
+      }).join('');
+      return `<div class="row"><span class="tag">${SIDE[side]}</span>${minis || '<span class="empty">потерь нет</span>'}</div>`;
+    }).join('');
+    el.fallen.innerHTML = rows;
   }
 
   function renderStatus() {
+    const dot = el.turnDot;
     if (S.phase === 'setup') {
-      turnDot.className = 'tdot gold';
-      statusEl.textContent = 'Расстановка — проверьте фигуры и начните партию';
+      dot.className = 'tdot gold';
+      el.status.textContent = 'Расстановка: щёлкните две свои фигуры, чтобы поменять местами';
+      el.score.textContent = '';
+      el.pills.innerHTML = '';
       return;
     }
     if (S.phase === 'over') {
-      turnDot.className = 'tdot gold';
-      statusEl.textContent = S.over;
+      dot.className = 'tdot gold';
+      el.status.textContent = S.overMsg || 'Партия окончена';
       return;
     }
     const t = S.game.turn;
-    turnDot.className = 'tdot ' + t;
-    let txt = 'Ход ' + sideGen[t];
-    if (S.mode === 'ai') txt += t === 'blue' ? ' — компьютер' : ' — ваш ход';
-    if (S.busy) txt += ' …';
-    statusEl.textContent = txt;
+    dot.className = 'tdot ' + t;
+    let txt = 'Ход ' + SIDE_ONE[t];
+    if (S.mode === 'ai') txt += t === S.aiSide ? ' — компьютер' : ' — ваш ход';
+    el.status.textContent = txt;
+
+    const counts = { red: 0, blue: 0 };
+    for (const k in S.game.pieces) counts[S.game.pieces[k].side]++;
+    el.score.textContent = `Красные: ${counts.red} · Синие: ${counts.blue} · фигуры ${MODE_TITLE[S.visibility]}`;
+
+    const pills = [];
+    if (S.mode === 'ai') {
+      pills.push(`<span class="pill">вы — красные · ${S.level === 'easy' ? 'новичок' : S.level === 'medium' ? 'средний' : 'сложный'}</span>`);
+      if (S.busy) pills.push('<span class="pill think">компьютер думает</span>');
+    } else {
+      pills.push(`<span class="pill you">ход ${SIDE_ONE[t]}</span>`);
+    }
+    el.pills.innerHTML = pills.join('');
   }
 
-  function renderScore() {
-    let red = 0, blue = 0;
-    for (const k in S.game.pieces) {
-      if (S.game.pieces[k].side === 'red') red++; else blue++;
-    }
-    scoreEl.textContent = `Красные: ${red} ${plural(red)} · Синие: ${blue} ${plural(blue)} · фигуры открыты`;
-  }
-
-  function plural(n) {
-    const d = n % 10, h = n % 100;
-    if (d === 1 && h !== 11) return 'фигура';
-    if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return 'фигуры';
-    return 'фигур';
-  }
-
-  function renderLegend() {
-    if (!legendEl.dataset.built) {
-      const rows = QI.ORDER.map(t => {
-        const m = TYPE[t];
-        const sign = m.sym
-          ? `<span class="lsym">${SYMBOL[m.sym]}</span>`
-          : `<span class="lins">${insigniaSVG(t)}</span>`;
-        return `<tr data-t="${t}"><td class="sign">${sign}</td><td class="v">${m.v || '—'}</td>`
-          + `<td class="name">${m.name}</td><td class="cr" data-c="red">0</td><td class="cb" data-c="blue">0</td></tr>`;
-      }).join('');
-      legendEl.innerHTML = '<table><thead><tr><th>Знак</th><th>№</th><th>Звание</th><th>Кр</th><th>Син</th></tr></thead>'
-        + '<tbody>' + rows + '</tbody></table>';
-      legendEl.dataset.built = '1';
-    }
-    const count = {};
-    for (const k in S.game.pieces) {
-      const p = S.game.pieces[k];
-      count[p.type] = count[p.type] || { red: 0, blue: 0 };
-      count[p.type][p.side]++;
-    }
-    legendEl.querySelectorAll('tr[data-t]').forEach(tr => {
-      const t = tr.dataset.t;
-      const c = count[t] || { red: 0, blue: 0 };
-      tr.querySelector('[data-c="red"]').textContent = c.red;
-      tr.querySelector('[data-c="blue"]').textContent = c.blue;
-      tr.style.opacity = (c.red === 0 && c.blue === 0) ? '.4' : '1';
+  function renderLog() {
+    el.log.innerHTML = S.log.map((e, idx) =>
+      `<div class="e ${e.cls}${e.moveIdx != null ? ' pick' : ''}${e.cur ? ' cur' : ''}" data-i="${idx}">${e.html}</div>`).join('')
+      || '<div class="e info">Ждём начала партии…</div>';
+    el.log.querySelectorAll('.e.pick').forEach(node => {
+      node.addEventListener('click', () => jumpTo(Number(node.dataset.i)));
     });
   }
 
-  /* ---------- игровой поток ---------- */
-  function newRound() {
-    S.game = QI.createGame(Math.random);
-    S.phase = 'setup';
-    S.sel = null; S.moves = []; S.hist = []; S.log = [];
-    S.over = null; S.lastEv = null; S.busy = false;
-    hintEl.textContent = '';
-    pushLog('Новая расстановка. Можно пересобрать её или сразу начать партию.', 'info');
-    render();
+  let legendBuilt = false;
+  function renderLegend() {
+    if (legendBuilt) return;
+    const rows = QI.ORDER.map(t => {
+      const m = TYPE[t];
+      const sign = m.sym
+        ? `<span class="lsym">${G.SYMBOL[m.sym]}</span>`
+        : `<span class="lins">${G.insigniaSVG(t)}</span>`;
+      return `<tr><td class="sign">${sign}</td><td class="v">${m.v || '—'}</td><td class="name">${m.name}</td></tr>`;
+    }).join('');
+    el.legend.innerHTML = '<table><thead><tr><th>Знак</th><th>№</th><th>Звание</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    legendBuilt = true;
   }
 
-  function reshuffle() {
-    if (S.phase === 'over') return;
-    S.game = QI.createGame(Math.random);
-    S.sel = null; S.moves = []; S.hist = []; S.lastEv = null;
-    pushLog('Расстановка пересобрана.', 'info');
-    render();
+  function render() {
+    renderBoard();
+    renderStatus();
+    renderLog();
+    renderLegend();
+    renderFallen();
+    el.btnStart.disabled = S.phase !== 'setup';
+    el.btnShuffle.disabled = S.phase !== 'setup';
+    el.btnUndo.disabled = S.phase === 'setup' || !S.hist.length || S.busy;
+    el.btnResign.disabled = S.phase !== 'play' || S.busy;
+    el.reviewCard.hidden = S.phase !== 'review';
+    if (S.phase === 'review') {
+      el.reviewPos.textContent = S.reviewIndex < 0 ? 'стартовая позиция' : `ход ${S.reviewIndex + 1} из ${S.hist.length}`;
+      el.btnPrev.disabled = S.reviewIndex < 0;
+      el.btnNext.disabled = S.reviewIndex >= S.states.length - 1;
+    }
   }
 
-  function beginPlay() {
-    if (S.phase !== 'setup') return;
-    S.phase = 'play';
-    S.hist = [];
-    pushLog('Партия началась. Первыми ходят красные (низ).', 'info');
-    if (S.mode === 'ai') pushLog('Соперник — компьютер за синих.', 'info');
-    render();
-    maybeAi();
+  /* ---------- расстановки ---------- */
+  function setupSquares() { return QI.sideSquares('red'); }
+
+  function makeSetup(kind, rng = Math.random) {
+    const squares = setupSquares();
+    const hqs = squares.filter(QI.isHQ);
+    const flagSq = hqs[Math.floor(rng() * hqs.length)];
+    const otherHQ = hqs.find(h => h !== flagSq);
+    const used = new Set([flagSq]);
+    const out = {};
+    out[flagSq] = 'junqi';
+
+    const backStations = squares.filter(s => !QI.isHQ(s) && [11, 12].includes(QI.rowOf(s)));
+    const aroundHQ = [QI.idx(11, 1), QI.idx(11, 2), QI.idx(11, 3), QI.idx(12, 1), QI.idx(12, 3), otherHQ];
+
+    const place = (type, sq) => { out[sq] = type; used.add(sq); };
+    const free = list => list.filter(s => !used.has(s));
+
+    // мины: 3 штуки, только в двух задних рядах
+    let mineCand = [...backStations];
+    if (kind === 'fortress') mineCand = [...aroundHQ, ...mineCand];
+    for (let i = mineCand.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [mineCand[i], mineCand[j]] = [mineCand[j], mineCand[i]]; }
+    for (const sq of mineCand.slice(0, 3)) place('dilei', sq);
+
+    // бомбы: 2 штуки, не в переднем ряду
+    let bombCand = squares.filter(s => !used.has(s) && QI.rowOf(s) !== 7);
+    if (kind === 'flank') bombCand.sort((a, b) => (QI.colOf(a) - QI.colOf(b)));
+    else if (kind === 'fortress') bombCand.sort((a, b) => QI.rowOf(b) - QI.rowOf(a));
+    else for (let i = bombCand.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [bombCand[i], bombCand[j]] = [bombCand[j], bombCand[i]]; }
+    for (const sq of bombCand.slice(0, 2)) place('zhadan', sq);
+
+    // остальные фигуры: сильные — по вкусу расстановки
+    const ranked = ['siling', 'junzhang', 'shizhang', 'shizhang', 'lvzhang', 'lvzhang',
+      'tuanzhang', 'tuanzhang', 'yingzhang', 'yingzhang', 'lianzhang', 'lianzhang', 'lianzhang',
+      'paizhang', 'paizhang', 'paizhang', 'gongbing', 'gongbing', 'gongbing'];
+
+    const rest = free(squares);
+    const key = s => {
+      const r = QI.rowOf(s), c = QI.colOf(s);
+      if (kind === 'flank') return -(c <= 2 ? 40 : 0) - r;           // левый фланг
+      if (kind === 'fortress') return -(Math.abs(c - 3) * 6) - (12 - r) * 2; // ближе к центру и тылу
+      return rng() * 100;                                             // случайно
+    };
+    if (kind !== 'random') rest.sort((a, b) => key(a) - key(b));
+
+    const order = ranked.slice();
+    if (kind === 'fortress') order.sort((a, b) => TYPE[b].v - TYPE[a].v);
+    else if (kind === 'flank') order.sort((a, b) => TYPE[b].v - TYPE[a].v);
+    else for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+
+    rest.forEach((sq, i) => { out[sq] = order[i]; });
+    return out;
   }
 
-  function finish(ev) {
-    S.phase = 'over';
-    const w = sideRu[ev.winner];
-    const why = ev.reason === 'flag' ? 'знамя захвачено' : 'у соперника не осталось ни одного хода';
-    S.over = `Победа: ${w} — ${why}`;
-    pushLog(`<b>${S.over}</b>`, 'win');
-  }
-
-  function doMove(mv) {
-    S.hist.push(cloneGame(S.game));
-    const ev = QI.applyMove(S.game, mv);
-    S.game = ev.state;
-    S.lastEv = ev;
-    pushLog(describe(ev), ev.defender ? 'fight' : 'move');
-    if (ev.winner) finish(ev);
+  function applySetupToGame(kind) {
+    const red = makeSetup(kind);
+    for (const k in S.game.pieces) if (S.game.pieces[k].side === 'red') delete S.game.pieces[k];
+    let id = 0;
+    for (const k in red) S.game.pieces[k] = { id: 100000 + (++id), side: 'red', type: red[k] };
+    QI.assignIds(S.game.pieces);
     S.sel = null; S.moves = [];
+  }
+
+  function setupValidRed() {
+    for (const k in S.game.pieces) {
+      const p = S.game.pieces[k];
+      if (p.side !== 'red') continue;
+      const i = Number(k);
+      if (p.type === 'junqi' && !QI.isHQ(i)) return false;
+      if (p.type === 'dilei' && ![11, 12].includes(QI.rowOf(i))) return false;
+      if (p.type === 'zhadan' && QI.rowOf(i) === 7) return false;
+    }
+    return true;
+  }
+
+  /* ---------- старт партии ---------- */
+  function newRound() {
+    S.game = QI.createGame();
+    S.phase = 'setup';
+    applySetupToGame(el.setup.value);
+    S.hist = []; S.log = []; S.notes = new Map(); S.revealed = new Set();
+    S.fallen = { red: [], blue: [] };
+    S.sel = null; S.moves = []; S.busy = false;
+    S.lastMove = null; S.reviewIndex = -1;
+    S.flashCell = null;
+    el.trail.innerHTML = '';
+    el.over.classList.remove('show');
+    el.curtain.classList.remove('show');
+    S.human = 'red';
+    S.aiSide = 'blue';
+    addLog('Новая расстановка. Можно поменять фигуры местами или выбрать готовую схему.', 'info');
     render();
-    if (S.phase === 'play') maybeAi();
+  }
+
+  function addLog(html, cls, moveIdx) {
+    S.log.push({ html, cls: cls || 'move', moveIdx: moveIdx === undefined ? null : moveIdx });
+    if (S.log.length > 200) S.log.shift();
+  }
+
+  function startPlay() {
+    if (S.phase !== 'setup') return;
+    if (!setupValidRed()) { el.hint.textContent = 'Расстановка нарушает правила — пересоберите её'; return; }
+    S.mode = el.mode.value;
+    S.level = el.level.value;
+    S.visibility = el.visibility.value;
+    S.phase = 'play';
+    S.sel = null; S.moves = []; S.hist = [];
+    S.states = [];
+    S.initial = { pieces: { ...S.game.pieces }, turn: S.game.turn };
+    S.notes = new Map(); S.revealed = new Set();
+    S.fallen = { red: [], blue: [] };
+    S.log = [];
+    S.lastMove = null;
+    S.reviewIndex = -1;
+    S.reviewState = null;
+    S.moves = [];
+    el.over.classList.remove('show');
+    el.reviewCard.hidden = true;
+    addLog(`Партия началась. Фигуры соперника: ${MODE_TITLE[S.visibility]}. Красные ходят первыми.`, 'info');
+    if (S.mode === 'ai') addLog(`Соперник — компьютер, уровень «${S.level === 'easy' ? 'новичок' : S.level === 'medium' ? 'средний' : 'сложный'}».`, 'info');
+    render();
+    if (S.mode === 'duo') showCurtain();
+    else if (S.game.turn === S.aiSide) scheduleAi();
+  }
+
+  /* ---------- ширма ---------- */
+  function showCurtain() {
+    if (S.mode !== 'duo') return;
+    el.curtainTitle.textContent = 'Передайте устройство';
+    el.curtainText.textContent = `Следующий ход — за ${SIDE_ONE[S.game.turn]}. Нажмите «Готово», когда экран у второго игрока.`;
+    el.curtain.classList.add('show');
+  }
+
+  /* ---------- ход и анимация ---------- */
+  function animatePath(path, pieceType, side) {
+    if (!path || path.length < 2) return Promise.resolve();
+    const c0 = cellCenter(path[0]);
+    const ghost = document.createElement('div');
+    ghost.className = 'ghost piece ' + side;
+    ghost.style.width = (c0.w * 0.78) + 'px';
+    ghost.style.height = (c0.h * 0.78) + 'px';
+    ghost.innerHTML = G.pieceFace(pieceType);
+    el.board.appendChild(ghost);
+    const frames = path.map(i => {
+      const c = cellCenter(i);
+      return { transform: `translate(${c.x - c.w * 0.78 / 2}px, ${c.y - c.h * 0.78 / 2}px)` };
+    });
+    const anim = ghost.animate(frames, { duration: 110 + 45 * (path.length - 1), easing: 'ease-in-out', fill: 'forwards' });
+    return anim.finished.then(() => ghost.remove()).catch(() => ghost.remove());
+  }
+
+  async function performMove(mv) {
+    if (S.busy) return;
+    S.busy = true;
+    const before = S.game;
+    const path = QI.routePath(before, mv.from, mv.to) || [mv.from, mv.to];
+    const mover = before.pieces[mv.from];
+
+    S.sel = null; S.moves = [];
+    el.trail.innerHTML = '';
+    drawTrail(path);
+
+    const snapshot = {
+      game: { pieces: { ...before.pieces }, turn: before.turn },
+      notes: new Map(S.notes),
+      revealed: new Set(S.revealed),
+      fallen: { red: [...S.fallen.red], blue: [...S.fallen.blue] },
+      logLen: S.log.length,
+      statesLen: S.states.length,
+    };
+
+    const ev = QI.applyMove(before, mv);
+    await animatePath(path, mover.type, mover.side);
+
+    S.hist.push(snapshot);
+    S.game = ev.state;
+    S.states.push({ pieces: { ...ev.state.pieces }, turn: ev.state.turn });
+    S.lastMove = { from: ev.from, to: ev.to };
+    S.busy = false;
+
+    // Фигура, которая просто ходит, остаётся закрытой: имя видно только в открытом режиме,
+    // своему хозяину и когда она погибла (тогда она вскрыта).
+    const mineMove = S.mode === 'ai' && ev.side === S.human;
+    const attackerRevealed = S.visibility === 'open' || mineMove || ev.result === 'defender' || ev.result === 'both';
+    const attackerName = attackerRevealed ? TYPE[ev.piece].name : 'фигура';
+    // В скрытом режиме выживший защитник остаётся тайной; мина и бомба выдают себя взрывом.
+    const defenderName = ev.defender ? (() => {
+      const name = TYPE[ev.defender].name;
+      if (S.visibility === 'open') return name;
+      if (ev.defender === 'dilei' || ev.defender === 'zhadan') return name;
+      if (S.visibility === 'referee') return 'закрытая фигура';
+      return ev.result !== 'defender' ? name : 'закрытая фигура';
+    })() : null;
+
+    if (!ev.defender) {
+      addLog(`${SIDE[ev.side]}: ${attackerName} ${QI.cellName(ev.from)} → ${QI.cellName(ev.to)}`, 'move', S.states.length - 1);
+    } else {
+      const res = ev.result === 'attacker' ? 'побеждает атакующий'
+        : ev.result === 'defender' ? 'атакующий гибнет' : 'гибнут оба';
+      addLog(`${SIDE[ev.side]}: ${attackerName} ${QI.cellName(ev.from)} × ${defenderName} ${QI.cellName(ev.to)} — ${res}`, 'fight', S.states.length - 1);
+      S.flashCell = ev.to;
+    }
+
+    // потери
+    if (ev.defender) {
+      if (ev.result !== 'defender') S.fallen[ev.defenderSide].push({ type: ev.defender, id: ev.defenderId });
+      if (ev.result !== 'attacker') S.fallen[ev.side].push({ type: ev.piece, id: ev.attackerId });
+      if (ev.result === 'defender' && ev.defender === 'dilei') S.revealed.add(ev.defenderId);
+    }
+    learnFromEvent(ev);
+
+    if (ev.winner) {
+      endGame(ev);
+      return;
+    }
+    render();
+    if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
+    else if (S.mode === 'duo') showCurtain();
+  }
+
+  function endGame(ev) {
+    S.phase = 'over';
+    for (const k in S.game.pieces) S.revealed.add(S.game.pieces[k].id);
+    const win = ev.winner === 'red' ? 'Красные' : 'Синие';
+    const why = ev.reason === 'flag' ? 'флаг захвачен'
+      : ev.reason === 'stuck' ? 'у соперника не осталось ходов'
+        : ev.reason === 'resign' ? 'сдача'
+          : ev.reason;
+    el.overTitle.textContent = ev.winner === S.human ? 'Победа!' : (S.mode === 'duo' ? `Победа: ${win}` : 'Поражение');
+    el.overText.textContent = `${win} — ${why}.`;
+    addLog(`<b>Партия окончена: ${win}, ${why}</b>`, 'win');
+    el.over.classList.add('show');
+    render();
+  }
+
+  function scheduleAi() {
+    S.busy = true;
+    render();
+    setTimeout(() => {
+      const side = S.aiSide;
+      const view = QI.publicView(S.game, side, S.revealed);
+      const deadKnown = S.visibility === 'referee'
+        ? []
+        : S.fallen[S.human].map(p => p.type).filter(Boolean);
+      const notesByPos = new Map();
+      for (const k in S.game.pieces) {
+        const p = S.game.pieces[k];
+        if (p.side === side) continue;
+        const nt = S.notes.get(p.id);
+        if (nt) notesByPos.set(Number(k), nt);
+      }
+      let mv = null;
+      try {
+        mv = AI_ENGINE.chooseMove({ view, side, level: S.level, deadKnown, notes: notesByPos });
+      } catch (err) {
+        mv = null;
+      }
+      S.busy = false;
+      if (!mv) {
+        const legal = QI.allMoves(S.game, side);
+        if (!legal.length) { endGame({ winner: QI.other(side), reason: 'stuck' }); return; }
+        mv = legal[0];
+      }
+      performMove(mv);
+    }, 40);
+  }
+
+  /* ---------- клики ---------- */
+  function onCell(i) {
+    if (S.busy || S.phase === 'setup' || S.phase === 'review' || S.phase === 'over') {
+      if (S.phase === 'setup') return onSetupClick(i);
+      return;
+    }
+    if (S.mode === 'ai' && S.game.turn === S.aiSide) return;
+    if (el.curtain.classList.contains('show')) return;
+
+    const p = S.game.pieces[i];
+    if (S.sel != null) {
+      const mv = S.moves.find(m => m.to === i);
+      if (mv) { el.hint.textContent = ''; performMove(mv); return; }
+      if (p && p.side === S.game.turn) { select(i); return; }
+      S.sel = null; S.moves = []; el.hint.textContent = ''; render(); return;
+    }
+    if (p && p.side === S.game.turn) select(i);
+    else if (p) el.hint.textContent = 'Это фигура соперника';
   }
 
   function select(i) {
-    const p = S.game.pieces[i];
-    const meta = TYPE[p.type];
     S.sel = i;
     S.moves = QI.movesFrom(S.game, i);
-    if (!S.moves.length) {
-      hintEl.textContent = p.type === 'dilei' || p.type === 'junqi'
-        ? 'Эта фигура не двигается' : 'У этой фигуры нет доступных ходов';
-    } else {
-      hintEl.textContent = (meta.sym ? meta.name : `${meta.name} (${meta.v})`) + ' · доступно ходов: ' + S.moves.length;
-    }
-    render();
-  }
-
-  function onCell(i) {
-    if (S.phase !== 'play' || S.busy) return;
-    if (S.mode === 'ai' && S.game.turn === 'blue') return;
     const p = S.game.pieces[i];
-
-    if (S.sel !== null) {
-      const mv = S.moves.find(m => m.to === i);
-      if (mv) { hintEl.textContent = ''; doMove(mv); return; }
-      if (p && p.side === S.game.turn) { select(i); return; }
-      S.sel = null; S.moves = []; hintEl.textContent = '';
-      render();
-      return;
-    }
-    if (p && p.side === S.game.turn) select(i);
-    else if (p) hintEl.textContent = 'Это фигура соперника';
-  }
-
-  function maybeAi() {
-    if (S.mode !== 'ai' || S.phase !== 'play' || S.game.turn !== 'blue') return;
-    S.busy = true;
-    render();
-    window.setTimeout(think, 320);
-  }
-
-  function think() {
-    if (S.phase !== 'play' || S.game.turn !== 'blue') { S.busy = false; return; }
-    const mv = QI.chooseAiMove(S.game, 'blue', Math.random);
-    S.busy = false;
-    if (!mv) { finish({ winner: 'red', reason: 'stuck' }); render(); return; }
-    doMove(mv);
-  }
-
-  function undo() {
-    if (!S.hist.length) return;
-    if (S.busy) return;
-    if (S.phase === 'over') { S.phase = 'play'; S.over = null; }
-    S.game = S.hist.pop();
-    if (S.mode === 'ai') {
-      let guard = 0;
-      while (S.game.turn !== 'red' && S.hist.length && guard++ < 4) S.game = S.hist.pop();
-    }
-    S.sel = null; S.moves = []; S.lastEv = null;
-    pushLog('Ход отменён.', 'info');
+    el.hint.textContent = S.moves.length
+      ? `${TYPE[p.type].name} (${TYPE[p.type].v}) · доступно ходов: ${S.moves.length}`
+      : (p.type === 'dilei' || p.type === 'junqi' ? 'Эта фигура не двигается'
+        : QI.isHQ(i) ? 'Из ставки фигура не ходит' : 'У этой фигуры нет доступных ходов');
     render();
   }
 
-  /* ---------- события ---------- */
-  btnStart.addEventListener('click', beginPlay);
-  btnShuffle.addEventListener('click', reshuffle);
-  btnUndo.addEventListener('click', undo);
-  btnNew.addEventListener('click', newRound);
-  modeEl.addEventListener('change', () => {
-    S.mode = modeEl.value;
+  function onSetupClick(i) {
+    const p = S.game.pieces[i];
+    if (!p || p.side !== 'red') return;
+    if (S.sel == null) { S.sel = i; render(); return; }
+    if (S.sel === i) { S.sel = null; render(); return; }
+    // меняем местами две свои фигуры, если расстановка остаётся легальной
+    const a = S.sel, b = i;
+    const pa = S.game.pieces[a], pb = S.game.pieces[b];
+    S.game.pieces[a] = pb; S.game.pieces[b] = pa;
+    if (!setupValidRed()) {
+      S.game.pieces[a] = pa; S.game.pieces[b] = pb;
+      el.hint.textContent = 'Так нельзя: флаг — в ставке, мины — в двух задних рядах, бомбы — не в переднем';
+    } else {
+      el.hint.textContent = 'Фигуры поменялись местами';
+    }
+    S.sel = null;
+    render();
+  }
+
+  /* ---------- разбор ---------- */
+  function openReview() {
+    S.phase = 'review';
+    S.reviewIndex = S.states.length - 1;
+    el.over.classList.remove('show');
+    applyReviewPosition();
+  }
+
+  function applyReviewPosition() {
+    S.reviewState = stateAt(S.reviewIndex);
+    render();
+  }
+
+  function jumpTo(logIndex) {
+    const entry = S.log[logIndex];
+    if (!entry || entry.moveIdx == null) return;
+    S.phase = 'review';
+    S.reviewIndex = Math.min(entry.moveIdx, S.states.length - 1);
+    S.log.forEach((e, i) => { e.cur = i === logIndex; });
+    el.over.classList.remove('show');
+    applyReviewPosition();
+  }
+
+  /* ---------- привязки ---------- */
+  el.btnStart.addEventListener('click', startPlay);
+  el.btnShuffle.addEventListener('click', () => { applySetupToGame(el.setup.value); render(); });
+  el.btnNew.addEventListener('click', () => {
+    S.phase = 'over';
     newRound();
   });
+  el.btnUndo.addEventListener('click', () => {
+    if (!S.hist.length || S.busy) return;
+    const steps = S.mode === 'ai' && S.hist.length > 1 && S.game.turn === S.human ? 2 : 1;
+    for (let k = 0; k < steps && S.hist.length; k++) {
+      const snap = S.hist.pop();
+      S.game = snap.game;
+      S.notes = snap.notes;
+      S.revealed = snap.revealed;
+      S.fallen = snap.fallen;
+      S.log.length = snap.logLen;
+      S.states.length = snap.statesLen;
+    }
+    S.phase = 'play';
+    S.sel = null; S.moves = []; S.lastMove = null;
+    el.over.classList.remove('show');
+    addLog('Ход отменён.', 'info');
+    render();
+  });
+  el.btnTheme.addEventListener('click', () => applyTheme(S.theme === 'dark' ? 'light' : 'dark'));
+  el.btnResign.addEventListener('click', () => {
+    if (S.phase !== 'play' || S.busy) return;
+    endGame({ winner: QI.other(S.game.turn), reason: 'resign' });
+  });
+  el.btnCurtain.addEventListener('click', () => el.curtain.classList.remove('show'));
+  el.btnOverNew.addEventListener('click', () => { S.phase = 'over'; newRound(); });
+  el.btnReview.addEventListener('click', openReview);
+  el.btnCloseReview.addEventListener('click', () => {
+    S.phase = S.hist.length ? 'over' : 'setup';
+    render();
+  });
+  el.btnPrev.addEventListener('click', () => {
+    S.reviewIndex = Math.max(-1, S.reviewIndex - 1);
+    applyReviewPosition();
+  });
+  el.btnNext.addEventListener('click', () => {
+    S.reviewIndex = Math.min(S.states.length - 1, S.reviewIndex + 1);
+    applyReviewPosition();
+  });
+  el.setup.addEventListener('change', () => {
+    if (S.phase !== 'setup') return;
+    applySetupToGame(el.setup.value);
+    render();
+  });
 
-  if (window.ResizeObserver) {
-    new ResizeObserver(setUnit).observe(boardEl);
-  } else {
-    window.addEventListener('resize', setUnit);
-  }
+  window.addEventListener('resize', setUnit);
+  if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
 
+  /* ---------- старт ---------- */
   drawLines();
   setUnit();
+  renderLegend();
   newRound();
   setUnit();
+
+  // отладочный доступ (используется автотестами, на игру не влияет)
+  window.__junqi = { S, render, startPlay, newRound, applySetupToGame };
 })();
 // ===== UI END =====
 </script>
