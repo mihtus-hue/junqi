@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "junqi-tszyuntsi",
   "version": "3.4.0",
   "private": true,
@@ -9,15 +9,17 @@
   "scripts": {
     "start": "node server.js",
     "build": "node build.mjs",
-    "test": "node build.mjs && node tests/engine.test.mjs && node tests/build.test.mjs && node tests/ai.test.mjs && node tests/server.test.mjs && node tests/server-http.test.mjs && node tests/store.test.mjs",
+    "test": "node tests/run-all.mjs",
+    "test:all": "node tests/run-all.mjs && node tests/solo.test.mjs && node tests/browser.test.mjs && node tests/mobile.test.mjs && node tests/pwa.test.mjs",
     "test:solo": "node tests/solo.test.mjs",
-    "test:browser": "node tests/browser.test.mjs"
+    "test:browser": "node tests/browser.test.mjs",
+    "test:mobile": "node tests/mobile.test.mjs",
+    "test:pwa": "node tests/pwa.test.mjs"
   },
   "engines": {
     "node": ">=22.5"
   }
 }
-
 
 
 

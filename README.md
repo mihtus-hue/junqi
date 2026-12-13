@@ -9,6 +9,7 @@
 [![Node](https://img.shields.io/badge/node-22.5%2B-3c873a)](https://nodejs.org)
 [![Tests](https://img.shields.io/badge/tests-38k%2B-3c873a)](#тесты)
 [![Made with](https://img.shields.io/badge/без%20зависимостей-0%20npm-3c873a)](#файлы)
+[![CI](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml/badge.svg)](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml)
 
 [**▶ Играть в браузере**](https://mihtus-hue.github.io/junqi/) · [Скачать](../../releases/latest) · [Правила](#правила) · [English](README.en.md)
 
@@ -193,6 +194,9 @@ node tests/pwa.test.mjs          # 25 проверок PWA: манифест, se
 
 Браузерные тесты гоняют настоящий Edge через CDP; в CI выполняются только headless-наборы
 (`.github/workflows/tests.yml`).
+
+Все headless-тесты разом: `node tests/run-all.mjs` (или `npm test`). В CI они идут на каждый push
+в `main` и на pull request; зелёный бейдж в шапке — оттуда.
 
 ## Файлы
 
