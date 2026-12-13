@@ -279,6 +279,20 @@ function makeCell(i) {
   }
 
   d.addEventListener('click', () => onCell(i));
+  d.tabIndex = 0;
+  d.setAttribute('role', 'button');
+  const view = snap.view.pieces[i];
+  const vt = view ? view.type : null;
+  const what = view
+    ? (vt ? typeName(vt) : L('закрытая фигура', 'hidden piece', '暗棋'))
+    : (QI.isHQ(i) ? L('ставка', 'HQ', '大本营') : '');
+  d.setAttribute('aria-label', (what ? what + ', ' : '') + QI.cellName(i));
+  d.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+      ev.preventDefault();
+      onCell(i);
+    }
+  });
   return d;
 }
 

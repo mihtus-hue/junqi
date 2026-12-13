@@ -298,6 +298,13 @@
     button:hover:not(:disabled){background:var(--panel2);border-color:rgba(201,162,39,.25)}
     .log .e.pick:hover{background:rgba(255,255,255,.03)}
   }
+
+  /* доступность: видимый фокус и уважение к «меньше движения» */
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .cell:focus-visible{outline-offset:-2px;border-radius:8px}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  }
 </style>
 </head>
 <body>
@@ -306,7 +313,7 @@
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
     <span class="sub" id="subtitle">одиночная игра · фигуры соперника скрыты</span>
     <div class="top-actions">
-      <select id="langSel" class="lang-select" data-ru-title="Язык интерфейса" data-en-title="Interface language" data-zh-title="界面语言">
+      <select id="langSel" class="lang-select" aria-label="Язык интерфейса / Interface language" data-ru-title="Язык интерфейса" data-en-title="Interface language" data-zh-title="界面语言">
         <option value="ru" data-ru="Русский" data-en="Русский" data-zh="Русский">Русский</option>
         <option value="en" data-ru="English" data-en="English" data-zh="English">English</option>
         <option value="zh" data-ru="简体中文" data-en="简体中文" data-zh="简体中文">简体中文</option>
@@ -328,7 +335,7 @@
 
     <aside class="panel">
       <div class="card status-card">
-        <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status">Расстановка</span></div>
+        <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status" role="status" aria-live="polite">Расстановка</span></div>
         <div class="score" id="score"></div>
         <div class="pills" id="pills"></div>
       </div>
@@ -394,13 +401,13 @@
         <summary data-ru="Свои расстановки и код обмена" data-en="Saved setups and exchange code">Свои расстановки и код обмена</summary>
         <div class="body">
           <div class="row">
-            <input id="saveName" class="txt" maxlength="24" placeholder="название расстановки"
+            <input id="saveName" class="txt" maxlength="24" aria-label="Название расстановки / Setup name" placeholder="название расстановки"
               data-ru-ph="название расстановки" data-en-ph="setup name">
             <button id="btn-save-setup" data-ru="Сохранить" data-en="Save">Сохранить</button>
           </div>
           <div id="savedList" class="saved-list"></div>
           <div class="row">
-            <input id="codeInput" class="txt code" maxlength="32" placeholder="ZQ1R…" spellcheck="false"
+            <input id="codeInput" class="txt code" maxlength="32" aria-label="Код расстановки / Setup code" placeholder="ZQ1R…" spellcheck="false"
               data-ru-ph="ZQ1R…" data-en-ph="ZQ1R…">
             <button id="btn-make-code" data-ru="Мой код" data-en="My code">Мой код</button>
             <button id="btn-apply-code" data-ru="Применить" data-en="Apply">Применить</button>
@@ -424,7 +431,7 @@
 
       <div class="card log-card">
         <h3 data-ru="Ход партии" data-en="Game log">Ход партии</h3>
-        <div class="log" id="log"></div>
+        <div class="log" id="log" role="log" aria-live="polite"></div>
       </div>
 
       <details class="card legend-card" open>
@@ -3630,6 +3637,21 @@ const AI = (QI) => {
     }
 
     d.addEventListener('click', () => onCell(i));
+    // базовая доступность: клетка — кнопка, доступная с клавиатуры
+    d.tabIndex = 0;
+    d.setAttribute('role', 'button');
+    const piece = game.pieces[i];
+    const vt = piece ? typeVisible(piece) : null;
+    const what = piece
+      ? (vt ? typeName(vt) : L('закрытая фигура', 'hidden piece', '暗棋'))
+      : (QI.isHQ(i) ? L('ставка', 'HQ', '大本营') : '');
+    d.setAttribute('aria-label', (what ? what + ', ' : '') + QI.cellName(i));
+    d.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+        ev.preventDefault();
+        onCell(i);
+      }
+    });
     return d;
   }
 

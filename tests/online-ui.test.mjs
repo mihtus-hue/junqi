@@ -147,6 +147,41 @@ try {
   eq(back.lang, 'ru', 'вернулись на русский');
   eq(back.resign, 'Сдаться', 'кнопка снова русская');
 
+  // мобильная вёрстка и базовая доступность онлайн-клиента
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: 390, height: 844, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844,
+  });
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await sleep(500);
+  const mob = await evaluate(`(() => {
+    const b = document.getElementById('board').getBoundingClientRect();
+    const btn = document.getElementById('btn-resign').getBoundingClientRect();
+    const lang = document.querySelector('.lang-fixed').getBoundingClientRect();
+    const pill = document.getElementById('roomPill').getBoundingClientRect();
+    const cells = [...document.querySelectorAll('.cell')];
+    return {
+      vw: innerWidth,
+      sw: document.documentElement.scrollWidth,
+      boardW: Math.round(b.width),
+      btnH: Math.round(btn.height),
+      overlap: !(lang.right < pill.left || lang.left > pill.right || lang.bottom < pill.top || lang.top > pill.bottom),
+      cells: cells.length,
+      focusable: cells.filter(c => c.tabIndex === 0).length,
+      labeled: cells.filter(c => (c.getAttribute('aria-label') || '').length > 0).length,
+      statusLive: document.getElementById('status').getAttribute('aria-live'),
+      logRole: document.getElementById('log').getAttribute('role'),
+    };
+  })()`);
+  ok(mob.sw <= mob.vw + 1, 'онлайн на телефоне без горизонтальной прокрутки: ' + mob.sw + ' / ' + mob.vw);
+  ok(mob.boardW >= 280 && mob.boardW <= mob.vw - 8, 'доска вписывается в экран: ' + mob.boardW);
+  ok(mob.btnH >= 36, 'кнопки удобны для пальца: ' + mob.btnH);
+  eq(mob.overlap, false, 'переключатель языка не перекрывает номер комнаты');
+  eq(mob.cells, 60, 'онлайн-доска из 60 клеток');
+  eq(mob.focusable, 60, 'клетки доступны с клавиатуры');
+  eq(mob.labeled, 60, 'у клеток есть подписи');
+  eq(mob.statusLive, 'polite', 'статус озвучивается');
+  eq(mob.logRole, 'log', 'журнал размечен как log');
+
   eq(page.errors.length, 0, 'ошибок в консоли нет: ' + page.errors.join(' | '));
 } finally {
   await page.close();

@@ -52,6 +52,12 @@
 
   .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(12,1fr)}
   .cell{position:relative;display:flex;align-items:center;justify-content:center;cursor:default}
+  .cell.hint-from{box-shadow:inset 0 0 0 2px var(--gold)}
+  .cell.hint-to::after{
+    content:'';position:absolute;inset:16%;border:2px dashed var(--gold);border-radius:10px;
+    pointer-events:none;animation:hintPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes hintPulse{0%,100%{opacity:.45}50%{opacity:.95}}
   .cell.camp::before{
     content:'';position:absolute;width:72%;aspect-ratio:1;border-radius:50%;
     border:1.6px solid rgba(201,162,39,.5);background:rgba(201,162,39,.09);
@@ -236,6 +242,16 @@
   .reviewbar .pos{font-variant-numeric:tabular-nums;color:var(--text)}
   .reviewbar button{padding:5px 10px}
 
+  /* уведомление о новой версии PWA */
+  .update-bar{
+    position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    z-index:80;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;
+    background:var(--panel2);border:1px solid rgba(201,162,39,.55);color:var(--text);
+    box-shadow:0 12px 40px rgba(0,0,0,.5);font-size:13px;max-width:calc(100vw - 24px);
+  }
+  .update-bar[hidden]{display:none}
+  .update-bar button{padding:6px 11px;font-size:12.5px}
+
   @media (max-width:860px){
     .wrap{flex-direction:column;align-items:center;gap:12px}
     .panel{max-width:none;width:100%;min-width:0}
@@ -268,6 +284,13 @@
   @media (hover:none){
     button:hover:not(:disabled){background:var(--panel2);border-color:rgba(201,162,39,.25)}
     .log .e.pick:hover{background:rgba(255,255,255,.03)}
+  }
+
+  /* доступность: видимый фокус и уважение к «меньше движения» */
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .cell:focus-visible{outline-offset:-2px;border-radius:8px}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
   }
 
 /* ---------- онлайн-клиент ---------- */
@@ -364,3 +387,30 @@
   transition:opacity .2s;pointer-events:none;max-width:90vw;
 }
 .toast.show{opacity:1}
+
+/* ---------- телефоны ---------- */
+@media (max-width:700px){
+  header.top{padding-right:70px}
+  .panel{gap:8px}
+  .panel .card{padding:11px 12px}
+  .log{max-height:140px}
+  .lobby{padding:12px}
+  .lobby-card{padding:16px;gap:11px}
+  .lobby-card h2{font-size:18px}
+  .link-row{flex-wrap:wrap}
+  .link-row input{flex:1 1 100%;min-width:0}
+  .link-row button{flex:1 1 0}
+  .lang-fixed{top:8px;right:8px}
+  .overlay{padding:12px}
+  .overlay .box{padding:16px}
+  .board-col .hint{font-size:12px}
+}
+
+@media (max-width:400px){
+  .pill{font-size:10.5px;padding:3px 7px}
+  .code-big{font-size:19px;letter-spacing:.24em}
+}
+
+/* ---------- доступность ---------- */
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cell:focus-visible{outline-offset:-2px;border-radius:8px}

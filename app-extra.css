@@ -91,3 +91,30 @@
   transition:opacity .2s;pointer-events:none;max-width:90vw;
 }
 .toast.show{opacity:1}
+
+/* ---------- телефоны ---------- */
+@media (max-width:700px){
+  header.top{padding-right:70px}
+  .panel{gap:8px}
+  .panel .card{padding:11px 12px}
+  .log{max-height:140px}
+  .lobby{padding:12px}
+  .lobby-card{padding:16px;gap:11px}
+  .lobby-card h2{font-size:18px}
+  .link-row{flex-wrap:wrap}
+  .link-row input{flex:1 1 100%;min-width:0}
+  .link-row button{flex:1 1 0}
+  .lang-fixed{top:8px;right:8px}
+  .overlay{padding:12px}
+  .overlay .box{padding:16px}
+  .board-col .hint{font-size:12px}
+}
+
+@media (max-width:400px){
+  .pill{font-size:10.5px;padding:3px 7px}
+  .code-big{font-size:19px;letter-spacing:.24em}
+}
+
+/* ---------- доступность ---------- */
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cell:focus-visible{outline-offset:-2px;border-radius:8px}

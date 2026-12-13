@@ -34,7 +34,7 @@
 
     <aside class="panel">
       <div class="card status-card">
-        <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status" data-ru="Соединение…" data-en="Connecting…">Соединение…</span></div>
+        <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status" role="status" aria-live="polite" data-ru="Соединение…" data-en="Connecting…">Соединение…</span></div>
         <div class="pills" id="pills"></div>
         <div class="timer" id="timer"><i></i></div>
       </div>
@@ -51,7 +51,7 @@
           <button id="btn-qr" data-ru="QR" data-en="QR">QR</button>
         </div>
         <div class="link-row">
-          <select id="notation" class="notation-select">
+          <select id="notation" class="notation-select" aria-label="Обозначения фигур / Piece marks">
             <option value="numeric" data-ru="цифры" data-en="numbers" data-zh="数字">цифры</option>
             <option value="graphic" data-ru="значки" data-en="symbols" data-zh="图形">значки</option>
             <option value="chinese" data-ru="иероглифы" data-en="Chinese" data-zh="汉字">иероглифы</option>
@@ -61,7 +61,7 @@
 
       <div class="card log-card">
         <h3 data-ru="Ход партии" data-en="Game log">Ход партии</h3>
-        <div class="log" id="log"></div>
+        <div class="log" id="log" role="log" aria-live="polite"></div>
       </div>
 
       <div class="card legend-card">
