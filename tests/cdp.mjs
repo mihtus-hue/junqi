@@ -31,7 +31,7 @@ export async function launch(options = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'junqi-cdp-'));
   const child = spawn(browser, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    '--disable-extensions', '--allow-file-access-from-files', '--mute-audio',
+    '--disable-extensions', '--allow-file-access-from-files', '--no-sandbox', '--mute-audio',
     `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`,
     `--window-size=${width},${height}`, 'about:blank',
   ], { stdio: 'ignore' });

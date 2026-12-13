@@ -17,6 +17,10 @@ const CANDIDATES = [
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  '/usr/bin/microsoft-edge',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
 ].filter(Boolean);
 const browserPath = CANDIDATES.find(p => fs.existsSync(p));
 if (!browserPath) {
@@ -33,7 +37,7 @@ const debugPort = 9900 + Math.floor(Math.random() * 90);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'junqi-solo-'));
 const child = spawn(browserPath, [
   '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-  '--disable-extensions', '--allow-file-access-from-files',
+  '--disable-extensions', '--allow-file-access-from-files', '--no-sandbox',
   `--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`,
   '--window-size=1280,1000', 'about:blank',
 ], { stdio: 'ignore' });

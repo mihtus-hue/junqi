@@ -14,7 +14,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Проверить Node
+      - name: Node version
         run: node -v
-      - name: Сборка и headless-тесты
+      - name: Build and headless tests
         run: node tests/run-all.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+      - name: Browser tests
+        env:
+          BROWSER_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          node tests/solo.test.mjs
+          node tests/mobile.test.mjs
+          node tests/i18n.test.mjs
+          node tests/zh.test.mjs
+          node tests/pwa.test.mjs
+          node tests/ai-worker.test.mjs
+          node tests/online-ui.test.mjs
+          node tests/browser.test.mjs

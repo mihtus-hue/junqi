@@ -22,6 +22,10 @@ const CANDIDATES = [
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  '/usr/bin/microsoft-edge',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
 ].filter(Boolean);
 
 const browserPath = CANDIDATES.find(p => fs.existsSync(p));
@@ -89,6 +93,7 @@ const child = spawn(browserPath, [
   '--no-first-run',
   '--no-default-browser-check',
   '--disable-extensions',
+  '--no-sandbox',
   `--user-data-dir=${profile}`,
   `--remote-debugging-port=${debugPort}`,
   '--window-size=1280,1040',
