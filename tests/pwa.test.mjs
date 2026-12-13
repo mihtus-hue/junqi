@@ -42,6 +42,9 @@ ok(/serviceWorker\.register\('sw\.js', \{ updateViaCache: 'none' \}\)/.test(html
 ok(/location\.protocol === 'http:'/.test(html), 'регистрация только по http(s), из файла не нужна');
 ok(/id="updateBar"/.test(html) && /id="btn-update"/.test(html), 'есть уведомление о новой версии');
 ok(/controllerchange/.test(html), 'после активации страница перезагружается');
+ok(/100dvh/.test(html), 'мобильная вёрстка считает динамическую высоту окна');
+ok(/env\(safe-area-inset-bottom\)/.test(html), 'учтены безопасные зоны экрана');
+ok(/display-mode:standalone/.test(html), 'учтён полноэкранный режим PWA');
 
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ok(!/http-equiv="refresh"/.test(indexHtml), 'нет meta-refresh, теряющего ?lang=');

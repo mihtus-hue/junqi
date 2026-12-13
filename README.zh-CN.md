@@ -102,7 +102,8 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 
 <img src="docs/zh-desktop.png" width="520" alt="中文界面与汉字棋子">
 
-手机上棋盘占满屏幕宽度，棋子与按钮适合手指操作；汉字显示同样适配：
+在手机上，棋盘连同主要按钮一起完整显示在屏幕内：尺寸按可用高度计算，竖屏时面板在棋盘下方，
+横屏时在侧边。棋子仍适合手指操作（不小于 34 像素），按钮不小于 38 像素；汉字显示同样适配：
 
 <img src="docs/zh-mobile.png" width="280" alt="手机上的中文界面">
 
@@ -191,8 +192,8 @@ node server.js
 node tests/run-all.mjs           # 无头套件：构建、规则、AI、属性、QR、服务器、存储
 node tests/solo.test.mjs         # 88 项：单机与同屏（真实浏览器）
 node tests/browser.test.mjs      # 20 项：联网对局（真实浏览器）
-node tests/online-ui.test.mjs    # 34 项：二维码、语言、手机布局与可访问性
-node tests/mobile.test.mjs       # 15 项：手机布局、触摸、横屏
+node tests/online-ui.test.mjs    # 115 项：二维码、语言、手机布局与可访问性
+node tests/mobile.test.mjs       # 100 项：6 种分辨率下棋盘完整显示、触摸、棋子显示
 node tests/pwa.test.mjs          # 35 项：network-first、更新提示、真实离线刷新
 node tests/i18n.test.mjs         # 29 项：俄语与英语界面
 node tests/zh.test.mjs           # 28 项：简体中文、三种棋子显示、手机适配

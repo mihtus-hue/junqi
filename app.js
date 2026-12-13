@@ -233,6 +233,43 @@ function setUnit() {
   if (w) el.board.style.setProperty('--u', (w / 100).toFixed(3) + 'px');
 }
 
+// Доска подстраивается под доступную высоту: статус и основные кнопки
+// должны оставаться на экране вместе с ней.
+function fitBoard() {
+  const b = el.board;
+  if (!b) return;
+  const portrait = matchMedia('(max-width:860px) and (orientation:portrait)').matches;
+  const landscape = matchMedia('(max-width:1100px) and (orientation:landscape)').matches;
+  if (!portrait && !landscape) {
+    b.style.removeProperty('width');
+    b.style.removeProperty('height');
+    setUnit();
+    return;
+  }
+  const h = sel => {
+    const n = document.querySelector(sel);
+    return n ? n.getBoundingClientRect().height : 0;
+  };
+  const top = b.getBoundingClientRect().top + (window.scrollY || 0);
+  const vars = getComputedStyle(document.querySelector('.app'));
+  const minW = parseFloat(vars.getPropertyValue('--board-min')) || 200;
+  if (portrait) {
+    const reserve = h('#hint') + 6 + 8 + h('.status-card') + 8 + h('.card.controls .btns') + 6 + 16;
+    const avail = window.innerHeight - top - reserve;
+    const maxW = b.parentElement.clientWidth;
+    const width = Math.max(minW, Math.min(maxW, (avail * 5) / 12));
+    b.style.width = Math.round(width) + 'px';
+    b.style.height = Math.round((width * 12) / 5) + 'px';
+  } else {
+    const avail = window.innerHeight - top - 6;
+    const maxW = window.innerWidth - 380 - 10 - 20;
+    const height = Math.max(300, Math.min(avail, (maxW * 12) / 5));
+    b.style.width = Math.round((height * 5) / 12) + 'px';
+    b.style.height = Math.round(height) + 'px';
+  }
+  setUnit();
+}
+
 function pieceNode(p) {
   const div = document.createElement('div');
   const mine = p.side === S.you;
@@ -383,6 +420,7 @@ function render() {
   renderLegend();
   renderOver();
   tick();
+  fitBoard();
 }
 
 /* ---------- таймер ---------- */
@@ -550,7 +588,8 @@ el.notation.addEventListener('change', () => {
   if (S.snap) render();
 });
 
-window.addEventListener('resize', setUnit);
+window.addEventListener('resize', () => { fitBoard(); setUnit(); });
+window.addEventListener('orientationchange', () => { fitBoard(); setUnit(); });
 if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !S.open) {

@@ -265,32 +265,109 @@
   .update-bar[hidden]{display:none}
   .update-bar button{padding:6px 11px;font-size:12.5px}
 
-  @media (max-width:860px){
-    .wrap{flex-direction:column;align-items:center;gap:12px}
-    .panel{max-width:none;width:100%;min-width:0}
-    .board{height:min(66vh,640px);width:calc(min(66vh,640px) * 5 / 12)}
-    .fallen{max-width:none}
+  /* ---------- адаптив: доска всегда влезает по высоте ---------- */
+  /* Портрет: панель под доской. Доска считается от доступной высоты
+     (--chrome — шапка, статус, основные кнопки, подсказка и отступы),
+     но не уже 200 px, иначе клетки становятся неудобными для пальца. */
+  @media (max-width:860px) and (orientation:portrait){
+    .app{
+      --chrome:196px;
+      --board-min:200px;
+      padding:calc(4px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom));
+      gap:6px;
+    }
+    header.top{gap:8px;flex-wrap:nowrap;min-height:30px;padding:0}
+    header.top h1{font-size:17px;white-space:nowrap}
+    header.top .sub{display:none}
+    .top-actions{margin-left:auto;gap:6px}
+    .lang-select{padding:5px 7px;font-size:12px}
+    button{min-height:40px;padding:8px 12px;font-size:13px}
+    .icon-btn{min-height:34px;padding:5px 9px}
+    .card{padding:9px 11px;border-radius:11px}
+    .hint{font-size:11.5px;min-height:14px;max-width:none}
+    .wrap{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px}
+    .board-col{width:100%;min-width:0;gap:6px}
+    .board{
+      height:auto;
+      width:clamp(var(--board-min), calc((100dvh - var(--chrome)) * 5 / 12), 100%);
+      max-width:100%;
+      aspect-ratio:5 / 12;
+    }
+    .panel{width:100%;max-width:none;min-width:0;flex:0 0 auto;gap:8px}
+    .fallen{max-width:none;width:100%}
+    /* основные кнопки — сразу под доской, тонкие настройки ниже */
+    .card.controls{display:flex;flex-direction:column;gap:8px}
+    .card.controls .btns{order:-1}
+    .log{max-height:140px}
   }
 
-  /* телефоны: доска на всю ширину, крупные клетки и удобные кнопки */
-  @media (max-width:700px){
-    .app{padding:10px 10px calc(28px + env(safe-area-inset-bottom))}
-    header.top{gap:8px}
-    header.top h1{font-size:18px}
-    header.top .sub{font-size:12px;flex-basis:100%;order:3}
-    .top-actions{margin-left:auto}
-    .board{height:auto;aspect-ratio:5 / 12;width:100%;max-width:420px}
-    .board-col{width:100%}
-    .fallen{width:100%;max-width:420px}
-    .hint{max-width:420px}
-    button{min-height:38px;padding:9px 13px}
-    .icon-btn{min-height:36px;padding:6px 11px}
-    .log{max-height:180px}
+  /* PWA в отдельном окне: верхняя панель браузера отсутствует, отступ можно уменьшить */
+  @media (max-width:860px) and (orientation:portrait) and (display-mode:standalone){
+    .app{padding-top:calc(2px + env(safe-area-inset-top))}
   }
 
-  @media (max-width:400px){
+  /* Ландшафт: панель сбоку, доска по высоте экрана. */
+  @media (max-width:1100px) and (orientation:landscape){
+    .app{
+      padding:calc(4px + env(safe-area-inset-top)) 10px calc(4px + env(safe-area-inset-bottom));
+      gap:6px;
+    }
+    header.top{gap:8px;flex-wrap:nowrap;min-height:26px;padding:0}
+    header.top h1{font-size:16px;white-space:nowrap}
+    header.top .sub{display:none}
+    .top-actions{margin-left:auto;gap:6px}
+    .lang-select{padding:4px 7px;font-size:12px}
+    button{min-height:36px;padding:6px 11px;font-size:12.5px}
+    .icon-btn{min-height:30px;padding:4px 8px}
+    .card{padding:8px 10px;border-radius:10px}
+    .hint{font-size:11px;min-height:12px}
+    .wrap{flex-direction:row;flex-wrap:nowrap;align-items:flex-start;justify-content:center;gap:10px}
+    .board-col{flex:0 0 auto;width:auto;gap:6px}
+    .board{
+      height:clamp(320px, calc(100dvh - 52px), 900px);
+      width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12);
+    }
+    .panel{
+      flex:1 1 auto;max-width:420px;min-width:220px;
+      max-height:calc(100dvh - 52px);overflow-y:auto;gap:8px;
+    }
+    .card.controls{display:flex;flex-direction:column;gap:8px}
+    .card.controls .btns{order:-1}
+    .fallen{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12 + 100px)}
+    .hint{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12 + 60px)}
+  }
+
+  @media (max-width:1100px) and (orientation:landscape) and (display-mode:standalone){
+    .app{padding-top:calc(2px + env(safe-area-inset-top))}
+  }
+
+  /* Совсем низкие экраны (телефон в ландшафте): компактная шапка без подсказки,
+     минимальная клетка ~30 px — компромисс в пользу видимой доски. */
+  @media (max-width:1100px) and (max-height:420px){
+    .app{
+      padding:calc(2px + env(safe-area-inset-top)) 8px calc(2px + env(safe-area-inset-bottom));
+      gap:4px;
+    }
+    header.top{min-height:22px}
+    header.top h1{font-size:15px}
+    .hint{display:none}
+    .board{
+      height:clamp(300px, calc(100dvh - 30px), 900px);
+      width:calc(clamp(300px, calc(100dvh - 30px), 900px) * 5 / 12);
+    }
+    .panel{max-height:calc(100dvh - 30px)}
+  }
+
+  @media (max-width:400px) and (orientation:portrait){
     header.top h1{font-size:16px}
-    .card{padding:11px 12px}
+    .card{padding:8px 10px}
+  }
+
+  @media (max-width:860px) and (orientation:portrait) and (max-height:700px){
+    .app{--board-min:170px}
+    .fallen,.status-card .pills{display:none}
+    button{min-height:36px;padding:6px 9px;font-size:12px}
+    .card.controls .btns{gap:6px}
   }
 
   /* на сенсорных экранах убираем «залипающие» hover-эффекты */
@@ -3513,6 +3590,43 @@ const AI = (QI) => {
     if (w) el.board.style.setProperty('--u', (w / 100).toFixed(3) + 'px');
   }
 
+  // Доска подстраивается под реально доступную высоту: шапка, подсказка,
+  // погибшие, статус и основные кнопки должны остаться на экране.
+  function fitBoard() {
+    const b = el.board;
+    if (!b) return;
+    const portrait = matchMedia('(max-width:860px) and (orientation:portrait)').matches;
+    const landscape = matchMedia('(max-width:1100px) and (orientation:landscape)').matches;
+    if (!portrait && !landscape) {
+      b.style.removeProperty('width');
+      b.style.removeProperty('height');
+      setUnit();
+      return;
+    }
+    const h = sel => {
+      const n = document.querySelector(sel);
+      return n ? n.getBoundingClientRect().height : 0;
+    };
+    const top = b.getBoundingClientRect().top + (window.scrollY || 0);
+    const vars = getComputedStyle(document.querySelector('.app'));
+    const minW = parseFloat(vars.getPropertyValue('--board-min')) || 200;
+    if (portrait) {
+      const reserve = h('.fallen') + h('#hint') + 6 + 6 + 8 + h('.status-card') + 8 + h('.card.controls .btns') + 6 + 14;
+      const avail = window.innerHeight - top - reserve;
+      const maxW = b.parentElement.clientWidth;
+      const width = Math.max(minW, Math.min(maxW, (avail * 5) / 12));
+      b.style.width = Math.round(width) + 'px';
+      b.style.height = Math.round((width * 12) / 5) + 'px';
+    } else {
+      const avail = window.innerHeight - top - 6;
+      const maxW = window.innerWidth - 380 - 10 - 20;
+      const height = Math.max(300, Math.min(avail, (maxW * 12) / 5));
+      b.style.width = Math.round((height * 5) / 12) + 'px';
+      b.style.height = Math.round(height) + 'px';
+    }
+    setUnit();
+  }
+
   function cellCenter(i) {
     const w = el.board.clientWidth, h = el.board.clientHeight;
     return { x: (QI.colOf(i) - 0.5) * (w / 5), y: (QI.rowOf(i) - 0.5) * (h / 12), w: w / 5, h: h / 12 };
@@ -3783,6 +3897,7 @@ const AI = (QI) => {
       el.btnPrev.disabled = S.reviewIndex < 0;
       el.btnNext.disabled = S.reviewIndex >= S.states.length - 1;
     }
+    fitBoard();
   }
 
   /* ---------- расстановки ---------- */
@@ -5033,7 +5148,8 @@ const AI = (QI) => {
   el.btnMakeCode.addEventListener('click', makeCode);
   el.btnApplyCode.addEventListener('click', applyCode);
 
-  window.addEventListener('resize', setUnit);
+  window.addEventListener('resize', () => { fitBoard(); setUnit(); });
+  window.addEventListener('orientationchange', () => { fitBoard(); setUnit(); });
   if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
 
   /* ---------- язык ---------- */

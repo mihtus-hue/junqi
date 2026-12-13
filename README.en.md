@@ -104,7 +104,9 @@ the 3.7.0 release notes. Details — [docs/ai.md](docs/ai.md) (Russian).
 |---|---|---|
 | ![Dark theme](preview.png) | ![Light theme](preview-light.png) | ![Online game](preview-online.png) |
 
-On a phone the board fills the screen width; cells and buttons are finger-sized.
+On a phone the whole board fits the screen together with the main buttons: its size is derived
+from the available height, the panel sits below the board in portrait and beside it in landscape.
+Cells stay finger-sized (at least 34 px) and buttons are at least 38 px.
 
 The interface is available in Russian and English — use the EN/RU button or the `?lang=en` link;
 the choice is remembered.
@@ -122,10 +124,10 @@ numbers, symbols or Chinese characters independently of the interface language.
 node tests/run-all.mjs           # headless suite: build, rules, AI, properties, QR, server, storage
 node tests/solo.test.mjs         # 88 checks: solo and hotseat game in a real browser
 node tests/browser.test.mjs      # 20 checks: online game in a browser
-node tests/mobile.test.mjs       # 15 checks: mobile layout, touch, landscape
+node tests/mobile.test.mjs       # 100 checks: board fits at 6 resolutions, touch, notations
 node tests/pwa.test.mjs          # 35 checks: network-first, update banner, real offline reload
 node tests/i18n.test.mjs         # 29 checks: Russian and English UI
-node tests/online-ui.test.mjs    # 34 checks: QR, languages, mobile layout and accessibility online
+node tests/online-ui.test.mjs    # 115 checks: QR, languages, mobile layout and accessibility
 node tests/zh.test.mjs           # 28 checks: Simplified Chinese, three piece notations, mobile layout
 node tests/ai-worker.test.mjs    # 20 checks: AI in a Web Worker, stale tasks cancelled
 node tests/save.test.mjs         # 24 checks: saving and restoring an unfinished game

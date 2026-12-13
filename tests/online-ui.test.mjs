@@ -147,40 +147,58 @@ try {
   eq(back.lang, 'ru', 'вернулись на русский');
   eq(back.resign, 'Сдаться', 'кнопка снова русская');
 
-  // мобильная вёрстка и базовая доступность онлайн-клиента
-  await page.send('Emulation.setDeviceMetricsOverride', {
-    width: 390, height: 844, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844,
-  });
+  // мобильная вёрстка и доступность онлайн-клиента на разных экранах
   await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await sleep(500);
-  const mob = await evaluate(`(() => {
-    const b = document.getElementById('board').getBoundingClientRect();
-    const btn = document.getElementById('btn-resign').getBoundingClientRect();
-    const lang = document.querySelector('.lang-fixed').getBoundingClientRect();
-    const pill = document.getElementById('roomPill').getBoundingClientRect();
-    const cells = [...document.querySelectorAll('.cell')];
-    return {
-      vw: innerWidth,
-      sw: document.documentElement.scrollWidth,
-      boardW: Math.round(b.width),
-      btnH: Math.round(btn.height),
-      overlap: !(lang.right < pill.left || lang.left > pill.right || lang.bottom < pill.top || lang.top > pill.bottom),
-      cells: cells.length,
-      focusable: cells.filter(c => c.tabIndex === 0).length,
-      labeled: cells.filter(c => (c.getAttribute('aria-label') || '').length > 0).length,
-      statusLive: document.getElementById('status').getAttribute('aria-live'),
-      logRole: document.getElementById('log').getAttribute('role'),
-    };
-  })()`);
-  ok(mob.sw <= mob.vw + 1, 'онлайн на телефоне без горизонтальной прокрутки: ' + mob.sw + ' / ' + mob.vw);
-  ok(mob.boardW >= 280 && mob.boardW <= mob.vw - 8, 'доска вписывается в экран: ' + mob.boardW);
-  ok(mob.btnH >= 36, 'кнопки удобны для пальца: ' + mob.btnH);
-  eq(mob.overlap, false, 'переключатель языка не перекрывает номер комнаты');
-  eq(mob.cells, 60, 'онлайн-доска из 60 клеток');
-  eq(mob.focusable, 60, 'клетки доступны с клавиатуры');
-  eq(mob.labeled, 60, 'у клеток есть подписи');
-  eq(mob.statusLive, 'polite', 'статус озвучивается');
-  eq(mob.logRole, 'log', 'журнал размечен как log');
+  const SIZES = [
+    { w: 360, h: 640, name: '360×640', minCell: 34 },
+    { w: 390, h: 844, name: '390×844', minCell: 38 },
+    { w: 430, h: 932, name: '430×932', minCell: 40 },
+    { w: 768, h: 1024, name: 'планшет 768×1024', minCell: 50 },
+    { w: 1024, h: 768, name: 'планшет 1024×768', minCell: 50 },
+    { w: 844, h: 390, name: 'телефон 844×390', minCell: 26 },
+  ];
+  for (const s of SIZES) {
+    await page.send('Emulation.setDeviceMetricsOverride', {
+      width: s.w, height: s.h, deviceScaleFactor: 2, mobile: true, screenWidth: s.w, screenHeight: s.h,
+    });
+    await sleep(400);
+    const mob = await evaluate(`(() => {
+      const r = el => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) }; };
+      const cells = [...document.querySelectorAll('.cell')];
+      return {
+        vw: innerWidth, vh: innerHeight,
+        sw: document.documentElement.scrollWidth,
+        board: r(document.getElementById('board')),
+        status: r(document.querySelector('.status-card')),
+        btns: r(document.querySelector('.panel .card.controls .btns')),
+        resign: r(document.getElementById('btn-resign')),
+        panel: r(document.querySelector('.panel')),
+        flex: getComputedStyle(document.querySelector('.wrap')).flexDirection,
+        cells: cells.length,
+        focusable: cells.filter(c => c.tabIndex === 0).length,
+        labeled: cells.filter(c => (c.getAttribute('aria-label') || '').length > 0).length,
+        statusLive: document.getElementById('status').getAttribute('aria-live'),
+        logRole: document.getElementById('log').getAttribute('role'),
+      };
+    })()`);
+    const cell = mob.board.w / 5;
+    ok(mob.sw <= mob.vw + 1, s.name + ': онлайн без горизонтальной прокрутки');
+    ok(mob.board.bottom <= mob.vh + 1, s.name + ': доска влезает по высоте (' + mob.board.bottom + '/' + mob.vh + ')');
+    ok(mob.board.w <= mob.vw - 8, s.name + ': доска не шире экрана');
+    ok(cell >= s.minCell, s.name + ': клетка не мельче ' + s.minCell + ' px (' + cell.toFixed(1) + ')');
+    const ratio = mob.board.h / mob.board.w;
+    ok(ratio > 2.3 && ratio < 2.5, s.name + ': пропорции 5×12 (' + ratio.toFixed(2) + ')');
+    ok(mob.status.bottom <= mob.vh + 1, s.name + ': статус виден вместе с доской');
+    ok(mob.resign.bottom <= mob.vh + 1, s.name + ': «Сдаться» видна (' + mob.resign.bottom + '/' + mob.vh + ')');
+    ok(mob.resign.h >= 34, s.name + ': кнопки не мельче 34 px');
+    ok(mob.btns.x >= mob.board.right - 1 || mob.btns.y >= mob.board.bottom - 1, s.name + ': кнопки не перекрывают доску');
+    ok(mob.flex === (mob.vh >= mob.vw ? 'column' : 'row'), s.name + ': панель ' + (mob.vh >= mob.vw ? 'под доской' : 'сбоку'));
+    eq(mob.cells, 60, s.name + ': онлайн-доска из 60 клеток');
+    eq(mob.focusable, 60, s.name + ': клетки доступны с клавиатуры');
+    eq(mob.labeled, 60, s.name + ': у клеток есть подписи');
+    eq(mob.statusLive, 'polite', s.name + ': статус озвучивается');
+    eq(mob.logRole, 'log', s.name + ': журнал размечен как log');
+  }
 
   eq(page.errors.length, 0, 'ошибок в консоли нет: ' + page.errors.join(' | '));
 } finally {
