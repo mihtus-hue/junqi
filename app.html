@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1218">
-<title>军棋 · Цзюньци — партия по сети</title>
+<title data-ru="军棋 · Цзюньци — партия по сети" data-en="Junqi · online game">军棋 · Цзюньци — партия по сети</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+
+<button id="btn-lang" class="icon-btn lang-fixed" data-ru-title="Язык интерфейса" data-en-title="Interface language">EN</button>
 
 <!-- ================= игровой экран ================= -->
 <div class="app hidden" id="gameScreen">
   <header class="top">
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
-    <span class="sub">сетевая партия · фигуры соперника закрыты</span>
+    <span class="sub" data-ru="сетевая партия · фигуры соперника закрыты" data-en="online game · opponent's pieces hidden">сетевая партия · фигуры соперника закрыты</span>
     <span class="pill" id="roomPill">—</span>
   </header>
 
@@ -28,71 +30,87 @@
 
     <aside class="panel">
       <div class="card status-card">
-        <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status">Соединение…</span></div>
+        <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status" data-ru="Соединение…" data-en="Connecting…">Соединение…</span></div>
         <div class="pills" id="pills"></div>
         <div class="timer" id="timer"><i></i></div>
       </div>
 
       <div class="card controls">
         <div class="btns">
-          <button id="btn-resign">Сдаться</button>
-          <button id="btn-rematch" hidden>Реванш</button>
-          <button id="btn-newroom">Новая комната</button>
+          <button id="btn-resign" data-ru="Сдаться" data-en="Resign">Сдаться</button>
+          <button id="btn-rematch" hidden data-ru="Реванш" data-en="Rematch">Реванш</button>
+          <button id="btn-newroom" data-ru="Новая комната" data-en="New room">Новая комната</button>
         </div>
         <div class="link-row">
           <input id="roomLink" readonly>
-          <button id="btn-copy">Ссылка</button>
+          <button id="btn-copy" data-ru="Ссылка" data-en="Link">Ссылка</button>
+          <button id="btn-qr" data-ru="QR" data-en="QR">QR</button>
         </div>
       </div>
 
       <div class="card log-card">
-        <h3>Ход партии</h3>
+        <h3 data-ru="Ход партии" data-en="Game log">Ход партии</h3>
         <div class="log" id="log"></div>
       </div>
 
       <div class="card legend-card">
-        <h3>Фигуры</h3>
+        <h3 data-ru="Фигуры" data-en="Pieces">Фигуры</h3>
         <div id="legend"></div>
       </div>
 
       <details class="card rules">
-        <summary>Правила и сетевой режим</summary>
+        <summary data-ru="Правила и сетевой режим" data-en="Rules and online mode">Правила и сетевой режим</summary>
         <div class="body">
-          <p>Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).
+          <p data-ru="Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда). Партия идёт в сети: у каждого свой экран, фигуры соперника закрыты рубашкой."
+            data-en="Board 5 × 12: each side has 25 pieces, 5 camps (circles) and 2 HQs (corners of the back row). The game runs online: each player has their own screen, and the opponent's pieces are hidden behind shields.">Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).
           Партия идёт в сети: у каждого свой экран, <b>фигуры соперника закрыты</b> рубашкой.</p>
 
-          <h4>Обозначения</h4>
+          <h4 data-ru="Обозначения" data-en="Symbols">Обозначения</h4>
           <ul>
-            <li>В центре фигуры — <b>цифра старшинства</b> (9 — главком, 1 — сапёр), под ней значки звания:
+            <li data-ru="В центре фигуры — цифра старшинства (9 — главком, 1 — сапёр), под ней значки звания: шевроны 1–3, звёзды 4–6, крупные звёзды 7–9."
+              data-en="The number in the middle is the rank (9 = field marshal, 1 = engineer); below it are rank signs: chevrons 1–3, stars 4–6, large stars 7–9.">В центре фигуры — <b>цифра старшинства</b> (9 — главком, 1 — сапёр), под ней значки звания:
               шевроны 1–3, звёзды 4–6, крупные звёзды 7–9.</li>
-            <li><b>Флаг</b>, <b>мина</b> и <b>бомба</b> — пиктограммы. Ваши фигуры всегда видны вам целиком.</li>
-            <li>Щит на рубашке — закрытая фигура соперника. Когда фигура гибнет, её звание вскрывается
+            <li data-ru="Флаг, мина и бомба — пиктограммы. Ваши фигуры всегда видны вам целиком."
+              data-en="Flag, mine and bomb are pictograms. Your own pieces are always fully visible to you.">Флаг, мина и бомба — пиктограммы. Ваши фигуры всегда видны вам целиком.</li>
+            <li data-ru="Щит на рубашке — закрытая фигура соперника. Когда фигура гибнет, её звание вскрывается и видно обоим; встреченная мина тоже перестаёт быть тайной."
+              data-en="A shield is an opponent's hidden piece. When a piece dies its rank is revealed to both players; a mine that goes off stops being a secret too.">Щит на рубашке — закрытая фигура соперника. Когда фигура гибнет, её звание вскрывается
               и видно обоим; встреченная мина тоже перестаёт быть тайной.</li>
           </ul>
 
-          <h4>Ход</h4>
+          <h4 data-ru="Ход" data-en="Movement">Ход</h4>
           <ul>
-            <li>По дороге — на один пункт; по диагонали — только через лагерь.</li>
-            <li>Через середину доски прохода всего три — колонны <b>A</b>, <b>C</b>, <b>E</b>.</li>
-            <li>По железной дороге фигура едет по прямой на любое расстояние; поворачивать умеет только
+            <li data-ru="По дороге — на один пункт; по диагонали — только через лагерь."
+              data-en="Along a road — one square; diagonally — only through a camp.">По дороге — на один пункт; по диагонали — только через лагерь.</li>
+            <li data-ru="Через середину доски прохода всего три — колонны A, C, E."
+              data-en="Only three columns cross the middle of the board — A, C and E.">Через середину доски прохода всего три — колонны <b>A</b>, <b>C</b>, <b>E</b>.</li>
+            <li data-ru="По железной дороге фигура едет по прямой на любое расстояние; поворачивать умеет только сапёр (1)."
+              data-en="Along a railway a piece travels any distance in a straight line; only the engineer (1) may turn.">По железной дороге фигура едет по прямой на любое расстояние; поворачивать умеет только
               <b>сапёр (1)</b>.</li>
-            <li>В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается.</li>
+            <li data-ru="В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается."
+              data-en="A piece in a camp cannot be attacked; a piece that entered an HQ never moves again.">В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается.</li>
           </ul>
 
-          <h4>Бой</h4>
+          <h4 data-ru="Бой" data-en="Battle">Бой</h4>
           <ul>
-            <li>Старший съедает младшего, равные гибнут оба.</li>
-            <li>Бомба гибнет вместе с любой фигурой; мину снимает только сапёр (бомба и мина гибнут обе).</li>
-            <li>Захват флага — победа. Нет ходов — поражение.</li>
+            <li data-ru="Старший съедает младшего, равные гибнут оба."
+              data-en="The higher rank takes the lower one; equal ranks both die.">Старший съедает младшего, равные гибнут оба.</li>
+            <li data-ru="Бомба гибнет вместе с любой фигурой; мину снимает только сапёр (бомба и мина гибнут обе)."
+              data-en="A bomb dies together with any piece; only the engineer clears a mine (the bomb and the mine both die).">Бомба гибнет вместе с любой фигурой; мину снимает только сапёр (бомба и мина гибнут обе).</li>
+            <li data-ru="Захват флага — победа. Нет ходов — поражение."
+              data-en="Capturing the flag wins. No moves left loses.">Захват флага — победа. Нет ходов — поражение.</li>
           </ul>
 
-          <h4>Сеть</h4>
+          <h4 data-ru="Сеть" data-en="Online">Сеть</h4>
           <ul>
-            <li>Ходы проверяет сервер, а не браузер: подсказки на доске — только удобство.</li>
-            <li>На ход даётся <b>60 секунд</b>, иначе ход делается случайно.</li>
-            <li>При обрыве связи партия ждёт <b>60 секунд</b>: перезагрузите страницу или откройте ссылку снова —
+            <li data-ru="Ходы проверяет сервер, а не браузер: подсказки на доске — только удобство."
+              data-en="The server validates moves, not the browser: on-board hints are just convenience.">Ходы проверяет сервер, а не браузер: подсказки на доске — только удобство.</li>
+            <li data-ru="На ход даётся 60 секунд, иначе ход делается случайно."
+              data-en="A move has 60 seconds, otherwise a random move is played.">На ход даётся <b>60 секунд</b>, иначе ход делается случайно.</li>
+            <li data-ru="При обрыве связи партия ждёт 60 секунд: перезагрузите страницу или откройте ссылку снова — вы вернётесь на своё место. Если не вернуться, победа достанется сопернику."
+              data-en="On a disconnect the game waits 60 seconds: reload the page or reopen the link and you return to your seat. If you do not, the opponent wins.">При обрыве связи партия ждёт <b>60 секунд</b>: перезагрузите страницу или откройте ссылку снова —
               вы вернётесь на своё место. Если не вернуться, победа достанется сопернику.</li>
-            <li>Сдаться можно в любой момент кнопкой слева.</li>
+            <li data-ru="Сдаться можно в любой момент кнопкой слева."
+              data-en="You can resign at any moment with the button on the left.">Сдаться можно в любой момент кнопкой слева.</li>
           </ul>
         </div>
       </details>
@@ -103,22 +121,25 @@
 <!-- ================= лобби ================= -->
 <div class="lobby" id="lobby">
   <div class="lobby-card">
-    <h2>Партия по сети</h2>
-    <p class="note">Создайте комнату и отправьте другу ссылку — он сядет за синих.
+    <h2 data-ru="Партия по сети" data-en="Online game">Партия по сети</h2>
+    <p class="note" data-ru="Создайте комнату и отправьте другу ссылку — он сядет за синих. Каждый видит только свои фигуры, чужие приходят закрытыми."
+      data-en="Create a room and send the link to a friend — they take blue. Each player sees only their own pieces; the opponent's come closed.">Создайте комнату и отправьте другу ссылку — он сядет за синих.
       Каждый видит только свои фигуры, чужие приходят закрытыми.</p>
 
-    <label class="field">Ваше имя
-      <input id="name" maxlength="16" autocomplete="nickname" placeholder="Игрок">
+    <label class="field"><span data-ru="Ваше имя" data-en="Your name">Ваше имя</span>
+      <input id="name" maxlength="16" autocomplete="nickname" placeholder="Игрок"
+        data-ru-ph="Игрок" data-en-ph="Player">
     </label>
 
-    <button id="btn-create" class="primary">Создать комнату</button>
+    <button id="btn-create" class="primary" data-ru="Создать комнату" data-en="Create room">Создать комнату</button>
 
-    <div class="divider">или войти по коду</div>
+    <div class="divider" data-ru="или войти по коду" data-en="or join by code">или войти по коду</div>
 
-    <label class="field code">Код комнаты
-      <input id="code" maxlength="6" placeholder="AB12CD" autocomplete="off" spellcheck="false">
+    <label class="field code"><span data-ru="Код комнаты" data-en="Room code">Код комнаты</span>
+      <input id="code" maxlength="6" placeholder="AB12CD" autocomplete="off" spellcheck="false"
+        data-ru-ph="AB12CD" data-en-ph="AB12CD">
     </label>
-    <button id="btn-join">Войти</button>
+    <button id="btn-join" data-ru="Войти" data-en="Join">Войти</button>
 
     <div class="err" id="lobbyErr"></div>
   </div>
@@ -127,26 +148,41 @@
 <!-- ================= оверлеи ================= -->
 <div class="overlay" id="connOverlay">
   <div class="box">
-    <h2 id="connTitle">Восстанавливаем соединение</h2>
-    <p id="connText">Партия на сервере ждёт вас. Как только связь вернётся, вы окажетесь на своём месте.</p>
+    <h2 id="connTitle" data-ru="Восстанавливаем соединение" data-en="Reconnecting">Восстанавливаем соединение</h2>
+    <p id="connText" data-ru="Партия на сервере ждёт вас. Как только связь вернётся, вы окажетесь на своём месте."
+      data-en="The game on the server is waiting for you. As soon as the connection returns you are back in your seat.">Партия на сервере ждёт вас. Как только связь вернётся, вы окажетесь на своём месте.</p>
     <div class="spinner"></div>
-    <div class="btns"><button id="btn-reload">Перезагрузить</button></div>
+    <div class="btns"><button id="btn-reload" data-ru="Перезагрузить" data-en="Reload">Перезагрузить</button></div>
   </div>
 </div>
 
 <div class="overlay" id="overOverlay">
   <div class="box">
-    <h2 id="overTitle">Партия окончена</h2>
+    <h2 id="overTitle" data-ru="Партия окончена" data-en="Game over">Партия окончена</h2>
     <p id="overText"></p>
     <div class="btns">
-      <button id="btn-again" class="primary">Реванш</button>
-      <button id="btn-over-new">Новая комната</button>
+      <button id="btn-again" class="primary" data-ru="Реванш" data-en="Rematch">Реванш</button>
+      <button id="btn-over-new" data-ru="Новая комната" data-en="New room">Новая комната</button>
     </div>
+  </div>
+</div>
+
+<!-- ================= QR-код приглашения ================= -->
+<div class="overlay" id="qrOverlay">
+  <div class="box qr-box">
+    <h2 data-ru="Приглашение в комнату" data-en="Room invitation">Приглашение в комнату</h2>
+    <div class="qr-wrap"><canvas id="qrCanvas" width="256" height="256"></canvas></div>
+    <p class="qr-link" id="qrLink"></p>
+    <p class="qr-note" data-ru="Наведите камеру телефона — друг откроет ссылку и сядет за синих."
+      data-en="Point a phone camera at the code — your friend opens the link and takes blue.">Наведите камеру телефона — друг откроет ссылку и сядет за синих.</p>
+    <div class="btns"><button id="btn-qr-close" data-ru="Закрыть" data-en="Close">Закрыть</button></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
+<script src="/i18n.js"></script>
+<script src="/qr.js"></script>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

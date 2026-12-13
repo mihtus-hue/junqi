@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Цзюньци">
 <meta name="description" content="Китайские военные шахматы: одиночная игра, сетевой сервер и режим вдвоём.">
-<title>军棋 · Цзюньци — китайские военные шахматы</title>
+<title data-ru="军棋 · Цзюньци — китайские военные шахматы" data-en="Junqi · Chinese military chess">军棋 · Цзюньци — китайские военные шахматы</title>
 <style>
   :root{
     --bg:#0e1218; --panel:#161c24; --panel2:#1b232d; --line:#26313d;
@@ -280,7 +280,8 @@
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
     <span class="sub" id="subtitle">одиночная игра · фигуры соперника скрыты</span>
     <div class="top-actions">
-      <button id="btn-theme" class="icon-btn" title="Светлая или тёмная тема">◐</button>
+      <button id="btn-lang" class="icon-btn" data-ru-title="Язык интерфейса" data-en-title="Interface language">EN</button>
+      <button id="btn-theme" class="icon-btn" data-ru-title="Светлая или тёмная тема" data-en-title="Light or dark theme">◐</button>
     </div>
   </header>
 
@@ -304,126 +305,141 @@
 
       <div class="card controls">
         <div class="row">
-          <label class="field-inline">Соперник
+          <label class="field-inline"><span data-ru="Соперник" data-en="Opponent">Соперник</span>
             <select id="mode">
-              <option value="ai">компьютер</option>
-              <option value="duo">второй игрок</option>
+              <option value="ai" data-ru="компьютер" data-en="computer">компьютер</option>
+              <option value="duo" data-ru="второй игрок" data-en="second player">второй игрок</option>
             </select>
           </label>
-          <label class="field-inline">Уровень
+          <label class="field-inline"><span data-ru="Уровень" data-en="Level">Уровень</span>
             <select id="level">
-              <option value="easy">новичок</option>
-              <option value="medium" selected>средний</option>
-              <option value="hard">сложный</option>
+              <option value="easy" data-ru="новичок" data-en="beginner">новичок</option>
+              <option value="medium" selected data-ru="средний" data-en="medium">средний</option>
+              <option value="hard" data-ru="сложный" data-en="hard">сложный</option>
             </select>
           </label>
         </div>
         <div class="row">
-          <label class="field-inline">Фигуры соперника
+          <label class="field-inline"><span data-ru="Фигуры соперника" data-en="Opponent's pieces">Фигуры соперника</span>
             <select id="visibility">
-              <option value="hidden" selected>скрыты</option>
-              <option value="open">открыты</option>
-              <option value="referee">рефери</option>
+              <option value="hidden" selected data-ru="скрыты" data-en="hidden">скрыты</option>
+              <option value="open" data-ru="открыты" data-en="open">открыты</option>
+              <option value="referee" data-ru="рефери" data-en="referee">рефери</option>
             </select>
           </label>
-          <label class="field-inline">Расстановка
+          <label class="field-inline"><span data-ru="Расстановка" data-en="Setup">Расстановка</span>
             <select id="setup"></select>
           </label>
         </div>
         <div class="setup-desc" id="setupDesc"></div>
         <div class="row">
-          <label class="field-inline">Скорость анимации
+          <label class="field-inline"><span data-ru="Скорость анимации" data-en="Animation speed">Скорость анимации</span>
             <select id="speed">
-              <option value="fast">быстро</option>
-              <option value="normal" selected>обычно</option>
-              <option value="slow">медленно</option>
-              <option value="off">без анимации</option>
+              <option value="fast" data-ru="быстро" data-en="fast">быстро</option>
+              <option value="normal" selected data-ru="обычно" data-en="normal">обычно</option>
+              <option value="slow" data-ru="медленно" data-en="slow">медленно</option>
+              <option value="off" data-ru="без анимации" data-en="no animation">без анимации</option>
             </select>
           </label>
         </div>
         <div class="btns">
-          <button id="btn-start" class="primary">Начать партию</button>
-          <button id="btn-reshuffle">Пересобрать</button>
-          <button id="btn-undo">Отменить ход</button>
-          <button id="btn-resign">Сдаться</button>
-          <button id="btn-new">Новая партия</button>
+          <button id="btn-start" class="primary" data-ru="Начать партию" data-en="Start game">Начать партию</button>
+          <button id="btn-reshuffle" data-ru="Пересобрать" data-en="Rebuild">Пересобрать</button>
+          <button id="btn-undo" data-ru="Отменить ход" data-en="Undo move">Отменить ход</button>
+          <button id="btn-resign" data-ru="Сдаться" data-en="Resign">Сдаться</button>
+          <button id="btn-new" data-ru="Новая партия" data-en="New game">Новая партия</button>
         </div>
       </div>
 
       <details class="card" id="setupTools">
-        <summary>Свои расстановки и код обмена</summary>
+        <summary data-ru="Свои расстановки и код обмена" data-en="Saved setups and exchange code">Свои расстановки и код обмена</summary>
         <div class="body">
           <div class="row">
-            <input id="saveName" class="txt" maxlength="24" placeholder="название расстановки">
-            <button id="btn-save-setup">Сохранить</button>
+            <input id="saveName" class="txt" maxlength="24" placeholder="название расстановки"
+              data-ru-ph="название расстановки" data-en-ph="setup name">
+            <button id="btn-save-setup" data-ru="Сохранить" data-en="Save">Сохранить</button>
           </div>
           <div id="savedList" class="saved-list"></div>
           <div class="row">
-            <input id="codeInput" class="txt code" maxlength="32" placeholder="ZQ1R…" spellcheck="false">
-            <button id="btn-make-code">Мой код</button>
-            <button id="btn-apply-code">Применить</button>
+            <input id="codeInput" class="txt code" maxlength="32" placeholder="ZQ1R…" spellcheck="false"
+              data-ru-ph="ZQ1R…" data-en-ph="ZQ1R…">
+            <button id="btn-make-code" data-ru="Мой код" data-en="My code">Мой код</button>
+            <button id="btn-apply-code" data-ru="Применить" data-en="Apply">Применить</button>
           </div>
           <div class="tools-hint" id="toolsHint"></div>
         </div>
       </details>
 
       <div class="card" id="reviewCard" hidden>
-        <h3>Разбор партии</h3>
+        <h3 data-ru="Разбор партии" data-en="Game review">Разбор партии</h3>
         <div class="reviewbar">
-          <button id="btn-prev" title="Предыдущий ход">◀</button>
-          <span class="pos" id="reviewPos">стартовая позиция</span>
-          <button id="btn-next" title="Следующий ход">▶</button>
-          <button id="btn-close-review">Выйти</button>
+          <button id="btn-prev" data-ru-title="Предыдущий ход" data-en-title="Previous move">◀</button>
+          <span class="pos" id="reviewPos" data-ru="стартовая позиция" data-en="starting position">стартовая позиция</span>
+          <button id="btn-next" data-ru-title="Следующий ход" data-en-title="Next move">▶</button>
+          <button id="btn-close-review" data-ru="Выйти" data-en="Exit">Выйти</button>
         </div>
-        <div class="hint" style="text-align:left;margin-top:6px" id="reviewHint">Щёлкните ход в журнале, чтобы перейти к нему.</div>
+        <div class="hint" style="text-align:left;margin-top:6px" id="reviewHint"
+          data-ru="Щёлкните ход в журнале, чтобы перейти к нему."
+          data-en="Click a move in the log to jump to it.">Щёлкните ход в журнале, чтобы перейти к нему.</div>
       </div>
 
       <div class="card log-card">
-        <h3>Ход партии</h3>
+        <h3 data-ru="Ход партии" data-en="Game log">Ход партии</h3>
         <div class="log" id="log"></div>
       </div>
 
       <details class="card legend-card" open>
-        <summary>Фигуры</summary>
+        <summary data-ru="Фигуры" data-en="Pieces">Фигуры</summary>
         <div id="legend" style="margin-top:8px"></div>
       </details>
 
       <details class="card rules">
-        <summary>Правила и режимы</summary>
+        <summary data-ru="Правила и режимы" data-en="Rules and modes">Правила и режимы</summary>
         <div class="body">
-          <p>Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).</p>
-          <h4>Обозначения</h4>
+          <p data-ru="Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда)."
+            data-en="Board 5 × 12: each side has 25 pieces, 5 camps (circles) and 2 HQs (corners of the back row).">Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).</p>
+          <h4 data-ru="Обозначения" data-en="Symbols">Обозначения</h4>
           <ul>
-            <li>В центре фигуры — <b>цифра старшинства</b> (9 — главком, 1 — сапёр), под ней значки звания:
-              шевроны 1–3, звёзды 4–6, крупные звёзды 7–9.</li>
-            <li><b>Флаг</b>, <b>мина</b> и <b>бомба</b> — пиктограммы. Щит — закрытая фигура соперника.</li>
-            <li>Метка <b>≥N</b> на чужой фигуре — вывод из боя: она выжила после атаки фигуры N.
-              Метка <b>мина</b> — мина, которая уже сработала.</li>
+            <li data-ru="В центре фигуры — цифра старшинства (9 — главком, 1 — сапёр), под ней значки звания: шевроны 1–3, звёзды 4–6, крупные звёзды 7–9."
+              data-en="The number in the middle is the rank (9 = field marshal, 1 = engineer); below it are rank signs: chevrons 1–3, stars 4–6, large stars 7–9.">В центре фигуры — цифра старшинства (9 — главком, 1 — сапёр), под ней значки звания: шевроны 1–3, звёзды 4–6, крупные звёзды 7–9.</li>
+            <li data-ru="Флаг, мина и бомба — пиктограммы. Щит — закрытая фигура соперника."
+              data-en="Flag, mine and bomb are pictograms. A shield is a hidden opponent piece.">Флаг, мина и бомба — пиктограммы. Щит — закрытая фигура соперника.</li>
+            <li data-ru="Метка ≥N на чужой фигуре — вывод из боя: она выжила после атаки фигуры N. Метка «мина» — мина, которая уже сработала."
+              data-en="A ≥N badge on an enemy piece is a deduction from battle: it survived an attack by piece N. A “mine” badge marks a mine that has already gone off.">Метка ≥N на чужой фигуре — вывод из боя: она выжила после атаки фигуры N. Метка «мина» — мина, которая уже сработала.</li>
           </ul>
-          <h4>Ход</h4>
+          <h4 data-ru="Ход" data-en="Movement">Ход</h4>
           <ul>
-            <li>По дороге — на один пункт; по диагонали — только через лагерь.</li>
-            <li>Через середину доски прохода всего три — колонны <b>A</b>, <b>C</b>, <b>E</b>.</li>
-            <li>По железной дороге — по прямой на любое расстояние; поворачивать умеет только <b>сапёр</b>.</li>
-            <li>В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается.</li>
+            <li data-ru="По дороге — на один пункт; по диагонали — только через лагерь."
+              data-en="Along a road — one square; diagonally — only through a camp.">По дороге — на один пункт; по диагонали — только через лагерь.</li>
+            <li data-ru="Через середину доски прохода всего три — колонны A, C, E."
+              data-en="Only three columns cross the middle of the board — A, C and E.">Через середину доски прохода всего три — колонны A, C, E.</li>
+            <li data-ru="По железной дороге — по прямой на любое расстояние; поворачивать умеет только сапёр."
+              data-en="Along a railway — any distance in a straight line; only the engineer may turn.">По железной дороге — по прямой на любое расстояние; поворачивать умеет только сапёр.</li>
+            <li data-ru="В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается."
+              data-en="A piece in a camp cannot be attacked; a piece that entered an HQ never moves again.">В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается.</li>
           </ul>
-          <h4>Бой</h4>
+          <h4 data-ru="Бой" data-en="Battle">Бой</h4>
           <ul>
-            <li>Старший съедает младшего, равные гибнут оба.</li>
-            <li>Бомба гибнет вместе с любой фигурой; мину снимает только сапёр.</li>
-            <li>Победа: захват флага или отсутствие ходов у соперника.</li>
+            <li data-ru="Старший съедает младшего, равные гибнут оба."
+              data-en="The higher rank takes the lower one; equal ranks both die.">Старший съедает младшего, равные гибнут оба.</li>
+            <li data-ru="Бомба гибнет вместе с любой фигурой; мину снимает только сапёр."
+              data-en="A bomb dies together with any piece; only the engineer clears a mine.">Бомба гибнет вместе с любой фигурой; мину снимает только сапёр.</li>
+            <li data-ru="Победа: захват флага или отсутствие ходов у соперника."
+              data-en="Victory: capture the flag, or the opponent has no moves.">Победа: захват флага или отсутствие ходов у соперника.</li>
           </ul>
-          <h4>Режимы</h4>
+          <h4 data-ru="Режимы" data-en="Modes">Режимы</h4>
           <ul>
-            <li><b>Скрыты</b> — чужие фигуры закрыты; погибшие вскрываются.</li>
-            <li><b>Открыты</b> — все фигуры видны, как в шахматах.</li>
-            <li><b>Рефери</b> — даже погибшие не вскрываются: видно только, что фигура погибла.
-              Мина и бомба при срабатывании себя выдают.</li>
+            <li data-ru="Скрыты — чужие фигуры закрыты; погибшие вскрываются."
+              data-en="Hidden — enemy pieces are closed; dead pieces are revealed.">Скрыты — чужие фигуры закрыты; погибшие вскрываются.</li>
+            <li data-ru="Открыты — все фигуры видны, как в шахматах."
+              data-en="Open — every piece is visible, like in chess.">Открыты — все фигуры видны, как в шахматах.</li>
+            <li data-ru="Рефери — даже погибшие не вскрываются: видно только, что фигура погибла. Мина и бомба при срабатывании себя выдают."
+              data-en="Referee — even dead pieces stay closed: you only see that a piece died. A mine or bomb reveals itself when it goes off.">Рефери — даже погибшие не вскрываются: видно только, что фигура погибла. Мина и бомба при срабатывании себя выдают.</li>
           </ul>
-          <h4>Расстановки</h4>
+          <h4 data-ru="Расстановки" data-en="Setups">Расстановки</h4>
           <ul>
-            <li>В фазе расстановки можно щёлкнуть две свои фигуры и поменять их местами
-              (если правила расстановки не нарушаются).</li>
+            <li data-ru="В фазе расстановки можно щёлкнуть две свои фигуры и поменять их местами (если правила расстановки не нарушаются)."
+              data-en="During setup, click two of your pieces to swap them (as long as the setup rules still hold).">В фазе расстановки можно щёлкнуть две свои фигуры и поменять их местами (если правила расстановки не нарушаются).</li>
           </ul>
         </div>
       </details>
@@ -433,19 +449,19 @@
 
 <div class="overlay" id="curtain">
   <div class="box">
-    <h2 id="curtainTitle">Передайте устройство</h2>
-    <p id="curtainText">Следующий ход — за красными.</p>
-    <button id="btn-curtain" class="primary">Готово</button>
+    <h2 id="curtainTitle" data-ru="Передайте устройство" data-en="Pass the device">Передайте устройство</h2>
+    <p id="curtainText" data-ru="Следующий ход — за красными." data-en="Red moves next.">Следующий ход — за красными.</p>
+    <button id="btn-curtain" class="primary" data-ru="Готово" data-en="Done">Готово</button>
   </div>
 </div>
 
 <div class="overlay" id="overOverlay">
   <div class="box">
-    <h2 id="overTitle">Партия окончена</h2>
+    <h2 id="overTitle" data-ru="Партия окончена" data-en="Game over">Партия окончена</h2>
     <p id="overText"></p>
     <div class="btns">
-      <button id="btn-review" class="primary">Разбор</button>
-      <button id="btn-over-new">Новая партия</button>
+      <button id="btn-review" class="primary" data-ru="Разбор" data-en="Review">Разбор</button>
+      <button id="btn-over-new" data-ru="Новая партия" data-en="New game">Новая партия</button>
     </div>
   </div>
 </div>
@@ -1370,11 +1386,122 @@ const AI = (QI) => {
 </script>
 
 <script>
+// ===== I18N START =====
+// Русский и английский интерфейс.
+// Работает и как отдельный скрипт (онлайн-клиент), и внутри автономного junqi.html,
+// куда его вставляет build.mjs. Ключей нет: переводы стоят рядом в разметке
+// (data-ru/data-en) и в вызовах L('по-русски', 'in English').
+
+(function (global) {
+  'use strict';
+
+  var LANGS = ['ru', 'en'];
+  var LANG_KEY = 'junqi.lang';
+  var lang = 'ru';
+
+  // Английские названия званий: движок хранит русские, интерфейс подставляет нужные.
+  var TYPE_EN = {
+    siling: 'Field Marshal',
+    junzhang: 'General',
+    shizhang: 'Major General',
+    lvzhang: 'Brigadier',
+    tuanzhang: 'Colonel',
+    yingzhang: 'Major',
+    lianzhang: 'Captain',
+    paizhang: 'Lieutenant',
+    gongbing: 'Engineer',
+    zhadan: 'Bomb',
+    dilei: 'Mine',
+    junqi: 'Flag',
+  };
+
+  function getLang() { return lang; }
+
+  function L(ru, en) { return lang === 'en' ? en : ru; }
+
+  function pick(el) {
+    return lang === 'en'
+      ? (el.dataset.en != null ? el.dataset.en : el.dataset.ru || '')
+      : (el.dataset.ru || '');
+  }
+
+  function applyDom(root) {
+    if (typeof document === 'undefined') return;
+    var scope = root || document;
+    var nodes = scope.querySelectorAll('[data-ru]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+        var ph = lang === 'en' ? el.dataset.enPh : el.dataset.ruPh;
+        if (ph != null) el.placeholder = ph;
+        continue;
+      }
+      el.textContent = pick(el);
+      var title = lang === 'en' ? el.dataset.enTitle : el.dataset.ruTitle;
+      if (title != null) el.title = title;
+    }
+    var titleEl = scope.querySelector ? scope.querySelector('title[data-ru]') : null;
+    if (titleEl) titleEl.textContent = pick(titleEl);
+  }
+
+  function setLang(next) {
+    if (LANGS.indexOf(next) < 0 || next === lang) return lang;
+    lang = next;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* приватный режим */ }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+      applyDom(document);
+    }
+    return lang;
+  }
+
+  function initLang() {
+    var saved = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* приватный режим */ }
+    var urlLang = null;
+    try {
+      var m = /[?&]lang=(ru|en)\b/.exec(location.search);
+      if (m) urlLang = m[1];
+    } catch (e) { /* не в браузере */ }
+    if (urlLang) {
+      lang = urlLang;
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* приватный режим */ }
+    } else {
+      lang = LANGS.indexOf(saved) >= 0 ? saved : 'ru';
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+      applyDom(document);
+    }
+    return lang;
+  }
+
+  global.I18N = {
+    LANGS: LANGS,
+    L: L,
+    t: L,
+    getLang: getLang,
+    setLang: setLang,
+    applyDom: applyDom,
+    initLang: initLang,
+    TYPE_EN: TYPE_EN,
+    typeName: function (type, ruName) { return L(ruName, TYPE_EN[type] || ruName); },
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+// ===== I18N END =====
 // ===== UI START =====
 (function () {
   'use strict';
 
   const TYPE = QI.TYPE;
+  const { L, getLang, setLang, applyDom } = window.I18N;
+
+  const typeName = t => window.I18N.typeName(t, TYPE[t] ? TYPE[t].name : t);
+  const sideNoun = s => (s === 'red' ? L('Красные', 'Red') : L('Синие', 'Blue'));
+  const sideWord = s => (s === 'red' ? L('красные', 'red') : L('синие', 'blue'));
+  const modeWord = v => (v === 'hidden' ? L('скрыты', 'hidden') : v === 'open' ? L('открыты', 'open') : L('рефери', 'referee'));
+  const levelWord = l => (l === 'easy' ? L('новичок', 'beginner') : l === 'medium' ? L('средний', 'medium') : L('сложный', 'hard'));
+
   const G = GLYPHS(TYPE);
   const AI_ENGINE = AI(QI);
 
@@ -1393,6 +1520,7 @@ const AI = (QI) => {
     btnStart: $('btn-start'), btnShuffle: $('btn-reshuffle'), btnUndo: $('btn-undo'), btnNew: $('btn-new'),
     btnResign: $('btn-resign'),
     btnTheme: $('btn-theme'), curtain: $('curtain'), curtainTitle: $('curtainTitle'),
+    btnLang: $('btn-lang'),
     curtainText: $('curtainText'), btnCurtain: $('btn-curtain'),
     over: $('overOverlay'), overTitle: $('overTitle'), overText: $('overText'),
     btnReview: $('btn-review'), btnOverNew: $('btn-over-new'),
@@ -1400,9 +1528,7 @@ const AI = (QI) => {
     btnPrev: $('btn-prev'), btnNext: $('btn-next'), btnCloseReview: $('btn-close-review'),
   };
 
-  const SIDE = { red: 'красные', blue: 'синие' };
-  const SIDE_ONE = { red: 'красных', blue: 'синих' };
-  const MODE_TITLE = { hidden: 'скрыты', open: 'открыты', referee: 'рефери' };
+  const sideGen = s => (s === 'red' ? L('красных', 'Red') : L('синих', 'Blue'));
 
   const S = {
     phase: 'setup',          // setup | play | over | review
@@ -1562,12 +1688,13 @@ const AI = (QI) => {
     if (!visibleType) {
       div.className = 'piece back ' + p.side + '-tint';
       div.innerHTML = `<span class="back-mark">${G.BACK}</span>`;
-      div.title = (p.side === 'red' ? 'Красная' : 'Синяя') + ' фигура — закрыта';
+      div.title = L((p.side === 'red' ? 'Красная' : 'Синяя') + ' фигура — закрыта',
+        (p.side === 'red' ? 'Red' : 'Blue') + ' piece — hidden');
       return div;
     }
     div.className = 'piece ' + p.side + (opts.revealed ? ' revealed' : '');
     div.innerHTML = G.pieceFace(visibleType);
-    div.title = TYPE[visibleType].name + (opts.own ? ' · ваша фигура' : ' · вскрыта');
+    div.title = typeName(visibleType) + (opts.own ? L(' · ваша фигура', ' · your piece') : L(' · вскрыта', ' · revealed'));
     return div;
   }
 
@@ -1590,7 +1717,7 @@ const AI = (QI) => {
     if (!p && QI.isHQ(i)) {
       const lab = document.createElement('span');
       lab.className = 'hq-label';
-      lab.textContent = 'ставка';
+      lab.textContent = L('ставка', 'HQ');
       d.appendChild(lab);
     }
     if (p) {
@@ -1601,7 +1728,7 @@ const AI = (QI) => {
       if (note && !own && note.for === viewerSide()) {
         const b = document.createElement('span');
         b.className = 'badge' + (note.mine ? ' mine' : '');
-        b.textContent = note.mine ? 'мина' : '≥' + note.minV;
+        b.textContent = note.mine ? L('мина', 'mine') : '≥' + note.minV;
         d.appendChild(b);
       }
     }
@@ -1631,12 +1758,12 @@ const AI = (QI) => {
       const list = S.fallen[side];
       const minis = list.map(p => {
         const t = (S.visibility === 'referee' && side !== viewerSide() && S.phase !== 'review' && S.phase !== 'over') ? null : p.type;
-        if (!t) return '<span class="mini unknown" title="фигура">?</span>';
+        if (!t) return '<span class="mini unknown" title="' + L('фигура', 'piece') + '">?</span>';
         const v = TYPE[t].v;
         const label = t === 'junqi' ? '⚑' : t === 'dilei' ? '✳' : t === 'zhadan' ? '✹' : String(v);
-        return `<span class="mini ${side}${t === 'junqi' ? '' : ''}" title="${TYPE[t].name}">${label}</span>`;
+        return `<span class="mini ${side}${t === 'junqi' ? '' : ''}" title="${typeName(t)}">${label}</span>`;
       }).join('');
-      return `<div class="row"><span class="tag">${SIDE[side]}</span>${minis || '<span class="empty">потерь нет</span>'}</div>`;
+      return `<div class="row"><span class="tag">${sideWord(side)}</span>${minis || `<span class="empty">${L('потерь нет', 'no losses')}</span>`}</div>`;
     }).join('');
     el.fallen.innerHTML = rows;
   }
@@ -1647,41 +1774,47 @@ const AI = (QI) => {
       dot.className = 'tdot gold';
       const duo = el.mode.value === 'duo';
       el.status.textContent = duo
-        ? `Расстановка: ${SIDE[S.arranger || 'red']} — щёлкните две свои фигуры, чтобы поменять местами`
-        : 'Расстановка: щёлкните две свои фигуры, чтобы поменять местами';
+        ? L(`Расстановка: ${sideWord(S.arranger || 'red')} — щёлкните две свои фигуры, чтобы поменять местами`,
+          `Setup: ${sideWord(S.arranger || 'red')} — click two of your pieces to swap them`)
+        : L('Расстановка: щёлкните две свои фигуры, чтобы поменять местами',
+          'Setup: click two of your pieces to swap them');
       el.score.textContent = '';
-      el.pills.innerHTML = duo ? '<span class="pill you">фигуры соперника закрыты</span>' : '';
+      el.pills.innerHTML = duo ? `<span class="pill you">${L('фигуры соперника закрыты', "opponent's pieces are hidden")}</span>` : '';
       return;
     }
     if (S.phase === 'over') {
       dot.className = 'tdot gold';
-      el.status.textContent = S.overMsg || 'Партия окончена';
+      el.status.textContent = S.overMsg || L('Партия окончена', 'Game over');
       return;
     }
     const t = S.game.turn;
     dot.className = 'tdot ' + t;
-    let txt = 'Ход ' + SIDE_ONE[t];
-    if (S.mode === 'ai') txt += t === S.aiSide ? ' — компьютер' : ' — ваш ход';
+    let txt = L('Ход ' + sideGen(t), sideNoun(t) + ' to move');
+    if (S.mode === 'ai') txt += t === S.aiSide ? L(' — компьютер', ' — computer') : L(' — ваш ход', ' — your move');
     el.status.textContent = txt;
 
     const counts = { red: 0, blue: 0 };
     for (const k in S.game.pieces) counts[S.game.pieces[k].side]++;
-    el.score.textContent = `Красные: ${counts.red} · Синие: ${counts.blue} · фигуры ${MODE_TITLE[S.visibility]}`;
+    el.score.textContent = L(
+      `Красные: ${counts.red} · Синие: ${counts.blue} · фигуры ${modeWord(S.visibility)}`,
+      `Red: ${counts.red} · Blue: ${counts.blue} · pieces ${modeWord(S.visibility)}`,
+    );
 
     const pills = [];
     if (S.mode === 'ai') {
-      pills.push(`<span class="pill">вы — красные · ${S.level === 'easy' ? 'новичок' : S.level === 'medium' ? 'средний' : 'сложный'}</span>`);
-      if (S.busy) pills.push('<span class="pill think">компьютер думает</span>');
+      pills.push(`<span class="pill">${L(`вы — красные · ${levelWord(S.level)}`, `you are red · ${levelWord(S.level)}`)}</span>`);
+      if (S.busy) pills.push(`<span class="pill think">${L('компьютер думает', 'computer is thinking')}</span>`);
     } else {
-      pills.push(`<span class="pill you">ход ${SIDE_ONE[t]} · фигуры соперника закрыты</span>`);
+      pills.push(`<span class="pill you">${L(`ход ${sideGen(t)} · фигуры соперника закрыты`,
+        `${sideNoun(t)} to move · opponent's pieces hidden`)}</span>`);
     }
     el.pills.innerHTML = pills.join('');
   }
 
   function renderLog() {
     el.log.innerHTML = S.log.map((e, idx) =>
-      `<div class="e ${e.cls}${e.moveIdx != null ? ' pick' : ''}${e.cur ? ' cur' : ''}" data-i="${idx}">${e.html}</div>`).join('')
-      || '<div class="e info">Ждём начала партии…</div>';
+      `<div class="e ${e.cls}${e.moveIdx != null ? ' pick' : ''}${e.cur ? ' cur' : ''}" data-i="${idx}">${typeof e.html === 'function' ? e.html() : e.html}</div>`).join('')
+      || `<div class="e info">${L('Ждём начала партии…', 'Waiting for the game to start…')}</div>`;
     el.log.querySelectorAll('.e.pick').forEach(node => {
       node.addEventListener('click', () => jumpTo(Number(node.dataset.i)));
     });
@@ -1695,16 +1828,17 @@ const AI = (QI) => {
       const sign = m.sym
         ? `<span class="lsym">${G.SYMBOL[m.sym]}</span>`
         : `<span class="lins">${G.insigniaSVG(t)}</span>`;
-      return `<tr><td class="sign">${sign}</td><td class="v">${m.v || '—'}</td><td class="name">${m.name}</td></tr>`;
+      return `<tr><td class="sign">${sign}</td><td class="v">${m.v || '—'}</td><td class="name">${typeName(t)}</td></tr>`;
     }).join('');
-    el.legend.innerHTML = '<table><thead><tr><th>Знак</th><th>№</th><th>Звание</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    el.legend.innerHTML = '<table><thead><tr><th>' + L('Знак', 'Sign') + '</th><th>' + L('№', 'No.') + '</th><th>'
+      + L('Звание', 'Rank') + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
     legendBuilt = true;
   }
 
   function render() {
     el.subtitle.textContent = el.mode.value === 'duo'
-      ? 'партия вдвоём · фигуры соперника закрыты'
-      : 'одиночная игра · фигуры соперника скрыты';
+      ? L('партия вдвоём · фигуры соперника закрыты', "two players · opponent's pieces hidden")
+      : L('одиночная игра · фигуры соперника скрыты', "solo game · opponent's pieces hidden");
     renderBoard();
     renderStatus();
     renderLog();
@@ -1716,14 +1850,18 @@ const AI = (QI) => {
     el.btnResign.disabled = S.phase !== 'play' || S.busy;
     if (S.phase === 'setup') {
       el.btnStart.textContent = el.mode.value === 'duo'
-        ? (S.arranger === 'blue' ? 'Синие готовы — начать' : 'Красные готовы — передать')
-        : 'Начать партию';
+        ? (S.arranger === 'blue'
+          ? L('Синие готовы — начать', 'Blue ready — start')
+          : L('Красные готовы — передать', 'Red ready — pass'))
+        : L('Начать партию', 'Start game');
     } else {
-      el.btnStart.textContent = 'Начать партию';
+      el.btnStart.textContent = L('Начать партию', 'Start game');
     }
     el.reviewCard.hidden = S.phase !== 'review';
     if (S.phase === 'review') {
-      el.reviewPos.textContent = S.reviewIndex < 0 ? 'стартовая позиция' : `ход ${S.reviewIndex + 1} из ${S.hist.length}`;
+      el.reviewPos.textContent = S.reviewIndex < 0
+        ? L('стартовая позиция', 'starting position')
+        : L(`ход ${S.reviewIndex + 1} из ${S.hist.length}`, `move ${S.reviewIndex + 1} of ${S.hist.length}`);
       el.btnPrev.disabled = S.reviewIndex < 0;
       el.btnNext.disabled = S.reviewIndex >= S.states.length - 1;
     }
@@ -1733,23 +1871,25 @@ const AI = (QI) => {
   // Каталог схем: каждая — предпочтения «что куда», остальное добирается случайно,
   // поэтому две партии по одной схеме не выглядят копией.
   const SETUP_TEMPLATES = {
-    random:   { name: 'Случайная',         desc: 'Жеребьёвка: ни одна идея не выражена сильнее других.' },
-    mine:     { name: 'Мины у ставки',     desc: 'Мины прикрывают ставку с флагом, бомбы — за передним рядом.' },
-    flank:    { name: 'Фланговая',         desc: 'Сильные фигуры и бомбы на одном фланге; другой — тонкий.' },
-    fortress: { name: 'Глухая защита',     desc: 'Флаг глубоко, вокруг мины и бомбы, сильные в тылу и центре.' },
-    fists:    { name: 'Два кулака',        desc: 'Две группы сильных фигур по флангам, центр намеренно слабый.' },
-    rail:     { name: 'Рельсовый узел',    desc: 'Сапёры на рельсах и у перевалов, средние чины рядом для переброски.' },
-    trap:     { name: 'Ловушка',           desc: 'Флаг под минами, вторая ставка и её окрестности забиты сильными как приманка.' },
-    bombwall: { name: 'Бомбовый заслон',   desc: 'Бомбы на подходах к ставке — против главкомов и генералов.' },
-    camps:    { name: 'Лагерная оборона',  desc: 'Фигуры в лагерях и рядом с ними: медленно, но пробить трудно.' },
-    center:   { name: 'Открытый центр',    desc: 'Центр пуст, сильные в тылу и на флангах — контрудар по вошедшему.' },
-    rush:     { name: 'Агрессивный выпад', desc: 'Сильнейшие впереди, тыл на сапёрах и минах: быстрая атака.' },
-    sappers:  { name: 'Сапёрная сетка',    desc: 'Три сапёра на разных рельсах: быстро снимать мины и делать развороты.' },
-    mirror:   { name: 'Симметрия',         desc: 'Зеркальная расстановка: одинаковые звания слева и справа.' },
-    tricky:   { name: 'Хитрый флаг',       desc: 'Флаг в неожиданной ставке, рядом сапёр и бомба; вторая ставка — приманка.' },
-    varied:   { name: 'Разнообразная',     desc: 'Каждый раз случайная из схем — партии не похожи друг на друга.' },
-    memory:   { name: 'Как в прошлой',     desc: 'Повторить вашу прошлую расстановку этой стороны.' },
+    random:   { name: 'Случайная', nameEn: 'Random', desc: 'Жеребьёвка: ни одна идея не выражена сильнее других.', descEn: 'Pure draw: no idea is emphasised over the others.' },
+    mine:     { name: 'Мины у ставки', nameEn: 'Mines at the HQ', desc: 'Мины прикрывают ставку с флагом, бомбы — за передним рядом.', descEn: 'Mines shield the flag HQ, bombs sit behind the front row.' },
+    flank:    { name: 'Фланговая', nameEn: 'Flank', desc: 'Сильные фигуры и бомбы на одном фланге; другой — тонкий.', descEn: 'Strong pieces and bombs on one flank, the other is thin.' },
+    fortress: { name: 'Глухая защита', nameEn: 'Fortress', desc: 'Флаг глубоко, вокруг мины и бомбы, сильные в тылу и центре.', descEn: 'Flag deep, mines and bombs around it, strength in the rear and centre.' },
+    fists:    { name: 'Два кулака', nameEn: 'Two fists', desc: 'Две группы сильных фигур по флангам, центр намеренно слабый.', descEn: 'Two groups of strong pieces on the flanks, a deliberately weak centre.' },
+    rail:     { name: 'Рельсовый узел', nameEn: 'Rail hub', desc: 'Сапёры на рельсах и у перевалов, средние чины рядом для переброски.', descEn: 'Engineers on the rails and passes, mid ranks nearby for quick transfers.' },
+    trap:     { name: 'Ловушка', nameEn: 'Trap', desc: 'Флаг под минами, вторая ставка и её окрестности забиты сильными как приманка.', descEn: 'Flag behind mines; the other HQ and its area are packed with bait.' },
+    bombwall: { name: 'Бомбовый заслон', nameEn: 'Bomb wall', desc: 'Бомбы на подходах к ставке — против главкомов и генералов.', descEn: 'Bombs on the approaches to the HQ, aimed at marshals and generals.' },
+    camps:    { name: 'Лагерная оборона', nameEn: 'Camp defence', desc: 'Фигуры в лагерях и рядом с ними: медленно, но пробить трудно.', descEn: 'Pieces in and around the camps: slow, but hard to break through.' },
+    center:   { name: 'Открытый центр', nameEn: 'Open centre', desc: 'Центр пуст, сильные в тылу и на флангах — контрудар по вошедшему.', descEn: 'Empty centre, strength in the rear and flanks — a counterstrike at intruders.' },
+    rush:     { name: 'Агрессивный выпад', nameEn: 'Rush', desc: 'Сильнейшие впереди, тыл на сапёрах и минах: быстрая атака.', descEn: 'Strongest pieces up front, engineers and mines at the back: fast attack.' },
+    sappers:  { name: 'Сапёрная сетка', nameEn: 'Engineer net', desc: 'Три сапёра на разных рельсах: быстро снимать мины и делать развороты.', descEn: 'Three engineers on different rails: clear mines and turn quickly.' },
+    mirror:   { name: 'Симметрия', nameEn: 'Symmetry', desc: 'Зеркальная расстановка: одинаковые звания слева и справа.', descEn: 'Mirrored setup: equal ranks on the left and on the right.' },
+    tricky:   { name: 'Хитрый флаг', nameEn: 'Tricky flag', desc: 'Флаг в неожиданной ставке, рядом сапёр и бомба; вторая ставка — приманка.', descEn: 'Flag in the unexpected HQ with an engineer and a bomb; the other HQ is bait.' },
+    varied:   { name: 'Разнообразная', nameEn: 'Varied', desc: 'Каждый раз случайная из схем — партии не похожи друг на друга.', descEn: 'A random scheme every time — games do not repeat.' },
+    memory:   { name: 'Как в прошлой', nameEn: 'Like last time', desc: 'Повторить вашу прошлую расстановку этой стороны.', descEn: 'Repeat your previous setup for this side.' },
   };
+  const tplName = id => { const t = SETUP_TEMPLATES[id] || SETUP_TEMPLATES.random; return L(t.name, t.nameEn); };
+  const tplDesc = id => { const t = SETUP_TEMPLATES[id] || SETUP_TEMPLATES.random; return L(t.desc, t.descEn); };
   const TEMPLATE_ORDER = Object.keys(SETUP_TEMPLATES);
   const REAL_TEMPLATES = TEMPLATE_ORDER.filter(t => t !== 'varied' && t !== 'memory');
 
@@ -2028,20 +2168,21 @@ const AI = (QI) => {
   function toolsHint(text) { el.toolsHint.textContent = text || ''; }
 
   function updateSetupDesc() {
-    const t = SETUP_TEMPLATES[el.setup.value] || SETUP_TEMPLATES.random;
-    el.setupDesc.textContent = t.desc;
+    el.setupDesc.textContent = tplDesc(el.setup.value);
   }
 
   function buildTemplateSelect() {
-    const groups = [['Схемы', REAL_TEMPLATES], ['Режимы', ['varied', 'memory']]];
+    const current = el.setup.value;
+    const groups = [[L('Схемы', 'Schemes'), REAL_TEMPLATES], [L('Режимы', 'Modes'), ['varied', 'memory']]];
     el.setup.innerHTML = groups.map(([label, ids]) =>
       `<optgroup label="${label}">`
-      + ids.map(id => `<option value="${id}">${esc(SETUP_TEMPLATES[id].name)}</option>`).join('')
+      + ids.map(id => `<option value="${id}">${esc(tplName(id))}</option>`).join('')
       + '</optgroup>').join('');
     try {
       const saved = localStorage.getItem('junqi.template');
       if (saved && SETUP_TEMPLATES[saved]) el.setup.value = saved;
     } catch { /* приватный режим */ }
+    if (SETUP_TEMPLATES[current]) el.setup.value = current;
     updateSetupDesc();
   }
 
@@ -2059,23 +2200,23 @@ const AI = (QI) => {
   function renderSaved() {
     const list = loadSaved();
     if (!list.length) {
-      el.savedList.innerHTML = '<div class="saved-empty">Пока ничего не сохранено</div>';
+      el.savedList.innerHTML = `<div class="saved-empty">${L('Пока ничего не сохранено', 'Nothing saved yet')}</div>`;
       return;
     }
     el.savedList.innerHTML = list.map((it, i) =>
       `<div class="saved-item"><span class="saved-name">${esc(it.name)}</span>`
-      + `<span class="saved-side">${it.side === 'red' ? 'красные' : 'синие'}</span>`
-      + `<button data-apply="${i}">Поставить</button><button data-del="${i}" title="Удалить">✕</button></div>`).join('');
+      + `<span class="saved-side">${sideWord(it.side)}</span>`
+      + `<button data-apply="${i}">${L('Поставить', 'Apply')}</button><button data-del="${i}" title="${L('Удалить', 'Delete')}">✕</button></div>`).join('');
 
     el.savedList.querySelectorAll('button[data-apply]').forEach(btn => {
       btn.addEventListener('click', () => {
         const item = loadSaved()[Number(btn.dataset.apply)];
         const parsed = item && parseSetupCode(item.code);
-        if (!parsed) { toolsHint('Не удалось прочитать сохранённую расстановку'); return; }
-        if (parsed.side !== (S.arranger || 'red')) { toolsHint('Эта расстановка сохранена для другой стороны'); return; }
+        if (!parsed) { toolsHint(L('Не удалось прочитать сохранённую расстановку', 'Could not read the saved setup')); return; }
+        if (parsed.side !== (S.arranger || 'red')) { toolsHint(L('Эта расстановка сохранена для другой стороны', 'This setup was saved for the other side')); return; }
         placeSetup(parsed.side, parsed.placement);
         render();
-        toolsHint(`Поставлена расстановка «${item.name}»`);
+        toolsHint(L(`Поставлена расстановка «${item.name}»`, `Applied setup “${item.name}”`));
       });
     });
     el.savedList.querySelectorAll('button[data-del]').forEach(btn => {
@@ -2089,35 +2230,36 @@ const AI = (QI) => {
   }
 
   function saveCurrentSetup() {
-    if (S.phase !== 'setup') { toolsHint('Сохранять можно только в фазе расстановки'); return; }
+    if (S.phase !== 'setup') { toolsHint(L('Сохранять можно только в фазе расстановки', 'Saving is available during setup only')); return; }
     const side = S.arranger || 'red';
     const placement = placementOf(side);
-    if (!isValidSetup(placement, side)) { toolsHint('Расстановка неполная или нарушает правила'); return; }
-    const name = (el.saveName.value || '').trim().slice(0, 24) || `Моя схема ${loadSaved().length + 1}`;
+    if (!isValidSetup(placement, side)) { toolsHint(L('Расстановка неполная или нарушает правила', 'The setup is incomplete or breaks the rules')); return; }
+    const name = (el.saveName.value || '').trim().slice(0, 24)
+      || L(`Моя схема ${loadSaved().length + 1}`, `My setup ${loadSaved().length + 1}`);
     const code = setupCode(placement, side);
     const list = loadSaved().filter(it => !(it.name === name && it.side === side));
     list.unshift({ name, side, code });
     storeSaved(list.slice(0, 8));
     el.saveName.value = '';
     renderSaved();
-    toolsHint(`Сохранено: «${name}» (${side === 'red' ? 'красные' : 'синие'})`);
+    toolsHint(L(`Сохранено: «${name}» (${sideWord(side)})`, `Saved: “${name}” (${sideWord(side)})`));
   }
 
   function makeCode() {
     const side = S.arranger || 'red';
     const placement = placementOf(side);
-    if (!isValidSetup(placement, side)) { toolsHint('Сначала расставьте все фигуры'); return; }
+    if (!isValidSetup(placement, side)) { toolsHint(L('Сначала расставьте все фигуры', 'Place all pieces first')); return; }
     el.codeInput.value = setupCode(placement, side);
-    toolsHint('Код готов — скопируйте и передайте');
+    toolsHint(L('Код готов — скопируйте и передайте', 'The code is ready — copy and share it'));
   }
 
   function applyCode() {
     const parsed = parseSetupCode(el.codeInput.value);
-    if (!parsed) { toolsHint('Код не подходит: нужен ZQ1R или ZQ1B и 25 символов 0–b'); return; }
-    if (parsed.side !== (S.arranger || 'red')) { toolsHint('Код предназначен для другой стороны'); return; }
+    if (!parsed) { toolsHint(L('Код не подходит: нужен ZQ1R или ZQ1B и 25 символов 0–b', 'Invalid code: expected ZQ1R or ZQ1B plus 25 characters 0–b')); return; }
+    if (parsed.side !== (S.arranger || 'red')) { toolsHint(L('Код предназначен для другой стороны', 'This code is for the other side')); return; }
     placeSetup(parsed.side, parsed.placement);
     render();
-    toolsHint('Расстановка применена');
+    toolsHint(L('Расстановка применена', 'Setup applied'));
   }
 
   function setupValid(side) {
@@ -2158,7 +2300,8 @@ const AI = (QI) => {
     document.body.classList.remove('shielded');
     S.human = 'red';
     S.aiSide = 'blue';
-    addLog('Новая расстановка. Можно поменять фигуры местами или выбрать готовую схему.', 'info');
+    addLog(() => L('Новая расстановка. Можно поменять фигуры местами или выбрать готовую схему.',
+      'New setup. Swap your pieces or pick a ready scheme.'), 'info');
     render();
   }
 
@@ -2184,21 +2327,29 @@ const AI = (QI) => {
     S.visibility = el.visibility.value;
 
     if (S.mode !== 'duo') {
-      if (!setupValid('red')) { el.hint.textContent = 'Расстановка нарушает правила — пересоберите её'; return; }
+      if (!setupValid('red')) {
+        el.hint.textContent = L('Расстановка нарушает правила — пересоберите её', 'The setup breaks the rules — rebuild it');
+        return;
+      }
       startPlaying();
       return;
     }
-    if (!setupValid(S.arranger)) { el.hint.textContent = 'Расстановка нарушает правила — пересоберите её'; return; }
+    if (!setupValid(S.arranger)) {
+      el.hint.textContent = L('Расстановка нарушает правила — пересоберите её', 'The setup breaks the rules — rebuild it');
+      return;
+    }
     if (S.arranger === 'red') {
       showCurtain({
-        title: 'Передайте устройство',
-        text: 'Красные расставили фигуры. Передайте устройство синему игроку — он расставит свои и нажмёт «Готово».',
+        title: L('Передайте устройство', 'Pass the device'),
+        text: L('Красные расставили фигуры. Передайте устройство синему игроку — он расставит свои и нажмёт «Готово».',
+          'Red has set up. Pass the device to the blue player — they set up their pieces and press “Done”.'),
         action: () => { S.arranger = 'blue'; },
       });
     } else {
       showCurtain({
-        title: 'Передайте устройство',
-        text: 'Синие расставили фигуры. Красные ходят первыми — передайте устройство красному игроку и нажмите «Готово».',
+        title: L('Передайте устройство', 'Pass the device'),
+        text: L('Синие расставили фигуры. Красные ходят первыми — передайте устройство красному игроку и нажмите «Готово».',
+          'Blue has set up. Red moves first — pass the device to the red player and press “Done”.'),
         action: () => { startPlaying(); },
       });
     }
@@ -2222,8 +2373,10 @@ const AI = (QI) => {
     S.moves = [];
     el.over.classList.remove('show');
     el.reviewCard.hidden = true;
-    addLog(`Партия началась. Фигуры соперника: ${MODE_TITLE[S.visibility]}. Красные ходят первыми.`, 'info');
-    if (S.mode === 'ai') addLog(`Соперник — компьютер, уровень «${S.level === 'easy' ? 'новичок' : S.level === 'medium' ? 'средний' : 'сложный'}».`, 'info');
+    addLog(() => L(`Партия началась. Фигуры соперника: ${modeWord(S.visibility)}. Красные ходят первыми.`,
+      `Game started. Opponent's pieces: ${modeWord(S.visibility)}. Red moves first.`), 'info');
+    if (S.mode === 'ai') addLog(() => L(`Соперник — компьютер, уровень «${levelWord(S.level)}».`,
+      `Opponent: computer, level “${levelWord(S.level)}”.`), 'info');
     render();
     if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
   }
@@ -2269,15 +2422,17 @@ const AI = (QI) => {
   }
 
   function replayCaption(info) {
-    const who = info.side === 'red' ? 'Соперник (красные)' : 'Соперник (синие)';
+    const who = info.side === 'red'
+      ? L('Соперник (красные)', 'Opponent (red)')
+      : L('Соперник (синие)', 'Opponent (blue)');
     const own = replayPieceType(info);
-    const name = own ? TYPE[own].name : 'фигура';
+    const name = own ? typeName(own) : L('фигура', 'piece');
     let text = `${who}: ${name} ${QI.cellName(info.from)} → ${QI.cellName(info.to)}`;
     if (info.defender) {
       const dt = replayDefenderType(info);
-      const dn = dt ? TYPE[dt].name : 'фигура';
-      const res = info.result === 'attacker' ? 'побеждает атакующий'
-        : info.result === 'defender' ? 'атакующий гибнет' : 'гибнут оба';
+      const dn = dt ? typeName(dt) : L('фигура', 'piece');
+      const res = info.result === 'attacker' ? L('побеждает атакующий', 'attacker wins')
+        : info.result === 'defender' ? L('атакующий гибнет', 'attacker dies') : L('гибнут оба', 'both die');
       text += ` × ${dn} — ${res}`;
     }
     return text;
@@ -2299,7 +2454,7 @@ const AI = (QI) => {
     el.hint.classList.add('replay');
     el.hint.textContent = replayCaption(info);
     S.hintTimer = setTimeout(() => {
-      if ((el.hint.textContent || '').startsWith('Соперник')) {
+      if ((el.hint.textContent || '').startsWith(L('Соперник', 'Opponent'))) {
         el.hint.textContent = '';
         el.hint.classList.remove('replay');
       }
@@ -2380,22 +2535,31 @@ const AI = (QI) => {
     // своему хозяину и когда она погибла (тогда она вскрыта).
     const mineMove = S.mode === 'ai' && ev.side === S.human;
     const attackerRevealed = S.visibility === 'open' || mineMove || ev.result === 'defender' || ev.result === 'both';
-    const attackerName = attackerRevealed ? TYPE[ev.piece].name : 'фигура';
+    const moveMode = S.visibility;
     // В скрытом режиме выживший защитник остаётся тайной; мина и бомба выдают себя взрывом.
-    const defenderName = ev.defender ? (() => {
-      const name = TYPE[ev.defender].name;
-      if (S.visibility === 'open') return name;
-      if (ev.defender === 'dilei' || ev.defender === 'zhadan') return name;
-      if (S.visibility === 'referee') return 'закрытая фигура';
-      return ev.result !== 'defender' ? name : 'закрытая фигура';
-    })() : null;
+    const pieceName = (type, hidden) => (hidden ? L('фигура', 'piece') : typeName(type));
+    const defenderVisible = type => {
+      if (moveMode === 'open') return true;
+      if (type === 'dilei' || type === 'zhadan') return true;
+      if (moveMode === 'referee') return false;
+      return ev.result !== 'defender';
+    };
 
     if (!ev.defender) {
-      addLog(`${SIDE[ev.side]}: ${attackerName} ${QI.cellName(ev.from)} → ${QI.cellName(ev.to)}`, 'move', S.states.length - 1);
+      addLog(() => {
+        const an = pieceName(ev.piece, !attackerRevealed);
+        const from = QI.cellName(ev.from), to = QI.cellName(ev.to);
+        return `${sideWord(ev.side)}: ${an} ${from} → ${to}`;
+      }, 'move', S.states.length - 1);
     } else {
-      const res = ev.result === 'attacker' ? 'побеждает атакующий'
-        : ev.result === 'defender' ? 'атакующий гибнет' : 'гибнут оба';
-      addLog(`${SIDE[ev.side]}: ${attackerName} ${QI.cellName(ev.from)} × ${defenderName} ${QI.cellName(ev.to)} — ${res}`, 'fight', S.states.length - 1);
+      addLog(() => {
+        const an = pieceName(ev.piece, !attackerRevealed);
+        const dn = pieceName(ev.defender, !defenderVisible(ev.defender));
+        const res = ev.result === 'attacker' ? L('побеждает атакующий', 'attacker wins')
+          : ev.result === 'defender' ? L('атакующий гибнет', 'attacker dies') : L('гибнут оба', 'both die');
+        const from = QI.cellName(ev.from), to = QI.cellName(ev.to);
+        return `${sideWord(ev.side)}: ${an} ${from} × ${dn} ${to} — ${res}`;
+      }, 'fight', S.states.length - 1);
       S.flashCell = ev.to;
     }
 
@@ -2414,8 +2578,9 @@ const AI = (QI) => {
     if (S.mode === 'duo') {
       // новая перспектива появится только после «Готово»: до этого экран скрыт ширмой
       showCurtain({
-        title: 'Передайте устройство',
-        text: `Ход ${SIDE_ONE[S.game.turn]}. Передайте устройство сопернику и нажмите «Готово».`,
+        title: L('Передайте устройство', 'Pass the device'),
+        text: L(`Ход ${sideGen(S.game.turn)}. Передайте устройство сопернику и нажмите «Готово».`,
+          `${sideNoun(S.game.turn)} to move. Pass the device to your opponent and press “Done”.`),
       });
       return;
     }
@@ -2426,16 +2591,16 @@ const AI = (QI) => {
   function endGame(ev) {
     S.phase = 'over';
     for (const k in S.game.pieces) S.revealed.add(S.game.pieces[k].id);
-    const win = ev.winner === 'red' ? 'Красные' : 'Синие';
-    const why = ev.reason === 'flag' ? 'флаг захвачен'
-      : ev.reason === 'stuck' ? 'у соперника не осталось ходов'
-        : ev.reason === 'resign' ? 'сдача'
+    const win = sideNoun(ev.winner);
+    const why = ev.reason === 'flag' ? L('флаг захвачен', 'flag captured')
+      : ev.reason === 'stuck' ? L('у соперника не осталось ходов', 'the opponent has no moves left')
+        : ev.reason === 'resign' ? L('сдача', 'resignation')
           : ev.reason;
     el.overTitle.textContent = S.mode === 'duo'
-      ? `Победили ${ev.winner === 'red' ? 'красные' : 'синие'}`
-      : (ev.winner === S.human ? 'Победа!' : 'Поражение');
+      ? L(`Победили ${sideWord(ev.winner)}`, `${win} win`)
+      : (ev.winner === S.human ? L('Победа!', 'You win!') : L('Поражение', 'You lose'));
     el.overText.textContent = `${win} — ${why}.`;
-    addLog(`<b>Партия окончена: ${win}, ${why}</b>`, 'win');
+    addLog(() => `<b>${L(`Партия окончена: ${win}, ${why}`, `Game over: ${win}, ${why}`)}</b>`, 'win');
     el.over.classList.add('show');
     render();
   }
@@ -2489,7 +2654,7 @@ const AI = (QI) => {
       S.sel = null; S.moves = []; el.hint.textContent = ''; el.hint.classList.remove('replay'); render(); return;
     }
     if (p && p.side === S.game.turn) select(i);
-    else if (p) { el.hint.textContent = 'Это фигура соперника'; el.hint.classList.remove('replay'); }
+    else if (p) { el.hint.textContent = L('Это фигура соперника', "That is the opponent's piece"); el.hint.classList.remove('replay'); }
   }
 
   function select(i) {
@@ -2498,9 +2663,11 @@ const AI = (QI) => {
     const p = S.game.pieces[i];
     el.hint.classList.remove('replay');
     el.hint.textContent = S.moves.length
-      ? `${TYPE[p.type].name} (${TYPE[p.type].v}) · доступно ходов: ${S.moves.length}`
-      : (p.type === 'dilei' || p.type === 'junqi' ? 'Эта фигура не двигается'
-        : QI.isHQ(i) ? 'Из ставки фигура не ходит' : 'У этой фигуры нет доступных ходов');
+      ? L(`${typeName(p.type)} (${TYPE[p.type].v}) · доступно ходов: ${S.moves.length}`,
+        `${typeName(p.type)} (${TYPE[p.type].v}) · moves available: ${S.moves.length}`)
+      : (p.type === 'dilei' || p.type === 'junqi' ? L('Эта фигура не двигается', 'This piece does not move')
+        : QI.isHQ(i) ? L('Из ставки фигура не ходит', 'A piece in the HQ does not move')
+          : L('У этой фигуры нет доступных ходов', 'This piece has no available moves'));
     render();
   }
 
@@ -2515,9 +2682,10 @@ const AI = (QI) => {
     S.game.pieces[a] = pb; S.game.pieces[b] = pa;
     if (!setupValid(S.arranger || 'red')) {
       S.game.pieces[a] = pa; S.game.pieces[b] = pb;
-      el.hint.textContent = 'Так нельзя: флаг — в ставке, мины — в двух задних рядах, бомбы — не в переднем';
+      el.hint.textContent = L('Так нельзя: флаг — в ставке, мины — в двух задних рядах, бомбы — не в переднем',
+        'Not allowed: the flag must be in the HQ, mines in the two back rows, bombs never in the front row');
     } else {
-      el.hint.textContent = 'Фигуры поменялись местами';
+      el.hint.textContent = L('Фигуры поменялись местами', 'Pieces swapped');
     }
     S.sel = null;
     render();
@@ -2553,8 +2721,9 @@ const AI = (QI) => {
   function requestNewRound() {
     if (duoSelected()) {
       showCurtain({
-        title: 'Новая расстановка',
-        text: 'Передайте устройство красному игроку — он расставит фигуры первым.',
+        title: L('Новая расстановка', 'New setup'),
+        text: L('Передайте устройство красному игроку — он расставит фигуры первым.',
+          'Pass the device to the red player — they set up first.'),
         action: () => newRound(),
       });
     } else {
@@ -2581,11 +2750,12 @@ const AI = (QI) => {
     S.sel = null; S.moves = []; S.lastMove = null;
     S.lastMoveInfo = null; S.replayHide = null;
     el.over.classList.remove('show');
-    addLog('Ход отменён.', 'info');
+    addLog(() => L('Ход отменён.', 'Move undone.'), 'info');
     if (S.mode === 'duo') {
       showCurtain({
-        title: 'Ход отменён',
-        text: `Передайте устройство: ход ${SIDE_ONE[S.game.turn]}. Нажмите «Готово», когда экран у нужного игрока.`,
+        title: L('Ход отменён', 'Move undone'),
+        text: L(`Передайте устройство: ход ${sideGen(S.game.turn)}. Нажмите «Готово», когда экран у нужного игрока.`,
+          `${sideNoun(S.game.turn)} to move. Pass the device and press “Done” when the right player is looking.`),
       });
     } else {
       render();
@@ -2632,7 +2802,25 @@ const AI = (QI) => {
   window.addEventListener('resize', setUnit);
   if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
 
+  /* ---------- язык ---------- */
+  function updateLangButton() {
+    el.btnLang.textContent = getLang() === 'ru' ? 'EN' : 'RU';
+    el.btnLang.title = L('Язык интерфейса', 'Interface language');
+  }
+
+  el.btnLang.addEventListener('click', () => {
+    setLang(getLang() === 'ru' ? 'en' : 'ru');
+    updateLangButton();
+    legendBuilt = false;
+    buildTemplateSelect();
+    renderSaved();
+    if (S.phase === 'review') applyReviewPosition();
+    else render();
+  });
+
   /* ---------- старт ---------- */
+  window.I18N.initLang();
+  updateLangButton();
   drawLines();
   setUnit();
   renderLegend();

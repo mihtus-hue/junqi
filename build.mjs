@@ -12,6 +12,7 @@ const write = (f, s) => fs.writeFileSync(path.join(ROOT, f), s);
 const engine = read('engine.js').replace(/^export /gm, '').trim();
 const glyphs = read('glyphs.js').replace(/^export /gm, '').trim();
 const ai = read('ai.js').replace(/^export /gm, '').trim();
+const i18n = read('i18n.js').trim();
 
 /* ---------- 1. автономный junqi.html ---------- */
 let html = read('junqi.html');
@@ -26,6 +27,10 @@ html = html.replace(reGlyphs, (m, start, end) => start + glyphs + end);
 const reAi = /(\/\/ ===== AI START =====\n)[\s\S]*?(\n\s*\/\/ ===== AI END =====)/;
 if (!reAi.test(html)) throw new Error('в junqi.html нет маркеров // ===== AI START/END =====');
 html = html.replace(reAi, (m, start, end) => start + ai + end);
+
+const reI18n = /(\/\/ ===== I18N START =====\n)[\s\S]*?(\n\/\/ ===== I18N END =====)/;
+if (!reI18n.test(html)) throw new Error('в junqi.html нет маркеров // ===== I18N START/END =====');
+html = html.replace(reI18n, (m, start, end) => start + i18n + end);
 write('junqi.html', html);
 
 /* ---------- 2. styles.css ---------- */
@@ -38,4 +43,4 @@ write(
   + cssMatch[1] + '\n\n/* ---------- онлайн-клиент ---------- */\n' + extra + '\n',
 );
 
-console.log('build ok: junqi.html <- engine.js; styles.css <- junqi.html + app-extra.css');
+console.log('build ok: junqi.html <- engine.js, glyphs.js, ai.js, i18n.js; styles.css <- junqi.html + app-extra.css');

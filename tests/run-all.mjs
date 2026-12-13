@@ -13,6 +13,7 @@ const STEPS = [
   ['правила', ['tests/engine.test.mjs']],
   ['ИИ', ['tests/ai.test.mjs']],
   ['свойства движка', ['tests/property.test.mjs']],
+  ['QR-коды', ['tests/qr.test.mjs']],
   ['сервер', ['tests/server.test.mjs']],
   ['HTTP-обвязка', ['tests/server-http.test.mjs']],
   ['хранилище', ['tests/store.test.mjs']],

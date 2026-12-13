@@ -6,7 +6,7 @@ FROM node:24-alpine
 WORKDIR /app
 
 # npm install не нужен: зависимостей нет, копируем только файлы, которые раздаёт сервер.
-COPY package.json server.js store.js engine.js app.html app.js glyphs.js styles.css ./
+COPY package.json server.js store.js engine.js app.html app.js glyphs.js i18n.js qr.js styles.css ./
 
 # база партий живёт в томе, чтобы пережить пересоздание контейнера
 RUN mkdir -p /data && chown node:node /data

@@ -1,0 +1,123 @@
+<div align="center">
+
+# 军棋 · Junqi
+
+**Chinese military chess: a single-file offline game, an online server and a two-player hotseat mode**
+
+[![Release](https://img.shields.io/github/v/release/mihtus-hue/junqi?color=c9a227&label=release)](https://github.com/mihtus-hue/junqi/releases)
+[![License](https://img.shields.io/github/license/mihtus-hue/junqi?color=c9a227)](LICENSE)
+[![Node](https://img.shields.io/badge/node-22.5%2B-3c873a)](https://nodejs.org)
+[![CI](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml/badge.svg)](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml)
+
+[**▶ Play in the browser**](https://mihtus-hue.github.io/junqi/?lang=en) · [Download](../../releases/latest) · [По-русски](README.md)
+
+<img src="preview.png" width="760" alt="Board: your pieces are open, the opponent's are hidden behind shields">
+
+</div>
+
+## What it is
+
+Junqi (军棋) is a Chinese board game: a 5×12 board, 25 pieces per side — from field marshal down to
+engineer, plus flag, mines and bombs. You never see the opponent's ranks until a piece dies or a mine
+goes off.
+
+Three modes in one project:
+
+- **Offline** — a single `junqi.html`, opens with a double click: three computer levels, hidden pieces,
+  open and referee visibility modes, animations, game review.
+- **Two players, one device** — the same file: step-by-step setup, an opaque curtain when the device
+  changes hands, and a replay of the opponent's last move.
+- **Online** — `server.js` on Node.js with zero dependencies: rooms by code and link, authoritative
+  server, reconnect, move timer, rematch, SQLite archive.
+
+## Quick start
+
+### Play without installing
+
+Download [junqi.html](../../releases/latest) and open it — no internet needed. Or
+[play in the browser](https://mihtus-hue.github.io/junqi/?lang=en) (GitHub Pages).
+
+### Run the server
+
+```bash
+git clone https://github.com/mihtus-hue/junqi.git /opt/junqi
+cd /opt/junqi && node server.js          # check: http://localhost:8080
+sudo cp deploy/junqi.service /etc/systemd/system/ && sudo systemctl enable --now junqi
+```
+
+Only Node.js 22.5+ is required (for SQLite persistence; the game works without it).
+Full guide — [docs/server.md](docs/server.md): systemd, nginx, HTTPS, Docker, updates, backup.
+
+## Features
+
+| | |
+|---|---|
+| **Rules** | 5×12 board, 25 pieces, camps, HQs, railways, only engineers may turn, rank-based combat |
+| **Hidden information** | enemy pieces are shields; dead pieces are revealed, so are triggered mines; `≥N` badges as battle memory |
+| **Visibility** | hidden (default), open for learning, referee — even dead pieces stay closed |
+| **Computer** | three levels, honest search without peeking (PIMC), ~0.1 s per move on a full board |
+| **Setups** | 16 options: 14 schemes plus "varied" and "like last time"; save your own and share codes |
+| **Hotseat** | step-by-step setup, opaque curtain, replay of the opponent's move after the hand-off |
+| **Online** | rooms by code and link, server-side validation, move timer, reconnect, resign, rematch, SQLite archive |
+| **Interface** | light and dark themes, game review, animation speed, Russian and English (EN/RU button, remembered) |
+| **Invitation** | link and QR code of the room — a friend opens it on a phone and takes blue |
+| **Offline** | one file, no installation; over http(s) it is a PWA with manifest and cache |
+
+## Rules in brief
+
+- Move one square along a road; diagonal only through a camp. Only three columns (A, C, E) cross the middle.
+- Along a railway: any distance in a straight line; only the engineer may turn.
+- A piece in a camp cannot be attacked; a piece that entered an HQ never moves again.
+- Higher rank takes lower; equal ranks both die; a bomb dies with any piece; only the engineer clears a mine.
+- Victory: capture the flag, or the opponent has no moves.
+
+Details — [docs/rules.md](docs/rules.md) (Russian).
+
+## Screenshots
+
+| Dark theme | Light theme | Online game |
+|---|---|---|
+| ![Dark theme](preview.png) | ![Light theme](preview-light.png) | ![Online game](preview-online.png) |
+
+On a phone the board fills the screen width; cells and buttons are finger-sized.
+
+## Tests
+
+```bash
+node tests/run-all.mjs           # headless suite: build, rules, AI, properties, QR, server, storage
+node tests/solo.test.mjs         # 88 checks: solo and hotseat game in a real browser
+node tests/browser.test.mjs      # 20 checks: online game in a browser
+node tests/mobile.test.mjs       # 15 checks: mobile layout, touch, landscape
+node tests/pwa.test.mjs          # 25 checks: manifest, service worker, real offline reload
+node tests/i18n.test.mjs         # 26 checks: Russian and English UI
+node tests/online-ui.test.mjs    # 18 checks: QR invitation and language in the online client
+```
+
+CI runs the headless suite on every push to `main` and on pull requests.
+
+## Files
+
+| File | What it is |
+|---|---|
+| [engine.js](engine.js) | rules: board, moves with routes, combat, masked views |
+| [ai.js](ai.js) | honest AI: evaluation, search, belief sampling, levels |
+| [glyphs.js](glyphs.js) | rank insignia and piece pictograms |
+| [i18n.js](i18n.js) | Russian and English UI helpers |
+| [junqi.html](junqi.html) | the offline game in one file (generated by the build) |
+| [server.js](server.js) | HTTP static + WebSocket server: rooms, arbitration, timers, reconnect |
+| [store.js](store.js) | SQLite persistence for active rooms and the archive |
+| [app.html](app.html), [app.js](app.js) | online client: lobby, board, hidden pieces, log, rematch, QR |
+| [qr.js](qr.js) | compact QR generator for invitation links |
+| [docs/](docs/) | server setup, AI internals, rules (Russian) |
+| [deploy/](deploy/), [Dockerfile](Dockerfile) | systemd unit, nginx config, container |
+
+## Limitations
+
+- The AI is honest but not a grandmaster: 4 plies, no long-term plans.
+- Review shows positions and the log, without automatic blunder analysis.
+- Horizontal scaling (several processes on one database) is not supported.
+- No spectators, chat or ratings; 四国军棋 (four players) is not implemented.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

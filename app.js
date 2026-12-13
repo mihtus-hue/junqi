@@ -7,6 +7,10 @@ import { GLYPHS } from './glyphs.js';
 
 const TYPE = QI.TYPE;
 const G = GLYPHS(TYPE);
+const { L, getLang, setLang } = window.I18N;
+window.I18N.initLang();
+
+const typeName = t => window.I18N.typeName(t, TYPE[t] ? TYPE[t].name : t);
 
 // Версия протокола: должна совпадать с сервером, иначе просим обновить страницу.
 const PROTOCOL = 3;
@@ -20,6 +24,8 @@ const el = {
   btnCreate: $('btn-create'), btnJoin: $('btn-join'), btnResign: $('btn-resign'), btnRematch: $('btn-rematch'),
   btnNewRoom: $('btn-newroom'), btnCopy: $('btn-copy'), btnAgain: $('btn-again'), btnOverNew: $('btn-over-new'),
   btnReload: $('btn-reload'), conn: $('connOverlay'), over: $('overOverlay'),
+  btnLang: $('btn-lang'), btnQr: $('btn-qr'), qrOverlay: $('qrOverlay'), qrCanvas: $('qrCanvas'),
+  qrLink: $('qrLink'), btnQrClose: $('btn-qr-close'),
   connTitle: $('connTitle'), connText: $('connText'),
   overTitle: $('overTitle'), overText: $('overText'), toast: $('toast'),
 };
@@ -31,7 +37,8 @@ const S = {
   retry: 0, reconnectTimer: null, autoJoin: null, toastTimer: null, fatal: false,
 };
 
-const SIDE = { red: 'красные', blue: 'синие' };
+const sideWord = s => (s === 'red' ? L('красные', 'red') : L('синие', 'blue'));
+const sideNoun = s => (s === 'red' ? L('Красные', 'Red') : L('Синие', 'Blue'));
 
 /* ---------- мелкие помощники ---------- */
 function store(key, val) {
@@ -113,19 +120,22 @@ function send(obj) {
 }
 
 function playerName() {
-  return (el.name.value || store('junqi.name') || 'Игрок').trim().slice(0, 16) || 'Игрок';
+  const fallback = L('Игрок', 'Player');
+  return (el.name.value || store('junqi.name') || fallback).trim().slice(0, 16) || fallback;
 }
 
 /* ---------- сообщения сервера ---------- */
 function handle(msg) {
   if (msg.t === 'hello') {
     if (Number(msg.v) !== PROTOCOL) {
-      showFatal('Версия игры устарела', 'Сервер обновлён до новой версии. Перезагрузите страницу, чтобы продолжить.');
+      showFatal(L('Версия игры устарела', 'Game version is outdated'),
+        L('Сервер обновлён до новой версии. Перезагрузите страницу, чтобы продолжить.',
+          'The server has been updated. Reload the page to continue.'));
     }
     return;
   }
   if (msg.t === 'server') {
-    toast(msg.message || 'Сервер перезапускается');
+    toast(msg.message || L('Сервер перезапускается', 'The server is restarting'));
     return;
   }
   if (msg.t === 'room') {
@@ -137,7 +147,7 @@ function handle(msg) {
     store('junqi.name', playerName());
     store('junqi.token.' + msg.code, msg.token);
     showGame();
-    if (msg.reconnected) toast('Вы вернулись в партию');
+    if (msg.reconnected) toast(L('Вы вернулись в партию', 'You are back in the game'));
     return;
   }
   if (msg.t === 'snap') {
@@ -151,7 +161,8 @@ function handle(msg) {
   if (msg.t === 'error') {
     S.pending = false;
     if (msg.code === 'outdated') {
-      showFatal('Версия игры устарела', msg.message || 'Перезагрузите страницу, чтобы продолжить.');
+      showFatal(L('Версия игры устарела', 'Game version is outdated'),
+        msg.message || L('Перезагрузите страницу, чтобы продолжить.', 'Reload the page to continue.'));
       return;
     }
     if (!S.code || msg.code === 'no-room' || msg.code === 'full') {
@@ -163,10 +174,10 @@ function handle(msg) {
       S.sel = null;
       S.moves = [];
       showLobby();
-      el.lobbyErr.textContent = msg.message || 'Ошибка';
+      el.lobbyErr.textContent = msg.message || L('Ошибка', 'Error');
       return;
     }
-    toast(msg.message || 'Ошибка');
+    toast(msg.message || L('Ошибка', 'Error'));
     render();
   }
 }
@@ -219,12 +230,13 @@ function pieceNode(p) {
   if (!p.type) {
     div.className = 'piece back ' + p.side + '-tint';
     div.innerHTML = `<span class="back-mark">${G.BACK}</span>`;
-    div.title = (p.side === 'red' ? 'Красная' : 'Синяя') + ' фигура — закрыта';
+    div.title = L((p.side === 'red' ? 'Красная' : 'Синяя') + ' фигура — закрыта',
+      (p.side === 'red' ? 'Red' : 'Blue') + ' piece — hidden');
     return div;
   }
   div.className = 'piece ' + p.side + (mine ? '' : ' revealed');
   div.innerHTML = G.pieceFace(p.type);
-  div.title = TYPE[p.type].name + (mine ? ' · ваша фигура' : ' · вскрыта');
+  div.title = typeName(p.type) + (mine ? L(' · ваша фигура', ' · your piece') : L(' · вскрыта', ' · revealed'));
   return div;
 }
 
@@ -245,7 +257,7 @@ function makeCell(i) {
   if (!p && QI.isHQ(i)) {
     const lab = document.createElement('span');
     lab.className = 'hq-label';
-    lab.textContent = 'ставка';
+    lab.textContent = L('ставка', 'HQ');
     d.appendChild(lab);
   }
   if (p) d.appendChild(pieceNode(p));
@@ -269,10 +281,10 @@ function renderBoard() {
 
 /* ---------- панель ---------- */
 const REASON = {
-  flag: 'флаг захвачен',
-  stuck: 'у соперника не осталось ходов',
-  resign: 'соперник сдался',
-  abandon: 'соперник не вернулся',
+  flag: () => L('флаг захвачен', 'flag captured'),
+  stuck: () => L('у соперника не осталось ходов', 'the opponent has no moves left'),
+  resign: () => L('соперник сдался', 'the opponent resigned'),
+  abandon: () => L('соперник не вернулся', 'the opponent did not return'),
 };
 
 function renderStatus() {
@@ -280,32 +292,32 @@ function renderStatus() {
   const opp = snap.opponent;
 
   let text, dot = 'gold';
-  if (snap.status === 'waiting') text = 'Ждём второго игрока';
-  else if (snap.status === 'over') text = snap.winner === snap.you ? 'Победа' : 'Поражение';
+  if (snap.status === 'waiting') text = L('Ждём второго игрока', 'Waiting for the second player');
+  else if (snap.status === 'over') text = snap.winner === snap.you ? L('Победа', 'Victory') : L('Поражение', 'Defeat');
   else {
     const mine = snap.view.turn === snap.you;
-    text = mine ? 'Ваш ход' : 'Ход соперника';
+    text = mine ? L('Ваш ход', 'Your move') : L('Ход соперника', "Opponent's move");
     dot = snap.view.turn;
   }
   el.turnDot.className = 'tdot ' + dot;
-  el.status.textContent = S.pending ? text + ' · отправлено…' : text;
+  el.status.textContent = S.pending ? text + L(' · отправлено…', ' · sent…') : text;
 
-  let pills = `<span class="pill you">вы — ${SIDE[snap.you]}</span>`;
-  if (opp) pills += `<span class="pill ${opp.connected ? 'online' : 'offline'}">${esc(opp.name)} · ${SIDE[opp.side]}</span>`;
-  else pills += '<span class="pill">соперника нет</span>';
+  let pills = `<span class="pill you">${L(`вы — ${sideWord(snap.you)}`, `you are ${sideWord(snap.you)}`)}</span>`;
+  if (opp) pills += `<span class="pill ${opp.connected ? 'online' : 'offline'}">${esc(opp.name)} · ${sideWord(opp.side)}</span>`;
+  else pills += `<span class="pill">${L('соперника нет', 'no opponent')}</span>`;
   el.pills.innerHTML = pills;
 
   el.btnResign.hidden = snap.status !== 'playing';
   el.btnRematch.hidden = snap.status !== 'over';
   el.btnRematch.disabled = snap.status === 'over' && !!snap.rematch[snap.you];
-  el.btnRematch.textContent = snap.rematch[snap.you] ? 'Ждём соперника…' : 'Реванш';
+  el.btnRematch.textContent = snap.rematch[snap.you] ? L('Ждём соперника…', 'Waiting for the opponent…') : L('Реванш', 'Rematch');
   el.btnNewRoom.hidden = false;
 }
 
 function renderLog() {
   const log = S.snap.log || [];
   el.log.innerHTML = log.slice(-60).map(e => `<div class="e ${esc(e.cls || 'move')}">${esc(e.text)}</div>`).join('')
-    || '<div class="e info">Ждём начала партии…</div>';
+    || `<div class="e info">${L('Ждём начала партии…', 'Waiting for the game to start…')}</div>`;
   el.log.scrollTop = 0;
 }
 
@@ -317,9 +329,10 @@ function renderLegend() {
       const sign = m.sym
         ? `<span class="lsym">${G.SYMBOL[m.sym]}</span>`
         : `<span class="lins">${G.insigniaSVG(t)}</span>`;
-      return `<tr><td class="sign">${sign}</td><td class="v">${m.v || '—'}</td><td class="name">${m.name}</td></tr>`;
+      return `<tr><td class="sign">${sign}</td><td class="v">${m.v || '—'}</td><td class="name">${typeName(t)}</td></tr>`;
     }).join('');
-    el.legend.innerHTML = '<table><thead><tr><th>Знак</th><th>№</th><th>Звание</th></tr></thead>'
+    el.legend.innerHTML = '<table><thead><tr><th>' + L('Знак', 'Sign') + '</th><th>' + L('№', 'No.') + '</th><th>'
+      + L('Звание', 'Rank') + '</th></tr></thead>'
       + '<tbody>' + rows + '</tbody></table>';
     legendBuilt = true;
   }
@@ -329,12 +342,13 @@ function renderOver() {
   const snap = S.snap;
   if (snap.status !== 'over') { el.over.classList.remove('show'); return; }
   const win = snap.winner === snap.you;
-  el.overTitle.textContent = win ? 'Победа!' : 'Поражение';
-  el.overText.textContent = (win ? 'Ваша сторона победила' : 'Соперник победил')
-    + ' — ' + (REASON[snap.reason] || snap.reason || '') + '.';
+  el.overTitle.textContent = win ? L('Победа!', 'You win!') : L('Поражение', 'You lose');
+  const reasonText = REASON[snap.reason] ? REASON[snap.reason]() : (snap.reason || '');
+  el.overText.textContent = (win ? L('Ваша сторона победила', 'Your side won') : L('Соперник победил', 'The opponent won'))
+    + ' — ' + reasonText + '.';
   el.btnAgain.hidden = !snap.opponent || !snap.opponent.connected;
   el.btnAgain.disabled = !!snap.rematch[snap.you];
-  el.btnAgain.textContent = snap.rematch[snap.you] ? 'Ждём соперника…' : 'Реванш';
+  el.btnAgain.textContent = snap.rematch[snap.you] ? L('Ждём соперника…', 'Waiting for the opponent…') : L('Реванш', 'Rematch');
   el.over.classList.add('show');
 }
 
@@ -369,10 +383,12 @@ function select(i) {
   S.moves = QI.movesFrom(snap.view, i);
   const p = snap.view.pieces[i];
   if (!S.moves.length) {
-    setHint(p.type === 'dilei' || p.type === 'junqi' ? 'Эта фигура не двигается'
-      : QI.isHQ(i) ? 'Из ставки фигура не ходит' : 'У этой фигуры нет доступных ходов');
+    setHint(p.type === 'dilei' || p.type === 'junqi' ? L('Эта фигура не двигается', 'This piece does not move')
+      : QI.isHQ(i) ? L('Из ставки фигура не ходит', 'A piece in the HQ does not move')
+        : L('У этой фигуры нет доступных ходов', 'This piece has no moves'));
   } else {
-    setHint(`${TYPE[p.type].name} (${TYPE[p.type].v}) · доступно ходов: ${S.moves.length}`);
+    setHint(L(`${typeName(p.type)} (${TYPE[p.type].v}) · доступно ходов: ${S.moves.length}`,
+      `${typeName(p.type)} (${TYPE[p.type].v}) · moves available: ${S.moves.length}`));
   }
   renderBoard();
 }
@@ -380,7 +396,7 @@ function select(i) {
 function onCell(i) {
   const snap = S.snap;
   if (!snap || snap.status !== 'playing' || S.pending) return;
-  if (snap.view.turn !== snap.you) { setHint('Сейчас ход соперника'); return; }
+  if (snap.view.turn !== snap.you) { setHint(L('Сейчас ход соперника', "It is the opponent's move")); return; }
 
   const p = snap.view.pieces[i];
 
@@ -405,29 +421,30 @@ function onCell(i) {
   }
 
   if (p && p.side === snap.you) select(i);
-  else if (p) setHint('Это фигура соперника');
+  else if (p) setHint(L('Это фигура соперника', "That is the opponent's piece"));
 }
 
 /* ---------- кнопки ---------- */
 el.btnCreate.addEventListener('click', () => {
   el.lobbyErr.textContent = '';
   store('junqi.name', playerName());
-  if (!send({ t: 'create', name: playerName() })) el.lobbyErr.textContent = 'Нет связи с сервером, подождите…';
+  if (!send({ t: 'create', name: playerName() })) el.lobbyErr.textContent = L('Нет связи с сервером, подождите…', 'No connection to the server, please wait…');
 });
 
 el.btnJoin.addEventListener('click', () => {
   const code = (el.code.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  if (code.length !== 6) { el.lobbyErr.textContent = 'Код комнаты — 6 символов'; return; }
+  if (code.length !== 6) { el.lobbyErr.textContent = L('Код комнаты — 6 символов', 'The room code has 6 characters'); return; }
   el.lobbyErr.textContent = '';
   store('junqi.name', playerName());
-  if (!send({ t: 'join', code, name: playerName() })) el.lobbyErr.textContent = 'Нет связи с сервером, подождите…';
+  if (!send({ t: 'join', code, name: playerName() })) el.lobbyErr.textContent = L('Нет связи с сервером, подождите…', 'No connection to the server, please wait…');
 });
 
 el.code.addEventListener('keydown', e => { if (e.key === 'Enter') el.btnJoin.click(); });
 el.name.addEventListener('change', () => store('junqi.name', playerName()));
 
 el.btnResign.addEventListener('click', () => {
-  if (S.snap && S.snap.status === 'playing' && confirm('Сдаться? Партия закончится вашим поражением.')) {
+  if (S.snap && S.snap.status === 'playing'
+    && confirm(L('Сдаться? Партия закончится вашим поражением.', 'Resign? The game will end with your loss.'))) {
     send({ t: 'resign' });
   }
 });
@@ -456,11 +473,54 @@ el.btnCopy.addEventListener('click', async () => {
   const link = el.roomLink.value;
   try {
     await navigator.clipboard.writeText(link);
-    toast('Ссылка скопирована');
+    toast(L('Ссылка скопирована', 'Link copied'));
   } catch {
     el.roomLink.select();
-    toast('Скопируйте ссылку вручную');
+    toast(L('Скопируйте ссылку вручную', 'Copy the link manually'));
   }
+});
+
+/* ---------- QR-код приглашения ---------- */
+function drawQr(link) {
+  if (!window.QR || !el.qrCanvas) return false;
+  const qr = window.QR.encode(link);
+  const ctx = el.qrCanvas.getContext('2d');
+  const canvasSize = el.qrCanvas.width;
+  const module = Math.max(1, Math.floor(canvasSize / (qr.size + 8)));
+  const offset = Math.floor((canvasSize - qr.size * module) / 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvasSize, canvasSize);
+  ctx.fillStyle = '#0e1218';
+  for (let y = 0; y < qr.size; y++) {
+    for (let x = 0; x < qr.size; x++) {
+      if (qr.get(x, y)) ctx.fillRect(offset + x * module, offset + y * module, module, module);
+    }
+  }
+  return true;
+}
+
+el.btnQr.addEventListener('click', () => {
+  const link = el.roomLink.value || (S.code ? location.origin + location.pathname + '?room=' + S.code : '');
+  if (!link) return;
+  if (!drawQr(link)) { toast(L('QR-код недоступен', 'QR code is unavailable')); return; }
+  el.qrLink.textContent = link;
+  el.qrOverlay.classList.add('show');
+});
+
+el.btnQrClose.addEventListener('click', () => el.qrOverlay.classList.remove('show'));
+
+/* ---------- язык ---------- */
+function updateLangButton() {
+  el.btnLang.textContent = getLang() === 'ru' ? 'EN' : 'RU';
+  el.btnLang.title = L('Язык интерфейса', 'Interface language');
+}
+
+el.btnLang.addEventListener('click', () => {
+  setLang(getLang() === 'ru' ? 'en' : 'ru');
+  updateLangButton();
+  legendBuilt = false;
+  renderLegend();
+  if (S.snap) { render(); renderOver(); }
 });
 
 window.addEventListener('resize', setUnit);
@@ -476,6 +536,7 @@ document.addEventListener('visibilitychange', () => {
 function boot() {
   drawLines();
   setUnit();
+  updateLangButton();
   el.name.value = store('junqi.name') || '';
   const params = new URLSearchParams(location.search);
   const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
