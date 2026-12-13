@@ -314,4 +314,75 @@ for (let k = 0; k < 25; k++) {
   }
 }
 
+/* ---------- гибель главкома раскрывает флаг ---------- */
+{
+  const mk = (extra = {}) => {
+    const g = st([
+      [12, 2, 'junqi', 'red'], [11, 2, 'siling', 'red'], [10, 2, 'paizhang', 'red'],
+      [1, 2, 'junqi', 'blue'], [2, 2, 'siling', 'blue'], [3, 2, 'zhadan', 'blue'],
+    ], 'red');
+    return Object.assign(g, { flagShown: { red: false, blue: false }, flagReveal: true }, extra);
+  };
+
+  // главком гибнет от бомбы: флаг красных раскрыт, флаг синих — нет
+  {
+    const g = mk();
+    const before = QI.publicView(g, 'blue', new Set());
+    eq(before.pieces[QI.idx(12, 2)].type, null, 'до боя флаг скрыт');
+    const ev = QI.applyMove(g, { from: QI.idx(11, 2), to: QI.idx(3, 2) });
+    eq(ev.result, 'both', 'главком и бомба гибнут оба');
+    eq(ev.flagRevealed, ['red'], 'раскрыт только флаг погибшего главкома');
+    eq(ev.state.flagShown, { red: true, blue: false }, 'состояние запомнило раскрытие');
+    const after = QI.publicView(ev.state, 'blue', new Set());
+    eq(after.pieces[QI.idx(12, 2)].type, 'junqi', 'противник видит флаг');
+    eq(after.flags.red, true, 'срез сообщает о раскрытом флаге');
+    const stillHidden = Object.entries(after.pieces).find(([k, p]) => p.side === 'red' && Number(k) !== QI.idx(12, 2));
+    eq(stillHidden[1].type, null, 'остальные красные фигуры по-прежнему скрыты');
+  }
+
+  // главком гибнет от мины
+  {
+    const g = mk();
+    g.pieces[QI.idx(3, 2)] = { side: 'blue', type: 'dilei' };
+    const ev = QI.applyMove(g, { from: QI.idx(11, 2), to: QI.idx(3, 2) });
+    eq(ev.result, 'defender', 'главком гибнет на мине');
+    eq(ev.flagRevealed, ['red'], 'мина тоже раскрывает флаг');
+  }
+
+  // взаимная гибель главкомов
+  {
+    const g = mk();
+    g.pieces[QI.idx(3, 2)] = { side: 'blue', type: 'siling' };
+    const ev = QI.applyMove(g, { from: QI.idx(11, 2), to: QI.idx(3, 2) });
+    eq(ev.result, 'both', 'равные главкомы гибнут оба');
+    eq(ev.flagRevealed.sort(), ['blue', 'red'], 'раскрыты оба флага');
+  }
+
+  // обычная гибель флаг не раскрывает
+  {
+    const g = mk();
+    const ev = QI.applyMove(g, { from: QI.idx(10, 2), to: QI.idx(3, 2) });
+    eq(ev.result, 'both', 'пехота и бомба гибнут');
+    eq(ev.flagRevealed, [], 'без главкома флаг не раскрывается');
+    eq(ev.state.flagShown, { red: false, blue: false }, 'флаги остаются скрытыми');
+  }
+
+  // старое сохранение: правило выключено, флаг не раскрывается
+  {
+    const g = mk({ flagReveal: false });
+    const ev = QI.applyMove(g, { from: QI.idx(11, 2), to: QI.idx(3, 2) });
+    eq(ev.result, 'both', 'главком гибнет');
+    eq(ev.flagRevealed, [], 'в старой партии правило не действует');
+    eq(QI.publicView(ev.state, 'blue', new Set()).pieces[QI.idx(12, 2)].type, null, 'флаг остаётся скрытым');
+  }
+
+  // захват флага не считается его раскрытием
+  {
+    const g = mk();
+    const ev = QI.applyMove(g, { from: QI.idx(11, 2), to: QI.idx(1, 2) });
+    eq(ev.reason, 'flag', 'флаг захвачен');
+    eq(ev.flagRevealed, [], 'победа не требует раскрытия');
+  }
+}
+
 console.log(`OK: ${checks} проверок пройдено`);

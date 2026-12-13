@@ -326,6 +326,10 @@ export function createApp(opts = {}) {
     }
     if (note) entry.text += ` · ${note}`;
     log(room, entry.text, entry.cls);
+    // гибель главкома раскрывает его флаг: информация публичная
+    for (const side of ev.flagRevealed || []) {
+      log(room, `${SIDE_RU[side]}: главком погиб — флаг раскрыт.`, 'win');
+    }
 
     if (ev.winner) {
       room.status = 'over';
@@ -439,6 +443,11 @@ export function createApp(opts = {}) {
         const room = newRoom(row.code);
         room.createdAt = row.createdAt || room.createdAt;
         room.status = row.status === 'playing' ? 'playing' : 'waiting';
+        // комнаты, сохранённые до правила раскрытия флага, доигрываются по старым правилам
+        if (row.state && row.state.flagReveal === undefined) {
+          row.state.flagReveal = false;
+          row.state.flagShown = { red: false, blue: false };
+        }
         room.state = row.state || null;
         room.revealed = new Set(Array.isArray(row.revealed) ? row.revealed : []);
         room.log = Array.isArray(row.log) ? row.log : [];

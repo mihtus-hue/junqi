@@ -176,23 +176,31 @@ export const QI = (() => {
   function createGame(rng) {
     rng = rng || Math.random;
     const pieces = Object.assign({}, generateSetup('red', rng), generateSetup('blue', rng));
-    return { pieces: assignIds(pieces), turn: 'red' };
+    return {
+      pieces: assignIds(pieces),
+      turn: 'red',
+      flagShown: { red: false, blue: false },
+      flagReveal: true,
+    };
   }
 
   /* ---------- срез для конкретного игрока (скрытые фигуры) ---------- */
   // Свои фигуры видны целиком, чужие — только если их id уже вскрыт.
   function publicView(state, side, revealed) {
     const rev = revealed instanceof Set ? revealed : new Set(revealed || []);
+    const flags = state.flagShown || {};
     const pieces = {};
     for (const k in state.pieces) {
       const p = state.pieces[k];
-      if (p.side === side || rev.has(p.id)) {
+      // погиб главком — его флаг раскрыт всем, независимо от общего правила нераскрытия
+      const flagOpen = p.type === 'junqi' && !!flags[p.side];
+      if (p.side === side || rev.has(p.id) || flagOpen) {
         pieces[k] = { id: p.id, side: p.side, type: p.type };
       } else {
         pieces[k] = { id: p.id, side: p.side, type: null, hidden: true };
       }
     }
-    return { pieces, turn: state.turn, you: side };
+    return { pieces, turn: state.turn, you: side, flags: { red: !!flags.red, blue: !!flags.blue } };
   }
 
   /* ---------- ходы ---------- */
@@ -297,7 +305,12 @@ export const QI = (() => {
   }
 
   function applyMove(state, mv) {
-    const s = { pieces: Object.assign({}, state.pieces), turn: state.turn };
+    const s = {
+      pieces: Object.assign({}, state.pieces),
+      turn: state.turn,
+      flagShown: Object.assign({ red: false, blue: false }, state.flagShown),
+      flagReveal: state.flagReveal !== false,
+    };
     const p = s.pieces[mv.from];
     const target = s.pieces[mv.to];
     const ev = {
@@ -309,12 +322,14 @@ export const QI = (() => {
       result: 'move', winner: null, reason: null, state: s,
     };
 
+    ev.flagRevealed = [];
     if (!target) {
       s.pieces[mv.to] = p;
       delete s.pieces[mv.from];
     } else {
       const res = fight(p, target);
       ev.result = res;
+      const dead = res === 'attacker' ? [target] : res === 'defender' ? [p] : [p, target];
       if (res === 'attacker') {
         s.pieces[mv.to] = p;
         delete s.pieces[mv.from];
@@ -324,6 +339,15 @@ export const QI = (() => {
       } else {
         delete s.pieces[mv.from];
         delete s.pieces[mv.to];
+      }
+      // традиционное правило: гибель главкома раскрывает его флаг
+      if (s.flagReveal) {
+        for (const q of dead) {
+          if (q.type === 'siling' && !s.flagShown[q.side]) {
+            s.flagShown[q.side] = true;
+            ev.flagRevealed.push(q.side);
+          }
+        }
       }
     }
 

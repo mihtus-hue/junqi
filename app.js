@@ -216,15 +216,15 @@ function lobbyButtons(on) {
 /* ---------- доска ---------- */
 function drawLines() {
   const cx = c => (c - 0.5) * 100;
-  const cy = r => (r - 0.5) * 100;
+  const cy = r => (r - 0.5) * (800 / 12);
   let roads = '', rails = '';
   for (const [a, b, isRail] of QI.EDGES) {
     const seg = `x1="${cx(QI.colOf(a))}" y1="${cy(QI.rowOf(a))}" x2="${cx(QI.colOf(b))}" y2="${cy(QI.rowOf(b))}"`;
     if (isRail) rails += `<line class="rail" ${seg}/><line class="rail-gap" ${seg}/>`;
     else roads += `<line class="road" ${seg}/>`;
   }
-  const passes = '<line class="pass" x1="100" y1="600" x2="200" y2="600"/>'
-    + '<line class="pass" x1="300" y1="600" x2="400" y2="600"/>';
+  const passes = '<line class="pass" x1="100" y1="400" x2="200" y2="400"/>'
+    + '<line class="pass" x1="300" y1="400" x2="400" y2="400"/>';
   el.lines.innerHTML = roads + rails + passes;
 }
 
@@ -257,14 +257,14 @@ function fitBoard() {
     const reserve = h('#hint') + 6 + 8 + h('.status-card') + 8 + h('.card.controls .btns') + 6 + 16;
     const avail = window.innerHeight - top - reserve;
     const maxW = b.parentElement.clientWidth;
-    const width = Math.max(minW, Math.min(maxW, (avail * 5) / 12));
+    const width = Math.max(minW, Math.min(maxW, (avail * 5) / 8));
     b.style.width = Math.round(width) + 'px';
-    b.style.height = Math.round((width * 12) / 5) + 'px';
+    b.style.height = Math.round((width * 8) / 5) + 'px';
   } else {
     const avail = window.innerHeight - top - 6;
     const maxW = window.innerWidth - 380 - 10 - 20;
-    const height = Math.max(300, Math.min(avail, (maxW * 12) / 5));
-    b.style.width = Math.round((height * 5) / 12) + 'px';
+    const height = Math.max(300, Math.min(avail, (maxW * 8) / 5));
+    b.style.width = Math.round((height * 5) / 8) + 'px';
     b.style.height = Math.round(height) + 'px';
   }
   setUnit();

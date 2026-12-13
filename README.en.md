@@ -54,9 +54,10 @@ Full guide — [docs/server.en.md](docs/server.en.md): systemd, nginx, HTTPS, Do
 
 | | |
 |---|---|
-| **Rules** | 5×12 board, 25 pieces, camps, HQs, railways, only engineers may turn, rank-based combat |
+| **Rules** | 5×12 board with 3:2 cells (5:8 ratio), 25 rectangular pieces, camps, HQs, railways, only engineers may turn, rank-based combat |
 | **Hidden information** | enemy pieces are shields; Semi-open reveals dead pieces and triggered mines, Closed reveals nothing; `≥N` badges as battle memory |
 | **Game mode** | Open, Semi-open (losses revealed) and Closed (default: ranks stay hidden even after clashes) |
+| **Commander loss** | reveals that side's flag: the opponent sees the HQ and the flag itself; mutual commander deaths reveal both |
 | **Computer** | four levels (up to 8 plies), honest search without peeking, runs in a Web Worker |
 | **Hint** | a suggested move from the AI using only your public view — no hidden pieces revealed |
 | **Resume** | an unfinished game is saved and restored after a reload |
@@ -76,6 +77,7 @@ Full guide — [docs/server.en.md](docs/server.en.md): systemd, nginx, HTTPS, Do
 - A piece in a camp cannot be attacked; a piece that entered an HQ never moves again.
 - Higher rank takes lower; equal ranks both die; a bomb dies with any piece; only the engineer clears a mine.
 - Victory: capture the flag, or the opponent has no moves.
+- Losing the commander reveals its flag to the opponent, even in Closed; mutual commander deaths reveal both flags.
 
 Details — [docs/rules.md](docs/rules.md) (Russian).
 
@@ -130,7 +132,8 @@ node tests/i18n.test.mjs         # 37 checks: Russian and English UI and game mo
 node tests/online-ui.test.mjs    # 115 checks: QR, languages, mobile layout and accessibility
 node tests/zh.test.mjs           # 36 checks: Chinese UI, game modes, three notations, mobile layout
 node tests/ai-worker.test.mjs    # 20 checks: AI in a Web Worker, stale tasks cancelled
-node tests/save.test.mjs         # 26 checks: saving and restoring an unfinished game and its mode
+node tests/save.test.mjs         # 32 checks: saving the game, its mode and flag reveal
+node tests/flag.test.mjs         # 15 checks: commander death reveals the flag in the UI
 node tests/hint.test.mjs         # 20 checks: hints without revealing hidden pieces
 node tests/a11y.test.mjs         # 18 checks: roles, labels, keyboard
 node tests/security.test.mjs     # 38 checks: server limits, Origin, HSTS

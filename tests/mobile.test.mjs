@@ -58,7 +58,7 @@ try {
   ok(layout.board.bottom <= layout.vh + 1, 'доска помещается по высоте: ' + layout.board.bottom + ' / ' + layout.vh);
   ok(layout.btnBottom <= layout.vh + 1, 'кнопка старта видна без прокрутки: ' + layout.btnBottom);
   const ratio = layout.board.h / layout.board.w;
-  ok(ratio > 2.35 && ratio < 2.45, 'пропорции доски 5×12 сохранены: ' + ratio.toFixed(2));
+  ok(ratio > 1.55 && ratio < 1.65, 'пропорции доски 5×8 сохранены: ' + ratio.toFixed(2));
   ok(layout.cell >= 40, 'клетки крупные: ' + layout.cell + ' px');
   ok(layout.piece.w >= 30 && layout.piece.h >= 30, 'фигура занимает большую часть клетки: ' + layout.piece.w + '×' + layout.piece.h);
   ok(layout.btnH >= 38, 'кнопки не меньше 38 px: ' + layout.btnH);
@@ -157,7 +157,7 @@ try {
     ok(m.board.w <= m.vw - 6, s.name + ': доска не шире экрана');
     ok(cell >= s.minCell, s.name + ': клетка не мельче ' + s.minCell + ' px (' + cell.toFixed(1) + ')');
     const ratio = m.board.h / m.board.w;
-    ok(ratio > 2.35 && ratio < 2.45, s.name + ': пропорции 5×12 (' + ratio.toFixed(2) + ')');
+    ok(ratio > 1.55 && ratio < 1.65, s.name + ': пропорции 5×8 (' + ratio.toFixed(2) + ')');
     ok(m.resign.bottom <= m.vh + 1, s.name + ': «Сдаться» видна (' + m.resign.bottom + '/' + m.vh + ')');
     ok(m.hint.bottom <= m.vh + 1, s.name + ': «Подсказка» видна');
     ok(m.resign.h >= 34, s.name + ': кнопки не мельче 34 px');

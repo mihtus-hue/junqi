@@ -187,7 +187,7 @@ try {
     ok(mob.board.w <= mob.vw - 8, s.name + ': доска не шире экрана');
     ok(cell >= s.minCell, s.name + ': клетка не мельче ' + s.minCell + ' px (' + cell.toFixed(1) + ')');
     const ratio = mob.board.h / mob.board.w;
-    ok(ratio > 2.3 && ratio < 2.5, s.name + ': пропорции 5×12 (' + ratio.toFixed(2) + ')');
+    ok(ratio > 1.55 && ratio < 1.65, s.name + ': пропорции 5×8 (' + ratio.toFixed(2) + ')');
     ok(mob.status.bottom <= mob.vh + 1, s.name + ': статус виден вместе с доской');
     ok(mob.resign.bottom <= mob.vh + 1, s.name + ': «Сдаться» видна (' + mob.resign.bottom + '/' + mob.vh + ')');
     ok(mob.resign.h >= 34, s.name + ': кнопки не мельче 34 px');

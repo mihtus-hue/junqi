@@ -45,7 +45,7 @@
   .board{
     position:relative;
     height:min(76vh, 820px);
-    width:calc(min(76vh, 820px) * 5 / 12);
+    width:calc(min(76vh, 820px) * 5 / 8);
     background:var(--board-bg);
     border:1px solid var(--board-edge);
     border-radius:14px;
@@ -57,11 +57,11 @@
   .board svg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .board svg.trail{pointer-events:none}
   .board line{stroke-linecap:round}
-  .road{stroke:var(--road);stroke-width:2.2}
-  .rail{stroke:var(--rail);stroke-width:8.5}
-  .rail-gap{stroke:var(--board-bg);stroke-width:2.8}
-  .pass{stroke:rgba(201,162,39,.55);stroke-width:3;stroke-dasharray:9 11}
-  .trail-line{fill:none;stroke:rgba(255,215,102,.75);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 7}
+  .road{stroke:var(--road);stroke-width:2}
+  .rail{stroke:var(--rail);stroke-width:7.4}
+  .rail-gap{stroke:var(--board-bg);stroke-width:2.5}
+  .pass{stroke:rgba(201,162,39,.55);stroke-width:2.8;stroke-dasharray:9 11}
+  .trail-line{fill:none;stroke:rgba(255,215,102,.75);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 7}
 
   .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(12,1fr)}
   .cell{position:relative;display:flex;align-items:center;justify-content:center;cursor:default}
@@ -72,7 +72,7 @@
   }
   @keyframes hintPulse{0%,100%{opacity:.45}50%{opacity:.95}}
   .cell.camp::before{
-    content:'';position:absolute;width:72%;aspect-ratio:1;border-radius:50%;
+    content:'';position:absolute;height:88%;aspect-ratio:1;border-radius:50%;
     border:1.6px solid rgba(201,162,39,.5);background:rgba(201,162,39,.09);
   }
   .cell.hq::before{
@@ -109,11 +109,12 @@
     box-shadow:0 2px 6px var(--shade), inset 0 1px 0 rgba(255,255,255,.22);
   }
   .piece .face{position:absolute;inset:2% 0}
-  .piece .face svg,.piece .sym svg{display:block;width:100%;height:100%}
-  .piece .sym{position:absolute;inset:12%}
+  .piece .face svg{display:block;width:100%;height:100%}
+  .piece .sym{position:absolute;inset:5% 0;display:flex;align-items:center;justify-content:center}
+  .piece .sym svg{display:block;height:100%;width:auto}
   .piece .hanzi{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    line-height:.95;font-weight:700;font-size:calc(var(--u) * 7.6);color:inherit;
+    display:flex;flex-direction:row;align-items:center;justify-content:center;gap:calc(var(--u) * .5);
+    line-height:1;font-weight:700;font-size:calc(var(--u) * 5.6);color:inherit;
     font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
   }
   .piece .hanzi b{font-weight:700}
@@ -122,8 +123,8 @@
   .piece.back{background:linear-gradient(180deg,#3d4b5b,#242e39);border:1px solid #4d5f72}
   .piece.back.red-tint{background:linear-gradient(180deg,#4b2c26,#2b1915);border-color:#6d3c31}
   .piece.back.blue-tint{background:linear-gradient(180deg,#243a4e,#141f2b);border-color:#345271}
-  .piece .back-mark{position:absolute;inset:14%;color:#c8d6e5;opacity:.8}
-  .piece .back-mark svg{display:block;width:100%;height:100%}
+  .piece .back-mark{position:absolute;inset:8% 0;display:flex;align-items:center;justify-content:center;color:#c8d6e5;opacity:.8}
+  .piece .back-mark svg{display:block;height:100%;width:auto}
   .piece.revealed{box-shadow:0 0 0 2px rgba(201,162,39,.5), 0 2px 6px var(--shade)}
   .cell.sel .piece{box-shadow:0 0 0 3px #ffd766, 0 0 20px rgba(255,215,102,.6)}
 
@@ -137,7 +138,7 @@
   .ghost{position:absolute;left:0;top:0;z-index:6;pointer-events:none;will-change:transform;opacity:.98}
 
   /* ---------- павшие ---------- */
-  .fallen{display:flex;flex-direction:column;gap:4px;width:100%;max-width:calc(min(76vh, 820px) * 5 / 12 + 120px)}
+  .fallen{display:flex;flex-direction:column;gap:4px;width:100%;max-width:calc(min(76vh, 820px) * 5 / 8 + 120px)}
   .fallen .row{display:flex;align-items:center;gap:4px;min-height:26px;flex-wrap:wrap}
   .fallen .tag{font-size:11px;color:var(--muted);width:44px;flex:0 0 auto}
   .fallen .mini{
@@ -273,7 +274,7 @@
   @media (max-width:860px) and (orientation:portrait){
     .app{
       --chrome:196px;
-      --board-min:200px;
+      --board-min:240px;
       padding:calc(4px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom));
       gap:6px;
     }
@@ -290,9 +291,9 @@
     .board-col{width:100%;min-width:0;gap:6px}
     .board{
       height:auto;
-      width:clamp(var(--board-min), calc((100dvh - var(--chrome)) * 5 / 12), 100%);
+      width:clamp(var(--board-min), calc((100dvh - var(--chrome)) * 5 / 8), 100%);
       max-width:100%;
-      aspect-ratio:5 / 12;
+      aspect-ratio:5 / 8;
     }
     .panel{width:100%;max-width:none;min-width:0;flex:0 0 auto;gap:8px}
     .fallen{max-width:none;width:100%}
@@ -326,7 +327,7 @@
     .board-col{flex:0 0 auto;width:auto;gap:6px}
     .board{
       height:clamp(320px, calc(100dvh - 52px), 900px);
-      width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12);
+      width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 8);
     }
     .panel{
       flex:1 1 auto;max-width:420px;min-width:220px;
@@ -334,8 +335,8 @@
     }
     .card.controls{display:flex;flex-direction:column;gap:8px}
     .card.controls .btns{order:-1}
-    .fallen{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12 + 100px)}
-    .hint{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12 + 60px)}
+    .fallen{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 8 + 100px)}
+    .hint{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 8 + 60px)}
   }
 
   @media (max-width:1100px) and (orientation:landscape) and (display-mode:standalone){
@@ -354,7 +355,7 @@
     .hint{display:none}
     .board{
       height:clamp(300px, calc(100dvh - 30px), 900px);
-      width:calc(clamp(300px, calc(100dvh - 30px), 900px) * 5 / 12);
+      width:calc(clamp(300px, calc(100dvh - 30px), 900px) * 5 / 8);
     }
     .panel{max-height:calc(100dvh - 30px)}
   }
@@ -365,7 +366,7 @@
   }
 
   @media (max-width:860px) and (orientation:portrait) and (max-height:700px){
-    .app{--board-min:170px}
+    .app{--board-min:230px}
     .fallen,.status-card .pills{display:none}
     button{min-height:36px;padding:6px 9px;font-size:12px}
     .card.controls .btns{gap:6px}
@@ -403,8 +404,8 @@
   <div class="wrap">
     <div class="board-col">
       <div class="board" id="board">
-        <svg id="lines" viewBox="0 0 500 1200" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <svg id="trail" class="trail" viewBox="0 0 500 1200" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <svg id="lines" viewBox="0 0 500 800" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <svg id="trail" class="trail" viewBox="0 0 500 800" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="cells" id="cells"></div>
       </div>
       <div class="fallen" id="fallen"></div>
@@ -779,23 +780,31 @@ const QI = (() => {
   function createGame(rng) {
     rng = rng || Math.random;
     const pieces = Object.assign({}, generateSetup('red', rng), generateSetup('blue', rng));
-    return { pieces: assignIds(pieces), turn: 'red' };
+    return {
+      pieces: assignIds(pieces),
+      turn: 'red',
+      flagShown: { red: false, blue: false },
+      flagReveal: true,
+    };
   }
 
   /* ---------- срез для конкретного игрока (скрытые фигуры) ---------- */
   // Свои фигуры видны целиком, чужие — только если их id уже вскрыт.
   function publicView(state, side, revealed) {
     const rev = revealed instanceof Set ? revealed : new Set(revealed || []);
+    const flags = state.flagShown || {};
     const pieces = {};
     for (const k in state.pieces) {
       const p = state.pieces[k];
-      if (p.side === side || rev.has(p.id)) {
+      // погиб главком — его флаг раскрыт всем, независимо от общего правила нераскрытия
+      const flagOpen = p.type === 'junqi' && !!flags[p.side];
+      if (p.side === side || rev.has(p.id) || flagOpen) {
         pieces[k] = { id: p.id, side: p.side, type: p.type };
       } else {
         pieces[k] = { id: p.id, side: p.side, type: null, hidden: true };
       }
     }
-    return { pieces, turn: state.turn, you: side };
+    return { pieces, turn: state.turn, you: side, flags: { red: !!flags.red, blue: !!flags.blue } };
   }
 
   /* ---------- ходы ---------- */
@@ -900,7 +909,12 @@ const QI = (() => {
   }
 
   function applyMove(state, mv) {
-    const s = { pieces: Object.assign({}, state.pieces), turn: state.turn };
+    const s = {
+      pieces: Object.assign({}, state.pieces),
+      turn: state.turn,
+      flagShown: Object.assign({ red: false, blue: false }, state.flagShown),
+      flagReveal: state.flagReveal !== false,
+    };
     const p = s.pieces[mv.from];
     const target = s.pieces[mv.to];
     const ev = {
@@ -912,12 +926,14 @@ const QI = (() => {
       result: 'move', winner: null, reason: null, state: s,
     };
 
+    ev.flagRevealed = [];
     if (!target) {
       s.pieces[mv.to] = p;
       delete s.pieces[mv.from];
     } else {
       const res = fight(p, target);
       ev.result = res;
+      const dead = res === 'attacker' ? [target] : res === 'defender' ? [p] : [p, target];
       if (res === 'attacker') {
         s.pieces[mv.to] = p;
         delete s.pieces[mv.from];
@@ -927,6 +943,15 @@ const QI = (() => {
       } else {
         delete s.pieces[mv.from];
         delete s.pieces[mv.to];
+      }
+      // традиционное правило: гибель главкома раскрывает его флаг
+      if (s.flagReveal) {
+        for (const q of dead) {
+          if (q.type === 'siling' && !s.flagShown[q.side]) {
+            s.flagShown[q.side] = true;
+            ev.flagRevealed.push(q.side);
+          }
+        }
       }
     }
 
@@ -1959,23 +1984,31 @@ const QI = (() => {
   function createGame(rng) {
     rng = rng || Math.random;
     const pieces = Object.assign({}, generateSetup('red', rng), generateSetup('blue', rng));
-    return { pieces: assignIds(pieces), turn: 'red' };
+    return {
+      pieces: assignIds(pieces),
+      turn: 'red',
+      flagShown: { red: false, blue: false },
+      flagReveal: true,
+    };
   }
 
   /* ---------- срез для конкретного игрока (скрытые фигуры) ---------- */
   // Свои фигуры видны целиком, чужие — только если их id уже вскрыт.
   function publicView(state, side, revealed) {
     const rev = revealed instanceof Set ? revealed : new Set(revealed || []);
+    const flags = state.flagShown || {};
     const pieces = {};
     for (const k in state.pieces) {
       const p = state.pieces[k];
-      if (p.side === side || rev.has(p.id)) {
+      // погиб главком — его флаг раскрыт всем, независимо от общего правила нераскрытия
+      const flagOpen = p.type === 'junqi' && !!flags[p.side];
+      if (p.side === side || rev.has(p.id) || flagOpen) {
         pieces[k] = { id: p.id, side: p.side, type: p.type };
       } else {
         pieces[k] = { id: p.id, side: p.side, type: null, hidden: true };
       }
     }
-    return { pieces, turn: state.turn, you: side };
+    return { pieces, turn: state.turn, you: side, flags: { red: !!flags.red, blue: !!flags.blue } };
   }
 
   /* ---------- ходы ---------- */
@@ -2080,7 +2113,12 @@ const QI = (() => {
   }
 
   function applyMove(state, mv) {
-    const s = { pieces: Object.assign({}, state.pieces), turn: state.turn };
+    const s = {
+      pieces: Object.assign({}, state.pieces),
+      turn: state.turn,
+      flagShown: Object.assign({ red: false, blue: false }, state.flagShown),
+      flagReveal: state.flagReveal !== false,
+    };
     const p = s.pieces[mv.from];
     const target = s.pieces[mv.to];
     const ev = {
@@ -2092,12 +2130,14 @@ const QI = (() => {
       result: 'move', winner: null, reason: null, state: s,
     };
 
+    ev.flagRevealed = [];
     if (!target) {
       s.pieces[mv.to] = p;
       delete s.pieces[mv.from];
     } else {
       const res = fight(p, target);
       ev.result = res;
+      const dead = res === 'attacker' ? [target] : res === 'defender' ? [p] : [p, target];
       if (res === 'attacker') {
         s.pieces[mv.to] = p;
         delete s.pieces[mv.from];
@@ -2107,6 +2147,15 @@ const QI = (() => {
       } else {
         delete s.pieces[mv.from];
         delete s.pieces[mv.to];
+      }
+      // традиционное правило: гибель главкома раскрывает его флаг
+      if (s.flagReveal) {
+        for (const q of dead) {
+          if (q.type === 'siling' && !s.flagShown[q.side]) {
+            s.flagShown[q.side] = true;
+            ev.flagRevealed.push(q.side);
+          }
+        }
       }
     }
 
@@ -2179,7 +2228,7 @@ const QI = (() => {
 const GLYPHS = (TYPE, ZH_NAMES) => {
   'use strict';
 
-  // Традиционные обозначения 军棋: два иероглифа столбиком, как на настоящих фигурах.
+  // Традиционные обозначения 军棋: два иероглифа в строку, как на прямоугольных фишках.
   const HANZI = ZH_NAMES || {
     siling: '司令', junzhang: '军长', shizhang: '师长', lvzhang: '旅长',
     tuanzhang: '团长', yingzhang: '营长', lianzhang: '连长', paizhang: '排长',
@@ -2226,10 +2275,10 @@ const GLYPHS = (TYPE, ZH_NAMES) => {
   // Лицевая сторона фигуры: крупная цифра старшинства и значки под ней.
   function rankSVG(type) {
     const meta = TYPE[type];
-    return '<svg viewBox="0 0 100 100" aria-hidden="true">'
-      + `<text x="50" y="48" text-anchor="middle" dominant-baseline="central" font-size="58" font-weight="700"`
+    return '<svg viewBox="0 0 150 100" aria-hidden="true">'
+      + `<text x="75" y="43" text-anchor="middle" dominant-baseline="central" font-size="64" font-weight="700"`
       + ' font-family="Segoe UI,Arial,sans-serif" fill="currentColor">' + meta.v + '</text>'
-      + insigniaGroup(meta.ins, 86)
+      + '<g transform="translate(15 -12) scale(1.2)">' + insigniaGroup(meta.ins, 84) + '</g>'
       + '</svg>';
   }
 
@@ -2237,7 +2286,8 @@ const GLYPHS = (TYPE, ZH_NAMES) => {
   function insigniaFace(type) {
     const meta = TYPE[type];
     if (!meta.ins) return '';
-    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + insigniaGroup(meta.ins, 50) + '</svg>';
+    return '<svg viewBox="0 0 150 100" aria-hidden="true">'
+      + '<g transform="translate(15 -10) scale(1.2)">' + insigniaGroup(meta.ins, 50) + '</g></svg>';
   }
 
   function hanziFace(type) {
@@ -3586,15 +3636,15 @@ const AI = (QI) => {
   /* ---------- доска: линии и размеры ---------- */
   function drawLines() {
     const cx = c => (c - 0.5) * 100;
-    const cy = r => (r - 0.5) * 100;
+    const cy = r => (r - 0.5) * (800 / 12);
     let roads = '', rails = '';
     for (const [a, b, isRail] of QI.EDGES) {
       const seg = `x1="${cx(QI.colOf(a))}" y1="${cy(QI.rowOf(a))}" x2="${cx(QI.colOf(b))}" y2="${cy(QI.rowOf(b))}"`;
       if (isRail) rails += `<line class="rail" ${seg}/><line class="rail-gap" ${seg}/>`;
       else roads += `<line class="road" ${seg}/>`;
     }
-    const passes = '<line class="pass" x1="100" y1="600" x2="200" y2="600"/>'
-      + '<line class="pass" x1="300" y1="600" x2="400" y2="600"/>';
+    const passes = '<line class="pass" x1="100" y1="400" x2="200" y2="400"/>'
+      + '<line class="pass" x1="300" y1="400" x2="400" y2="400"/>';
     el.lines.innerHTML = roads + rails + passes;
   }
 
@@ -3627,14 +3677,14 @@ const AI = (QI) => {
       const reserve = h('.fallen') + h('#hint') + 6 + 6 + 8 + h('.status-card') + 8 + h('.card.controls .btns') + 6 + 14;
       const avail = window.innerHeight - top - reserve;
       const maxW = b.parentElement.clientWidth;
-      const width = Math.max(minW, Math.min(maxW, (avail * 5) / 12));
+      const width = Math.max(minW, Math.min(maxW, (avail * 5) / 8));
       b.style.width = Math.round(width) + 'px';
-      b.style.height = Math.round((width * 12) / 5) + 'px';
+      b.style.height = Math.round((width * 8) / 5) + 'px';
     } else {
       const avail = window.innerHeight - top - 6;
       const maxW = window.innerWidth - 380 - 10 - 20;
-      const height = Math.max(300, Math.min(avail, (maxW * 12) / 5));
-      b.style.width = Math.round((height * 5) / 12) + 'px';
+      const height = Math.max(300, Math.min(avail, (maxW * 8) / 5));
+      b.style.width = Math.round((height * 5) / 8) + 'px';
       b.style.height = Math.round(height) + 'px';
     }
     setUnit();
@@ -3677,6 +3727,8 @@ const AI = (QI) => {
     const vis = S.phase === 'setup' ? el.visibility.value : S.visibility;
     if (vis === 'open') return p.type;
     if (S.phase === 'review') return p.type;
+    const flags = (currentGame() || {}).flagShown || {};
+    if (p.type === 'junqi' && flags[p.side]) return p.type;
     if (p.side === viewerSide()) return p.type;
     if (S.revealed.has(p.id)) return p.type;
     return null;
@@ -3832,8 +3884,12 @@ const AI = (QI) => {
     }
     const t = S.game.turn;
     dot.className = 'tdot ' + t;
-    let txt = L('Ход ' + sideGen(t), sideNoun(t) + ' to move');
-    if (S.mode === 'ai') txt += t === S.aiSide ? L(' — компьютер', ' — computer') : L(' — ваш ход', ' — your move');
+    let txt = L('Ход ' + sideGen(t), sideNoun(t) + ' to move', sideGen(t) + '走棋');
+    if (S.mode === 'ai') {
+      txt += t === S.aiSide
+        ? L(' — компьютер', ' — computer', '——电脑')
+        : L(' — ваш ход', ' — your move', '——轮到你');
+    }
     el.status.textContent = txt;
 
     const counts = { red: 0, blue: 0 };
@@ -4422,9 +4478,14 @@ const AI = (QI) => {
     if (S.phase !== 'play' || !S.game) return;
     try {
       const base = {
-        v: 1,
+        v: 2,
         savedAt: Date.now(),
-        game: { pieces: { ...S.game.pieces }, turn: S.game.turn },
+        game: {
+          pieces: { ...S.game.pieces },
+          turn: S.game.turn,
+          flagShown: { ...(S.game.flagShown || {}) },
+          flagReveal: S.game.flagReveal !== false,
+        },
         initial: S.initial,
         level: S.level,
         visibility: S.visibility,
@@ -4458,21 +4519,30 @@ const AI = (QI) => {
   function restoreGame() {
     let data = null;
     try { data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (err) { data = null; }
-    if (!data || data.v !== 1 || !data.game || !data.game.pieces) return false;
-    if (Object.keys(data.game.pieces).length !== 50) { clearSave(); return false; }
+    if (!data || (data.v !== 1 && data.v !== 2) || !data.game || !data.game.pieces) return false;
+    const pieceCount = Object.keys(data.game.pieces).length;
+    if (pieceCount < 2 || pieceCount > 50) { clearSave(); return false; }
     const turnOk = data.game.turn === 'red' || data.game.turn === 'blue';
     if (!turnOk) { clearSave(); return false; }
 
     S.gameId += 1;
-    S.game = data.game;
-    S.initial = data.initial || { pieces: { ...data.game.pieces }, turn: data.game.turn };
+    // сохранения версии 1 сделаны до правила раскрытия флага — доигрываем по старым правилам
+    const reveal = data.v >= 2;
+    const normalize = st => ({
+      pieces: { ...st.pieces },
+      turn: st.turn,
+      flagShown: Object.assign({ red: false, blue: false }, reveal ? st.flagShown : null),
+      flagReveal: reveal && st.flagReveal !== false,
+    });
+    S.game = normalize(data.game);
+    S.initial = data.initial ? normalize(data.initial) : normalize({ pieces: data.game.pieces, turn: data.game.turn });
     S.notes = new Map(data.notes || []);
     S.revealed = new Set(data.revealed || []);
     S.fallen = data.fallen || { red: [], blue: [] };
     S.movedIds = new Set(data.movedIds || []);
     S.turnedIds = new Set(data.turnedIds || []);
     S.log = (data.log || []).map(e => ({ html: e.html, cls: e.cls, moveIdx: e.moveIdx }));
-    S.states = data.states || [];
+    S.states = (data.states || []).map(normalize);
     S.hist = [];
     S.lastMove = data.lastMove || null;
     S.lastMoveInfo = data.lastMoveInfo || null;
@@ -4501,7 +4571,7 @@ const AI = (QI) => {
     for (const [side, placement] of [['red', redPlacement], ['blue', bluePlacement]]) {
       for (const sq in placement) pieces[sq] = { id: ++id, side, type: placement[sq] };
     }
-    return { pieces, turn: 'red' };
+    return { pieces, turn: 'red', flagShown: { red: false, blue: false }, flagReveal: true };
   }
 
   // Кнопка «Начать партию»: в игре с компьютером — сразу, вдвоём — по шагам расстановки.
@@ -4553,7 +4623,12 @@ const AI = (QI) => {
     S.phase = 'play';
     S.sel = null; S.moves = []; S.hist = [];
     S.states = [];
-    S.initial = { pieces: { ...S.game.pieces }, turn: S.game.turn };
+    S.initial = {
+      pieces: { ...S.game.pieces },
+      turn: S.game.turn,
+      flagShown: { ...(S.game.flagShown || {}) },
+      flagReveal: S.game.flagReveal !== false,
+    };
     S.notes = new Map(); S.revealed = new Set();
     S.fallen = { red: [], blue: [] };
     S.movedIds = new Set(); S.turnedIds = new Set();
@@ -4704,7 +4779,12 @@ const AI = (QI) => {
     drawTrail(path);
 
     const snapshot = {
-      game: { pieces: { ...before.pieces }, turn: before.turn },
+      game: {
+        pieces: { ...before.pieces },
+        turn: before.turn,
+        flagShown: { ...(before.flagShown || {}) },
+        flagReveal: before.flagReveal !== false,
+      },
       notes: new Map(S.notes),
       revealed: new Set(S.revealed),
       fallen: { red: [...S.fallen.red], blue: [...S.fallen.blue] },
@@ -4733,7 +4813,12 @@ const AI = (QI) => {
 
     S.hist.push(snapshot);
     S.game = ev.state;
-    S.states.push({ pieces: { ...ev.state.pieces }, turn: ev.state.turn });
+    S.states.push({
+      pieces: { ...ev.state.pieces },
+      turn: ev.state.turn,
+      flagShown: { ...(ev.state.flagShown || {}) },
+      flagReveal: ev.state.flagReveal !== false,
+    });
     S.lastMove = { from: ev.from, to: ev.to };
     S.lastMoveInfo = {
       from: ev.from, to: ev.to, path,
@@ -4782,6 +4867,11 @@ const AI = (QI) => {
       if (ev.result === 'defender' && ev.defender === 'dilei') S.revealed.add(ev.defenderId);
     }
     learnFromEvent(ev);
+    for (const fs of ev.flagRevealed || []) {
+      addLog(() => L(`Главком ${sideGen(fs)} погиб — флаг раскрыт.`,
+        `${sideGen(fs)} commander died — the flag is revealed.`,
+        `${sideGen(fs)}司令阵亡——军旗位置已公开。`), 'win', S.states.length - 1);
+    }
 
     if (ev.winner) {
       endGame(ev);

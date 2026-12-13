@@ -46,7 +46,10 @@ function checkPublicView(state, label) {
       const p = view.pieces[k];
       if (!p) continue;
       if (p.side === side) ok(!!p.type, label + ': свои фигуры видны целиком');
-      else ok(p.type == null, label + ': чужие фигуры закрыты');
+      else {
+        const flagOpen = p.type === 'junqi' && (state.flagShown || {})[p.side];
+        ok(p.type == null || flagOpen, label + ': чужие фигуры закрыты');
+      }
     }
   }
 }
@@ -112,7 +115,8 @@ for (let seed = 1; seed <= 50; seed++) {
     const view = QI.publicView(state, side, new Set());
     const own = Object.values(view.pieces).filter(p => p && p.side === side);
     ok(own.every(p => p.type), 'срез #' + seed + ': свои фигуры открыты');
-    ok(Object.values(view.pieces).filter(p => p && p.side !== side).every(p => p.type == null),
+    ok(Object.values(view.pieces).filter(p => p && p.side !== side)
+      .every(p => p.type == null || (p.type === 'junqi' && (state.flagShown || {})[p.side])),
       'срез #' + seed + ': чужие закрыты');
   }
 }

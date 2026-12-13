@@ -65,18 +65,29 @@ try {
   ok(await evaluate(humanMove), 'второй ход человека');
   ok(await waitFor(`window.__junqi.S.game.turn === 'red' && !window.__junqi.S.busy`, 8000), 'ИИ ответил снова');
 
-  const before = await evaluate(`({ position: ${POSITION}, turn: window.__junqi.S.game.turn, moves: window.__junqi.S.hist.length, phase: window.__junqi.S.phase })`);
+  const before = await evaluate(`({ position: ${POSITION}, pieces: Object.keys(window.__junqi.S.game.pieces).length, turn: window.__junqi.S.game.turn, moves: window.__junqi.S.hist.length, phase: window.__junqi.S.phase })`);
   const saved = await evaluate(`(() => {
     const raw = localStorage.getItem('junqi.save');
     if (!raw) return null;
     const d = JSON.parse(raw);
-    return { v: d.v, pieces: Object.keys(d.game.pieces).length, turn: d.game.turn, visibility: d.visibility, log: d.log.length, states: (d.states || []).length };
+    return {
+      v: d.v,
+      pieces: Object.keys(d.game.pieces).length,
+      turn: d.game.turn,
+      visibility: d.visibility,
+      flagReveal: d.game.flagReveal,
+      flagShown: d.game.flagShown,
+      log: d.log.length,
+      states: (d.states || []).length,
+    };
   })()`);
   ok(!!saved, 'партия сохранена в localStorage');
-  eq(saved.v, 1, 'версия сохранения');
-  eq(saved.pieces, 50, 'в сохранении 50 фигур');
+  eq(saved.v, 2, 'версия сохранения');
+  eq(saved.pieces, before.pieces, 'в сохранении все фигуры текущей позиции');
   eq(saved.turn, before.turn, 'сохранён тот же ход');
   eq(saved.visibility, 'referee', 'по умолчанию сохраняется закрытый режим');
+  eq(saved.flagReveal, true, 'в новой партии включено раскрытие флага');
+  eq(saved.flagShown, { red: false, blue: false }, 'флаги ещё не раскрыты');
   ok(saved.log > 0, 'сохранён журнал: ' + saved.log);
   ok(saved.states > 0, 'сохранена история для разбора: ' + saved.states);
 
@@ -88,12 +99,31 @@ try {
   eq(after.position, before.position, 'позиция восстановлена полностью');
   eq(after.turn, before.turn, 'очередь хода восстановлена');
   eq(await evaluate(`document.getElementById('visibility').value`), 'referee', 'режим восстановлен в селекте');
+  eq(await evaluate(`window.__junqi.S.game.flagReveal`), true, 'правило флага восстановлено');
   const logText = await evaluate(`document.getElementById('log').textContent`);
   ok(/восстановлена/i.test(logText), 'в журнале есть сообщение о восстановлении');
 
   // 3. партия продолжается: ход человека и ответ ИИ
   ok(await evaluate(humanMove), 'после восстановления можно ходить');
   ok(await waitFor(`window.__junqi.S.game.turn === 'red' && !window.__junqi.S.busy`, 8000), 'ИИ отвечает в восстановленной партии');
+
+  // 3а. сохранение версии 1 (до правила флага) доигрывается по старым правилам
+  await evaluate(`(() => {
+    window.__junqi.S.phase = 'setup'; // не даём pagehide перезаписать сохранение
+    const d = JSON.parse(localStorage.getItem('junqi.save'));
+    d.v = 1;
+    delete d.game.flagReveal;
+    delete d.game.flagShown;
+    for (const st of d.states || []) { delete st.flagReveal; delete st.flagShown; }
+    if (d.initial) { delete d.initial.flagReveal; delete d.initial.flagShown; }
+    localStorage.setItem('junqi.save', JSON.stringify(d));
+    return true;
+  })()`);
+  await send('Page.reload');
+  await sleep(800);
+  ok(await waitFor(`window.__junqi.S && window.__junqi.S.phase === 'play'`, 10000), 'старое сохранение открылось');
+  eq(await evaluate(`window.__junqi.S.game.flagReveal`), false, 'старая партия играет без раскрытия флага');
+  eq(await evaluate(`window.__junqi.S.game.flagShown`), { red: false, blue: false }, 'флаги старой партии скрыты');
 
   // 4. новая партия очищает сохранение
   await evaluate(`document.getElementById('btn-new').click(), true`);

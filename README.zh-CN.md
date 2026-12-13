@@ -65,9 +65,10 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 
 | | |
 |---|---|
-| **规则** | 5×12 棋盘、25 枚棋子、营地、大本营、铁路，只有工兵能转弯，按等级吃子 |
+| **规则** | 5×12 棋盘（格子 3:2，整盘 5:8）、25 枚长方形棋子、营地、大本营、铁路，只有工兵能转弯，按等级吃子 |
 | **隐藏信息** | 对手棋子为盾牌；「暗棋（阵亡亮子）」会揭示阵亡棋子与触发的地雷，「暗棋」则不揭示；`≥N` 标记记录战斗推断 |
 | **游戏模式** | 明棋、暗棋（阵亡亮子）（会揭示损失）与暗棋（默认：交战后也不公开身份） |
+| **司令阵亡** | 公开该方军旗：对手看到大本营和军旗本身；双方司令同时阵亡则两面军旗都公开 |
 | **电脑** | 四档难度（最多 8 个半步），诚实搜索（不偷看），在 Web Worker 中计算 |
 | **提示** | AI 只根据公开局面给出走法建议，不泄露对手棋子身份 |
 | **续玩** | 未完成的对局会保存，刷新后自动恢复 |
@@ -89,6 +90,7 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 - **营地**保护其中的棋子；进入**大本营**的棋子不能再移动。
 - **战斗**：大吃小，同级同归于尽；炸弹与任何棋子同归于尽；只有工兵能排雷（炸弹与地雷同时消失）。
 - **胜利**：夺得军旗，或对手无棋可走。
+- **司令阵亡**：向对手公开本方军旗，暗棋模式也不例外；双方司令同时阵亡则两面军旗都公开。
 
 兵种与图标见 [docs/rules.md](docs/rules.md)（俄文）。
 
@@ -198,7 +200,8 @@ node tests/pwa.test.mjs          # 35 项：network-first、更新提示、真�
 node tests/i18n.test.mjs         # 37 项：俄语与英语界面及游戏模式
 node tests/zh.test.mjs           # 36 项：简体中文、游戏模式、三种棋子显示、手机适配
 node tests/ai-worker.test.mjs    # 20 项：Web Worker 中的电脑，取消过期任务
-node tests/save.test.mjs         # 26 项：未完成对局及其模式的保存与恢复
+node tests/save.test.mjs         # 32 项：对局、模式与军旗公开的保存与恢复
+node tests/flag.test.mjs         # 15 项：司令阵亡后界面公开军旗
 node tests/hint.test.mjs         # 20 项：不泄露对手棋子身份的提示
 node tests/a11y.test.mjs         # 18 项：角色、标签、键盘
 node tests/security.test.mjs     # 38 项：服务器限流、Origin、HSTS

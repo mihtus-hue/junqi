@@ -3,7 +3,7 @@
 export const GLYPHS = (TYPE, ZH_NAMES) => {
   'use strict';
 
-  // Традиционные обозначения 军棋: два иероглифа столбиком, как на настоящих фигурах.
+  // Традиционные обозначения 军棋: два иероглифа в строку, как на прямоугольных фишках.
   const HANZI = ZH_NAMES || {
     siling: '司令', junzhang: '军长', shizhang: '师长', lvzhang: '旅长',
     tuanzhang: '团长', yingzhang: '营长', lianzhang: '连长', paizhang: '排长',
@@ -50,10 +50,10 @@ export const GLYPHS = (TYPE, ZH_NAMES) => {
   // Лицевая сторона фигуры: крупная цифра старшинства и значки под ней.
   function rankSVG(type) {
     const meta = TYPE[type];
-    return '<svg viewBox="0 0 100 100" aria-hidden="true">'
-      + `<text x="50" y="48" text-anchor="middle" dominant-baseline="central" font-size="58" font-weight="700"`
+    return '<svg viewBox="0 0 150 100" aria-hidden="true">'
+      + `<text x="75" y="43" text-anchor="middle" dominant-baseline="central" font-size="64" font-weight="700"`
       + ' font-family="Segoe UI,Arial,sans-serif" fill="currentColor">' + meta.v + '</text>'
-      + insigniaGroup(meta.ins, 86)
+      + '<g transform="translate(15 -12) scale(1.2)">' + insigniaGroup(meta.ins, 84) + '</g>'
       + '</svg>';
   }
 
@@ -61,7 +61,8 @@ export const GLYPHS = (TYPE, ZH_NAMES) => {
   function insigniaFace(type) {
     const meta = TYPE[type];
     if (!meta.ins) return '';
-    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + insigniaGroup(meta.ins, 50) + '</svg>';
+    return '<svg viewBox="0 0 150 100" aria-hidden="true">'
+      + '<g transform="translate(15 -10) scale(1.2)">' + insigniaGroup(meta.ins, 50) + '</g></svg>';
   }
 
   function hanziFace(type) {

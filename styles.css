@@ -32,7 +32,7 @@
   .board{
     position:relative;
     height:min(76vh, 820px);
-    width:calc(min(76vh, 820px) * 5 / 12);
+    width:calc(min(76vh, 820px) * 5 / 8);
     background:var(--board-bg);
     border:1px solid var(--board-edge);
     border-radius:14px;
@@ -44,11 +44,11 @@
   .board svg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .board svg.trail{pointer-events:none}
   .board line{stroke-linecap:round}
-  .road{stroke:var(--road);stroke-width:2.2}
-  .rail{stroke:var(--rail);stroke-width:8.5}
-  .rail-gap{stroke:var(--board-bg);stroke-width:2.8}
-  .pass{stroke:rgba(201,162,39,.55);stroke-width:3;stroke-dasharray:9 11}
-  .trail-line{fill:none;stroke:rgba(255,215,102,.75);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 7}
+  .road{stroke:var(--road);stroke-width:2}
+  .rail{stroke:var(--rail);stroke-width:7.4}
+  .rail-gap{stroke:var(--board-bg);stroke-width:2.5}
+  .pass{stroke:rgba(201,162,39,.55);stroke-width:2.8;stroke-dasharray:9 11}
+  .trail-line{fill:none;stroke:rgba(255,215,102,.75);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:7 7}
 
   .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(12,1fr)}
   .cell{position:relative;display:flex;align-items:center;justify-content:center;cursor:default}
@@ -59,7 +59,7 @@
   }
   @keyframes hintPulse{0%,100%{opacity:.45}50%{opacity:.95}}
   .cell.camp::before{
-    content:'';position:absolute;width:72%;aspect-ratio:1;border-radius:50%;
+    content:'';position:absolute;height:88%;aspect-ratio:1;border-radius:50%;
     border:1.6px solid rgba(201,162,39,.5);background:rgba(201,162,39,.09);
   }
   .cell.hq::before{
@@ -96,11 +96,12 @@
     box-shadow:0 2px 6px var(--shade), inset 0 1px 0 rgba(255,255,255,.22);
   }
   .piece .face{position:absolute;inset:2% 0}
-  .piece .face svg,.piece .sym svg{display:block;width:100%;height:100%}
-  .piece .sym{position:absolute;inset:12%}
+  .piece .face svg{display:block;width:100%;height:100%}
+  .piece .sym{position:absolute;inset:5% 0;display:flex;align-items:center;justify-content:center}
+  .piece .sym svg{display:block;height:100%;width:auto}
   .piece .hanzi{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    line-height:.95;font-weight:700;font-size:calc(var(--u) * 7.6);color:inherit;
+    display:flex;flex-direction:row;align-items:center;justify-content:center;gap:calc(var(--u) * .5);
+    line-height:1;font-weight:700;font-size:calc(var(--u) * 5.6);color:inherit;
     font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
   }
   .piece .hanzi b{font-weight:700}
@@ -109,8 +110,8 @@
   .piece.back{background:linear-gradient(180deg,#3d4b5b,#242e39);border:1px solid #4d5f72}
   .piece.back.red-tint{background:linear-gradient(180deg,#4b2c26,#2b1915);border-color:#6d3c31}
   .piece.back.blue-tint{background:linear-gradient(180deg,#243a4e,#141f2b);border-color:#345271}
-  .piece .back-mark{position:absolute;inset:14%;color:#c8d6e5;opacity:.8}
-  .piece .back-mark svg{display:block;width:100%;height:100%}
+  .piece .back-mark{position:absolute;inset:8% 0;display:flex;align-items:center;justify-content:center;color:#c8d6e5;opacity:.8}
+  .piece .back-mark svg{display:block;height:100%;width:auto}
   .piece.revealed{box-shadow:0 0 0 2px rgba(201,162,39,.5), 0 2px 6px var(--shade)}
   .cell.sel .piece{box-shadow:0 0 0 3px #ffd766, 0 0 20px rgba(255,215,102,.6)}
 
@@ -124,7 +125,7 @@
   .ghost{position:absolute;left:0;top:0;z-index:6;pointer-events:none;will-change:transform;opacity:.98}
 
   /* ---------- павшие ---------- */
-  .fallen{display:flex;flex-direction:column;gap:4px;width:100%;max-width:calc(min(76vh, 820px) * 5 / 12 + 120px)}
+  .fallen{display:flex;flex-direction:column;gap:4px;width:100%;max-width:calc(min(76vh, 820px) * 5 / 8 + 120px)}
   .fallen .row{display:flex;align-items:center;gap:4px;min-height:26px;flex-wrap:wrap}
   .fallen .tag{font-size:11px;color:var(--muted);width:44px;flex:0 0 auto}
   .fallen .mini{
@@ -260,7 +261,7 @@
   @media (max-width:860px) and (orientation:portrait){
     .app{
       --chrome:196px;
-      --board-min:200px;
+      --board-min:240px;
       padding:calc(4px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom));
       gap:6px;
     }
@@ -277,9 +278,9 @@
     .board-col{width:100%;min-width:0;gap:6px}
     .board{
       height:auto;
-      width:clamp(var(--board-min), calc((100dvh - var(--chrome)) * 5 / 12), 100%);
+      width:clamp(var(--board-min), calc((100dvh - var(--chrome)) * 5 / 8), 100%);
       max-width:100%;
-      aspect-ratio:5 / 12;
+      aspect-ratio:5 / 8;
     }
     .panel{width:100%;max-width:none;min-width:0;flex:0 0 auto;gap:8px}
     .fallen{max-width:none;width:100%}
@@ -313,7 +314,7 @@
     .board-col{flex:0 0 auto;width:auto;gap:6px}
     .board{
       height:clamp(320px, calc(100dvh - 52px), 900px);
-      width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12);
+      width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 8);
     }
     .panel{
       flex:1 1 auto;max-width:420px;min-width:220px;
@@ -321,8 +322,8 @@
     }
     .card.controls{display:flex;flex-direction:column;gap:8px}
     .card.controls .btns{order:-1}
-    .fallen{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12 + 100px)}
-    .hint{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 12 + 60px)}
+    .fallen{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 8 + 100px)}
+    .hint{max-width:calc(clamp(320px, calc(100dvh - 52px), 900px) * 5 / 8 + 60px)}
   }
 
   @media (max-width:1100px) and (orientation:landscape) and (display-mode:standalone){
@@ -341,7 +342,7 @@
     .hint{display:none}
     .board{
       height:clamp(300px, calc(100dvh - 30px), 900px);
-      width:calc(clamp(300px, calc(100dvh - 30px), 900px) * 5 / 12);
+      width:calc(clamp(300px, calc(100dvh - 30px), 900px) * 5 / 8);
     }
     .panel{max-height:calc(100dvh - 30px)}
   }
@@ -352,7 +353,7 @@
   }
 
   @media (max-width:860px) and (orientation:portrait) and (max-height:700px){
-    .app{--board-min:170px}
+    .app{--board-min:230px}
     .fallen,.status-card .pills{display:none}
     button{min-height:36px;padding:6px 9px;font-size:12px}
     .card.controls .btns{gap:6px}
