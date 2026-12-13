@@ -68,7 +68,7 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 | **规则** | 5×12 棋盘、25 枚棋子、营地、大本营、铁路，只有工兵能转弯，按等级吃子 |
 | **暗棋** | 对手棋子为盾牌；阵亡棋子会揭示，触发的地雷同样；`≥N` 标记记录战斗推断 |
 | **显示模式** | 暗棋（默认）、明棋（学习用）、裁判（连阵亡也不揭示） |
-| **电脑** | 三档难度，诚实的搜索（PIMC，不偷看），满盘约 0.1 秒一步 |
+| **电脑** | 四档难度（最多 8 个半步），诚实搜索（不偷看），在 Web Worker 中计算 |
 | **阵型** | 16 种：14 种固定阵型，加「多样布阵」和「沿用上局」；可保存自己的阵型并交换代码 |
 | **双人同屏** | 分步布阵、不透明遮挡、交接后回放对手的走法 |
 | **联网** | 房间号与链接、服务器校验、走棋计时、断线重连、认输、再来一局、SQLite 存档 |
@@ -115,8 +115,19 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 ## 电脑对手
 
 电脑**不会偷看**：它拿到的局面与人类相同——己方棋子完整，对手棋子为暗牌。
-未知棋子会被多次补全并取平均（PIMC）：局面评估、negamax 加 alpha-beta 剪枝、
-最多 4 个半步、每步 8 次采样。详见 [docs/ai.md](docs/ai.md)（俄文）。
+此外它只知道公开信息：哪枚棋子走过、哪枚在铁路上转过弯（那一定是工兵）。
+未知棋子会被补成若干合理局面（PIMC），每个局面用 quiescence、置换表和逐层加深搜索，
+选步时还考虑风险（CVaR），而不只看平均值。
+
+| 难度 | 说明 | 每步时间 |
+|---|---|---|
+| 新手 | 深度 1，一个局面，会故意犯错 | 最多 60 毫秒 |
+| 中级 | 深度 2，三个局面，quiescence | 最多 120 毫秒 |
+| 高级 | 最多 5 个半步，六个局面，考虑风险 | 最多 250 毫秒 |
+| 专家 | 最多 8 个半步，六个局面，更长预算与更深 quiescence | 最多 600 毫秒 |
+
+搜索在 Web Worker 中运行，专家难度也不会卡住界面。棋力用与 3.6.0 版本的自动对局衡量
+（`tests/bench/match.mjs`），结果见 3.7.0 版本说明。详见 [docs/ai.md](docs/ai.md)（俄文）。
 
 ## 双人同屏
 
@@ -181,7 +192,8 @@ node tests/online-ui.test.mjs    # 25 项：联网客户端、二维码与中文
 node tests/mobile.test.mjs       # 15 项：手机布局、触摸、横屏
 node tests/pwa.test.mjs          # 25 项：manifest、Service Worker、真实离线刷新
 node tests/i18n.test.mjs         # 29 项：俄语与英语界面
-node tests/zh.test.mjs           # 26 项：简体中文、三种棋子显示、手机适配
+node tests/zh.test.mjs           # 28 项：简体中文、三种棋子显示、手机适配
+node tests/ai-worker.test.mjs    # 14 项：Web Worker 中的电脑，界面不卡顿
 ```
 
 CI 在每次推送和 PR 时运行无头套件；徽章在页面顶部。

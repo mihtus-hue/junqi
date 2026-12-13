@@ -1,0 +1,273 @@
+{
+  "summary": {
+    "label": "expert vs hard (same engine)",
+    "games": 16,
+    "budgetMs": 120,
+    "old": {
+      "path": "ai.js",
+      "level": "hard",
+      "wins": 8,
+      "avgMs": 88.7
+    },
+    "new": {
+      "path": "ai.js",
+      "level": "expert",
+      "wins": 2,
+      "avgMs": 83
+    },
+    "draws": 6,
+    "scoreNew": 0.313,
+    "winrateNew": 0.2,
+    "avgMoves": 243,
+    "maxMs": {
+      "old": 113,
+      "new": 142
+    },
+    "illegalMoves": 0,
+    "engineErrors": 0,
+    "elapsedSec": 312.7,
+    "seed": 1
+  },
+  "results": [
+    {
+      "winner": null,
+      "moves": 500,
+      "oldIsRed": true,
+      "time": {
+        "old": 54.788537999999974,
+        "new": 50.39798599999999
+      },
+      "maxTime": {
+        "old": 112.79790000000003,
+        "new": 123.2832
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": null,
+      "moves": 500,
+      "oldIsRed": false,
+      "time": {
+        "old": 65.9537824,
+        "new": 99.4848411999997
+      },
+      "maxTime": {
+        "old": 111.70100000000093,
+        "new": 112.12510000000475
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": null,
+      "moves": 500,
+      "oldIsRed": true,
+      "time": {
+        "old": 74.83521560000017,
+        "new": 70.83671120000014
+      },
+      "maxTime": {
+        "old": 111.8573000000033,
+        "new": 120.53560000000289
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "blue",
+      "moves": 74,
+      "oldIsRed": false,
+      "time": {
+        "old": 91.85014324324328,
+        "new": 87.36137837837718
+      },
+      "maxTime": {
+        "old": 112.56029999999737,
+        "new": 136.01750000000175
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": null,
+      "moves": 500,
+      "oldIsRed": true,
+      "time": {
+        "old": 79.09501439999987,
+        "new": 64.55443640000047
+      },
+      "maxTime": {
+        "old": 111.99109999999928,
+        "new": 111.24469999999565
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "blue",
+      "moves": 92,
+      "oldIsRed": false,
+      "time": {
+        "old": 93.29269130434841,
+        "new": 87.25568913043737
+      },
+      "maxTime": {
+        "old": 112.77030000000377,
+        "new": 129.7117000000144
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": null,
+      "moves": 500,
+      "oldIsRed": true,
+      "time": {
+        "old": 90.15096159999992,
+        "new": 95.74772319999977
+      },
+      "maxTime": {
+        "old": 112.50690000000759,
+        "new": 125.23829999999725
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "blue",
+      "moves": 112,
+      "oldIsRed": false,
+      "time": {
+        "old": 94.1977196428561,
+        "new": 81.79818928571227
+      },
+      "maxTime": {
+        "old": 112.13790000000154,
+        "new": 129.17170000000624
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": null,
+      "moves": 500,
+      "oldIsRed": true,
+      "time": {
+        "old": 105.96813279999967,
+        "new": 82.64132720000052
+      },
+      "maxTime": {
+        "old": 112.1471999999776,
+        "new": 120.55839999997988
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "red",
+      "moves": 81,
+      "oldIsRed": false,
+      "time": {
+        "old": 98.47524499999781,
+        "new": 89.87164390244146
+      },
+      "maxTime": {
+        "old": 112.03100000001723,
+        "new": 124.70130000001518
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "red",
+      "moves": 33,
+      "oldIsRed": true,
+      "time": {
+        "old": 97.49816470587393,
+        "new": 93.11059374999968
+      },
+      "maxTime": {
+        "old": 111.96909999998752,
+        "new": 141.86609999998473
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "blue",
+      "moves": 80,
+      "oldIsRed": false,
+      "time": {
+        "old": 99.88027249999868,
+        "new": 86.13177250000444
+      },
+      "maxTime": {
+        "old": 112.59529999998631,
+        "new": 121.71399999997811
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "red",
+      "moves": 205,
+      "oldIsRed": true,
+      "time": {
+        "old": 84.66394563106701,
+        "new": 81.54719705882313
+      },
+      "maxTime": {
+        "old": 112.25950000004377,
+        "new": 134.9672000000137
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "red",
+      "moves": 27,
+      "oldIsRed": false,
+      "time": {
+        "old": 93.3970769230733,
+        "new": 93.43851428570841
+      },
+      "maxTime": {
+        "old": 112.33419999998296,
+        "new": 139.0981000000029
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "red",
+      "moves": 99,
+      "oldIsRed": true,
+      "time": {
+        "old": 97.68697200000635,
+        "new": 80.7644836734624
+      },
+      "maxTime": {
+        "old": 112.13689999998314,
+        "new": 130.81380000000354
+      },
+      "illegal": 0,
+      "errors": 0
+    },
+    {
+      "winner": "blue",
+      "moves": 82,
+      "oldIsRed": false,
+      "time": {
+        "old": 97.28359756097566,
+        "new": 82.64265365853889
+      },
+      "maxTime": {
+        "old": 111.7265999999945,
+        "new": 117.96830000000773
+      },
+      "illegal": 0,
+      "errors": 0
+    }
+  ]
+}

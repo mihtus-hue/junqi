@@ -27,14 +27,25 @@ function check(cond, label) {
 
 function choose(name, st, side = 'red', level = 'hard', opts = {}) {
   const t0 = Date.now();
-  const mv = ai.chooseMove({ view: opts.view || viewOf(st, side), side, level, rng, notes: opts.notes || null });
+  // в тестовых позициях армии неполные: недостающие фигуры считаем известными погибшими
+  const deadKnown = [];
+  const enemy = side === 'red' ? 'blue' : 'red';
+  const present = {};
+  for (const p of Object.values(st.pieces)) if (p.side === enemy) present[p.type] = (present[p.type] || 0) + 1;
+  for (const t of QI.ORDER) {
+    for (let i = present[t] || 0; i < QI.TYPE[t].n; i++) deadKnown.push(t);
+  }
+  const mv = ai.chooseMove({
+    view: opts.view || viewOf(st, side), side, level, rng,
+    notes: opts.notes || null, deadKnown,
+  });
   console.log(`${name}: ${QI.cellName(mv.from)}→${QI.cellName(mv.to)}  (${Date.now() - t0} ms)`);
   return mv;
 }
 
 /* 1. Сапёр рядом с известной миной — снимает её */
 const mineBoard = [
-  [12, 2, 'junqi', 'red'], [12, 1, 'dilei', 'red'], [11, 2, 'tuanzhang', 'red'], [9, 1, 'lianzhang', 'red'],
+  [12, 2, 'junqi', 'red'], [12, 1, 'dilei', 'red'], [10, 3, 'paizhang', 'red'], [9, 3, 'lianzhang', 'red'],
   [5, 4, 'gongbing', 'red'],
   [1, 2, 'junqi', 'blue'], [1, 1, 'dilei', 'blue'], [5, 5, 'dilei', 'blue'],
   [2, 1, 'tuanzhang', 'blue'], [3, 2, 'lianzhang', 'blue'], [4, 1, 'paizhang', 'blue'],
@@ -82,6 +93,7 @@ const mineBoard = [
   const st = state([
     [12, 2, 'junqi', 'red'], [12, 1, 'dilei', 'red'], [7, 1, 'shizhang', 'red'], [9, 5, 'lianzhang', 'red'],
     [1, 2, 'junqi', 'blue'], [1, 1, 'dilei', 'blue'], [7, 2, 'yingzhang', 'blue'], [4, 3, 'tuanzhang', 'blue'],
+    [2, 2, 'siling', 'blue'],
   ]);
   const mv = choose('съесть майора', st);
   check(mv.from === QI.idx(7, 1) && mv.to === QI.idx(7, 2), 'комдив берёт майора');
@@ -140,6 +152,85 @@ const mineBoard = [
   const t1 = Date.now();
   ai.chooseMove({ view, side: 'red', level: 'easy', rng });
   check(Date.now() - t1 < 300, 'новичок отвечает быстро');
+}
+
+/* 10. Четыре уровня различаются бюджетом и глубиной */
+{
+  const levels = Object.keys(ai.LEVELS);
+  check(levels.length === 4, 'четыре уровня: ' + levels.join(', '));
+  const cfg = l => ai.LEVELS[l];
+  check(cfg('easy').budgetMs < cfg('medium').budgetMs
+    && cfg('medium').budgetMs < cfg('hard').budgetMs
+    && cfg('hard').budgetMs < cfg('expert').budgetMs, 'бюджеты растут от новичка к эксперту');
+  check(cfg('easy').maxDepth <= cfg('medium').maxDepth
+    && cfg('medium').maxDepth < cfg('hard').maxDepth
+    && cfg('hard').maxDepth < cfg('expert').maxDepth, 'глубина растёт от новичка к эксперту');
+}
+
+/* 11. История движения: ходившая фигура не может быть миной или флагом */
+{
+  const st = state(mineBoard);
+  const view = viewOf(st, 'red', false);
+  const movedId = view.pieces[QI.idx(5, 5)].id;
+  const belief = ai.__debug.boardFromView(view, 'red', [], null,
+    { movedIds: new Set([movedId]), turnedIds: new Set() }, rng);
+  let mineAtMoved = 0;
+  let flagAtMoved = 0;
+  const code = b => {
+    const c = b[QI.idx(5, 5)];
+    return QI.ORDER[c > 12 ? c - 13 : c - 1];
+  };
+  for (let k = 0; k < 60; k++) {
+    const t = code(belief.sample());
+    if (t === 'dilei') mineAtMoved++;
+    if (t === 'junqi') flagAtMoved++;
+  }
+  check(mineAtMoved === 0, 'ходившая фигура не назначается миной');
+  check(flagAtMoved === 0, 'ходившая фигура не назначается флагом');
+}
+
+/* 12. История поворота на рельсах: только сапёр */
+{
+  const st = state(mineBoard);
+  const view = viewOf(st, 'red', false);
+  const turnedId = view.pieces[QI.idx(5, 5)].id;
+  const belief = ai.__debug.boardFromView(view, 'red', [], null,
+    { movedIds: new Set([turnedId]), turnedIds: new Set([turnedId]) }, rng);
+  let allEngineers = true;
+  for (let k = 0; k < 40; k++) {
+    const c = belief.sample()[QI.idx(5, 5)];
+    const t = QI.ORDER[c > 12 ? c - 13 : c - 1];
+    if (t !== 'gongbing') allEngineers = false;
+  }
+  check(allEngineers, 'повернувшая на рельсах фигура — сапёр');
+}
+
+/* 13. Эксперт: легальный ход и укладывается в бюджет */
+{
+  let st = QI.createGame(rng);
+  for (let i = 0; i < 10; i++) {
+    const ms = QI.allMoves(st, st.turn);
+    st = QI.applyMove(st, ms[Math.floor(rng() * ms.length)]).state;
+  }
+  const view = QI.publicView(st, 'red', new Set());
+  const t0 = Date.now();
+  const mv = ai.chooseMove({ view, side: 'red', level: 'expert', rng });
+  const dt = Date.now() - t0;
+  check(!!mv && QI.movesFrom(view, mv.from).some(m => m.to === mv.to), 'эксперт делает легальный ход');
+  check(dt < 1800, `эксперт укладывается в бюджет (${dt} мс)`);
+}
+
+/* 14. Эндшпиль без скрытых фигур: быстрый точный поиск */
+{
+  const open = state([
+    [12, 2, 'junqi', 'red'], [12, 1, 'dilei', 'red'], [7, 1, 'shizhang', 'red'],
+    [1, 2, 'junqi', 'blue'], [1, 1, 'dilei', 'blue'], [7, 2, 'yingzhang', 'blue'],
+  ]);
+  const view = viewOf(open, 'red', true);
+  const t0 = Date.now();
+  const mv = ai.chooseMove({ view, side: 'red', level: 'expert', rng });
+  check(QI.movesFrom(view, mv.from).some(m => m.to === mv.to), 'эндшпиль: ход легален');
+  check(Date.now() - t0 < 1500, 'эндшпиль считается быстро');
 }
 
 console.log(failed === 0 ? '\nИТОГ: все тактические проверки пройдены' : `\nИТОГ: провалов ${failed}`);

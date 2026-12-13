@@ -46,6 +46,8 @@ try {
     legend: document.getElementById('legend').textContent,
     rules: document.querySelector('details.rules summary').textContent,
     stored: localStorage.getItem('junqi.lang'),
+    levels: [...document.querySelectorAll('#level option')].map(o => o.value).join(','),
+    expert: [...document.querySelectorAll('#level option')].find(o => o.value === 'expert').textContent,
   }))()`);
   eq(zh.lang, 'zh-CN', 'язык документа zh-CN');
   eq(zh.sel, 'zh', 'переключатель показывает 简体中文');
@@ -55,6 +57,8 @@ try {
   ok(/司令/.test(zh.legend), 'таблица званий на китайском');
   eq(zh.rules, '规则与模式', 'раздел правил переведён');
   eq(zh.stored, 'zh', 'выбор языка сохранён');
+  eq(zh.levels, 'easy,medium,hard,expert', 'четыре уровня сложности');
+  eq(zh.expert, '专家', 'уровень «эксперт» переведён');
 
   // 3. обозначения фигур: цифры (по умолчанию), иероглифы, значки
   const numeric = await evaluate(`(() => {

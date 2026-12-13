@@ -1,7 +1,7 @@
 // Офлайн-кэш для GitHub Pages и любого другого http(s)-хостинга.
 // Автономный junqi.html работает и без него: из файла service worker не регистрируется.
 
-const CACHE = 'junqi-v3.6.0';
+const CACHE = 'junqi-v3.7.0';
 const ASSETS = [
   './',
   './junqi.html',

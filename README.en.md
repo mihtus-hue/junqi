@@ -57,7 +57,7 @@ Full guide — [docs/server.md](docs/server.md): systemd, nginx, HTTPS, Docker, 
 | **Rules** | 5×12 board, 25 pieces, camps, HQs, railways, only engineers may turn, rank-based combat |
 | **Hidden information** | enemy pieces are shields; dead pieces are revealed, so are triggered mines; `≥N` badges as battle memory |
 | **Visibility** | hidden (default), open for learning, referee — even dead pieces stay closed |
-| **Computer** | three levels, honest search without peeking (PIMC), ~0.1 s per move on a full board |
+| **Computer** | four levels (up to 8 plies), honest search without peeking, runs in a Web Worker |
 | **Setups** | 16 options: 14 schemes plus "varied" and "like last time"; save your own and share codes |
 | **Hotseat** | step-by-step setup, opaque curtain, replay of the opponent's move after the hand-off |
 | **Online** | rooms by code and link, server-side validation, move timer, reconnect, resign, rematch, SQLite archive |
@@ -75,6 +75,25 @@ Full guide — [docs/server.md](docs/server.md): systemd, nginx, HTTPS, Docker, 
 - Victory: capture the flag, or the opponent has no moves.
 
 Details — [docs/rules.md](docs/rules.md) (Russian).
+
+## The computer opponent
+
+The AI **does not peek**: it gets the same view as a human — its own pieces in full, the
+opponent's closed — plus public move history (which piece moved, which one turned on a rail,
+hence an engineer). Unknown pieces are reconstructed as plausible worlds (PIMC); each world is
+searched with quiescence, a transposition table and progressive deepening, and the move is
+chosen with a risk adjustment (CVaR), not only by the mean.
+
+| Level | What it does | Time per move |
+|---|---|---|
+| beginner | depth 1, one world, deliberate mistakes | up to 60 ms |
+| medium | depth 2, three worlds, quiescence | up to 120 ms |
+| hard | up to 5 plies, six worlds, risk-aware | up to 250 ms |
+| expert | up to 8 plies, six worlds, larger budget and deeper quiescence | up to 600 ms |
+
+The search runs in a Web Worker, so the interface stays responsive even on expert. Strength is
+measured by matches against the frozen 3.6.0 version (`tests/bench/match.mjs`); results are in
+the 3.7.0 release notes. Details — [docs/ai.md](docs/ai.md) (Russian).
 
 ## Screenshots
 
@@ -104,7 +123,8 @@ node tests/mobile.test.mjs       # 15 checks: mobile layout, touch, landscape
 node tests/pwa.test.mjs          # 25 checks: manifest, service worker, real offline reload
 node tests/i18n.test.mjs         # 29 checks: Russian and English UI
 node tests/online-ui.test.mjs    # 25 checks: QR invitation and three languages in the online client
-node tests/zh.test.mjs           # 26 checks: Simplified Chinese, three piece notations, mobile layout
+node tests/zh.test.mjs           # 28 checks: Simplified Chinese, three piece notations, mobile layout
+node tests/ai-worker.test.mjs    # 14 checks: AI in a Web Worker, UI stays responsive
 ```
 
 CI runs the headless suite on every push to `main` and on pull requests.
