@@ -207,6 +207,10 @@
   .overlay .box p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
   .overlay .box .btns{justify-content:center}
 
+  /* Ширма для игры вдвоём: полностью непрозрачна, а игровой экран на её время скрыт. */
+  #curtain.overlay{background:var(--bg)}
+  body.shielded .app{visibility:hidden}
+
   .reviewbar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
   .reviewbar .pos{font-variant-numeric:tabular-nums;color:var(--text)}
   .reviewbar button{padding:5px 10px}
@@ -223,7 +227,7 @@
 <div class="app">
   <header class="top">
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
-    <span class="sub">одиночная игра · фигуры соперника скрыты</span>
+    <span class="sub" id="subtitle">одиночная игра · фигуры соперника скрыты</span>
     <div class="top-actions">
       <button id="btn-theme" class="icon-btn" title="Светлая или тёмная тема">◐</button>
     </div>
@@ -1303,6 +1307,7 @@ const AI = (QI) => {
   const $ = id => document.getElementById(id);
   const el = {
     board: $('board'), cells: $('cells'), lines: $('lines'), trail: $('trail'),
+    subtitle: $('subtitle'),
     status: $('status'), turnDot: $('turnDot'), score: $('score'), pills: $('pills'),
     log: $('log'), legend: $('legend'), fallen: $('fallen'), hint: $('hint'),
     mode: $('mode'), level: $('level'), visibility: $('visibility'), setup: $('setup'),
@@ -1397,6 +1402,13 @@ const AI = (QI) => {
     return S.game;
   }
 
+  // Чья сейчас перспектива: в расстановке — того, кто расставляет, в игре вдвоём — чей ход.
+  function viewerSide() {
+    if (S.phase === 'setup') return S.arranger || 'red';
+    if (S.mode === 'duo') return currentGame().turn;
+    return S.human;
+  }
+
   function stateAt(index) {
     if (index < 0) return S.initial || S.game;
     return S.states[index] || S.game;
@@ -1407,33 +1419,27 @@ const AI = (QI) => {
     const vis = S.phase === 'setup' ? el.visibility.value : S.visibility;
     if (vis === 'open') return p.type;
     if (S.phase === 'review') return p.type;
-    if (p.side === S.human) return p.type;
-    if (S.mode === 'duo' && p.side === currentGame().turn) return p.type;
+    if (p.side === viewerSide()) return p.type;
     if (S.revealed.has(p.id)) return p.type;
     return null;
   }
 
-  function isOwnTurnPiece(p) {
-    return p && p.side === S.game.turn;
-  }
-
   /* ---------- знания ---------- */
   function noteFor(id) { return S.notes.get(id); }
-  function setNote(id, note) {
+  function setNote(id, note, owner) {
     const cur = S.notes.get(id) || {};
-    S.notes.set(id, { ...cur, ...note });
+    S.notes.set(id, { ...cur, ...note, for: owner || cur.for });
   }
 
   function learnFromEvent(ev) {
     if (!ev.defenderId) return;
     const atk = ev.piece, def = ev.defender;
     const atkV = TYPE[atk] ? TYPE[atk].v : 0;
-    // защитник выжил — он заведомо старше атакующего (если тот не мина/бомба)
+    // защитник выжил — вывод делает тот, кто атаковал: он знает звание своего атакующего
     if (ev.result === 'defender') {
-      if (def === 'dilei') setNote(ev.defenderId, { mine: true });
-      else if (atkV > 0) setNote(ev.defenderId, { minV: atkV + 1 });
+      if (def === 'dilei') S.revealed.add(ev.defenderId);      // взрыв мины виден всем
+      else if (atkV > 0) setNote(ev.defenderId, { minV: atkV + 1 }, ev.side);
     }
-    // атакующий выжил после боя и остался на доске — о нём знаем, что он старше защитника
     if (ev.result === 'attacker') {
       if (def === 'dilei') S.revealed.add(ev.defenderId);
     }
@@ -1476,11 +1482,11 @@ const AI = (QI) => {
       d.appendChild(lab);
     }
     if (p) {
-      const own = p.side === S.human || (S.mode === 'duo' && p.side === game.turn);
+      const own = p.side === viewerSide();
       const vt = typeVisible(p);
       d.appendChild(pieceNode(p, vt, { own, revealed: !vt ? false : !own }));
       const note = noteFor(p.id);
-      if (note && !own) {
+      if (note && !own && note.for === viewerSide()) {
         const b = document.createElement('span');
         b.className = 'badge' + (note.mine ? ' mine' : '');
         b.textContent = note.mine ? 'мина' : '≥' + note.minV;
@@ -1527,9 +1533,12 @@ const AI = (QI) => {
     const dot = el.turnDot;
     if (S.phase === 'setup') {
       dot.className = 'tdot gold';
-      el.status.textContent = 'Расстановка: щёлкните две свои фигуры, чтобы поменять местами';
+      const duo = el.mode.value === 'duo';
+      el.status.textContent = duo
+        ? `Расстановка: ${SIDE[S.arranger || 'red']} — щёлкните две свои фигуры, чтобы поменять местами`
+        : 'Расстановка: щёлкните две свои фигуры, чтобы поменять местами';
       el.score.textContent = '';
-      el.pills.innerHTML = '';
+      el.pills.innerHTML = duo ? '<span class="pill you">фигуры соперника закрыты</span>' : '';
       return;
     }
     if (S.phase === 'over') {
@@ -1552,7 +1561,7 @@ const AI = (QI) => {
       pills.push(`<span class="pill">вы — красные · ${S.level === 'easy' ? 'новичок' : S.level === 'medium' ? 'средний' : 'сложный'}</span>`);
       if (S.busy) pills.push('<span class="pill think">компьютер думает</span>');
     } else {
-      pills.push(`<span class="pill you">ход ${SIDE_ONE[t]}</span>`);
+      pills.push(`<span class="pill you">ход ${SIDE_ONE[t]} · фигуры соперника закрыты</span>`);
     }
     el.pills.innerHTML = pills.join('');
   }
@@ -1581,6 +1590,9 @@ const AI = (QI) => {
   }
 
   function render() {
+    el.subtitle.textContent = el.mode.value === 'duo'
+      ? 'партия вдвоём · фигуры соперника закрыты'
+      : 'одиночная игра · фигуры соперника скрыты';
     renderBoard();
     renderStatus();
     renderLog();
@@ -1590,6 +1602,13 @@ const AI = (QI) => {
     el.btnShuffle.disabled = S.phase !== 'setup';
     el.btnUndo.disabled = S.phase === 'setup' || !S.hist.length || S.busy;
     el.btnResign.disabled = S.phase !== 'play' || S.busy;
+    if (S.phase === 'setup') {
+      el.btnStart.textContent = el.mode.value === 'duo'
+        ? (S.arranger === 'blue' ? 'Синие готовы — начать' : 'Красные готовы — передать')
+        : 'Начать партию';
+    } else {
+      el.btnStart.textContent = 'Начать партию';
+    }
     el.reviewCard.hidden = S.phase !== 'review';
     if (S.phase === 'review') {
       el.reviewPos.textContent = S.reviewIndex < 0 ? 'стартовая позиция' : `ход ${S.reviewIndex + 1} из ${S.hist.length}`;
@@ -1599,10 +1618,8 @@ const AI = (QI) => {
   }
 
   /* ---------- расстановки ---------- */
-  function setupSquares() { return QI.sideSquares('red'); }
-
-  function makeSetup(kind, rng = Math.random) {
-    const squares = setupSquares();
+  function makeSetup(kind, side = 'red', rng = Math.random) {
+    const squares = QI.sideSquares(side);
     const hqs = squares.filter(QI.isHQ);
     const flagSq = hqs[Math.floor(rng() * hqs.length)];
     const otherHQ = hqs.find(h => h !== flagSq);
@@ -1610,8 +1627,14 @@ const AI = (QI) => {
     const out = {};
     out[flagSq] = 'junqi';
 
-    const backStations = squares.filter(s => !QI.isHQ(s) && [11, 12].includes(QI.rowOf(s)));
-    const aroundHQ = [QI.idx(11, 1), QI.idx(11, 2), QI.idx(11, 3), QI.idx(12, 1), QI.idx(12, 3), otherHQ];
+    const backRows = QI.BACK_ROWS[side];
+    const frontRow = QI.FRONT_ROW[side];
+    const depth = s => (side === 'red' ? 12 - QI.rowOf(s) : QI.rowOf(s) - 1);   // 0 — свой тыл
+
+    const backStations = squares.filter(s => !QI.isHQ(s) && backRows.includes(QI.rowOf(s)));
+    const near = side === 'red' ? 11 : 2;
+    const farthest = side === 'red' ? 12 : 1;
+    const aroundHQ = [QI.idx(near, 1), QI.idx(near, 2), QI.idx(near, 3), QI.idx(farthest, 1), QI.idx(farthest, 3), otherHQ];
 
     const place = (type, sq) => { out[sq] = type; used.add(sq); };
     const free = list => list.filter(s => !used.has(s));
@@ -1623,9 +1646,9 @@ const AI = (QI) => {
     for (const sq of mineCand.slice(0, 3)) place('dilei', sq);
 
     // бомбы: 2 штуки, не в переднем ряду
-    let bombCand = squares.filter(s => !used.has(s) && QI.rowOf(s) !== 7);
+    let bombCand = squares.filter(s => !used.has(s) && QI.rowOf(s) !== frontRow);
     if (kind === 'flank') bombCand.sort((a, b) => (QI.colOf(a) - QI.colOf(b)));
-    else if (kind === 'fortress') bombCand.sort((a, b) => QI.rowOf(b) - QI.rowOf(a));
+    else if (kind === 'fortress') bombCand.sort((a, b) => depth(a) - depth(b));
     else for (let i = bombCand.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [bombCand[i], bombCand[j]] = [bombCand[j], bombCand[i]]; }
     for (const sq of bombCand.slice(0, 2)) place('zhadan', sq);
 
@@ -1636,10 +1659,10 @@ const AI = (QI) => {
 
     const rest = free(squares);
     const key = s => {
-      const r = QI.rowOf(s), c = QI.colOf(s);
-      if (kind === 'flank') return -(c <= 2 ? 40 : 0) - r;           // левый фланг
-      if (kind === 'fortress') return -(Math.abs(c - 3) * 6) - (12 - r) * 2; // ближе к центру и тылу
-      return rng() * 100;                                             // случайно
+      const c = QI.colOf(s);
+      if (kind === 'flank') return (c <= 2 ? 0 : 100) + depth(s);            // левый фланг
+      if (kind === 'fortress') return depth(s) * 2 + Math.abs(c - 3) * 6;    // ближе к центру и тылу
+      return rng() * 100;                                                    // случайно
     };
     if (kind !== 'random') rest.sort((a, b) => key(a) - key(b));
 
@@ -1652,23 +1675,24 @@ const AI = (QI) => {
     return out;
   }
 
-  function applySetupToGame(kind) {
-    const red = makeSetup(kind);
-    for (const k in S.game.pieces) if (S.game.pieces[k].side === 'red') delete S.game.pieces[k];
+  function applySetupToGame(kind, side = S.arranger || 'red') {
+    const placed = makeSetup(kind, side);
+    for (const k in S.game.pieces) if (S.game.pieces[k].side === side) delete S.game.pieces[k];
     let id = 0;
-    for (const k in red) S.game.pieces[k] = { id: 100000 + (++id), side: 'red', type: red[k] };
+    const base = side === 'red' ? 100000 : 200000;
+    for (const k in placed) S.game.pieces[k] = { id: base + (++id), side, type: placed[k] };
     QI.assignIds(S.game.pieces);
     S.sel = null; S.moves = [];
   }
 
-  function setupValidRed() {
+  function setupValid(side) {
     for (const k in S.game.pieces) {
       const p = S.game.pieces[k];
-      if (p.side !== 'red') continue;
+      if (p.side !== side) continue;
       const i = Number(k);
       if (p.type === 'junqi' && !QI.isHQ(i)) return false;
-      if (p.type === 'dilei' && ![11, 12].includes(QI.rowOf(i))) return false;
-      if (p.type === 'zhadan' && QI.rowOf(i) === 7) return false;
+      if (p.type === 'dilei' && !QI.BACK_ROWS[side].includes(QI.rowOf(i))) return false;
+      if (p.type === 'zhadan' && QI.rowOf(i) === QI.FRONT_ROW[side]) return false;
     }
     return true;
   }
@@ -1677,15 +1701,19 @@ const AI = (QI) => {
   function newRound() {
     S.game = QI.createGame();
     S.phase = 'setup';
-    applySetupToGame(el.setup.value);
+    S.mode = el.mode.value;
+    S.arranger = 'red';
+    applySetupToGame(el.setup.value, 'red');
     S.hist = []; S.log = []; S.notes = new Map(); S.revealed = new Set();
     S.fallen = { red: [], blue: [] };
     S.sel = null; S.moves = []; S.busy = false;
     S.lastMove = null; S.reviewIndex = -1;
     S.flashCell = null;
+    S.curtainAction = null;
     el.trail.innerHTML = '';
     el.over.classList.remove('show');
     el.curtain.classList.remove('show');
+    document.body.classList.remove('shielded');
     S.human = 'red';
     S.aiSide = 'blue';
     addLog('Новая расстановка. Можно поменять фигуры местами или выбрать готовую схему.', 'info');
@@ -1697,12 +1725,35 @@ const AI = (QI) => {
     if (S.log.length > 200) S.log.shift();
   }
 
-  function startPlay() {
+  // Кнопка «Начать партию»: в игре с компьютером — сразу, вдвоём — по шагам расстановки.
+  function onStartButton() {
     if (S.phase !== 'setup') return;
-    if (!setupValidRed()) { el.hint.textContent = 'Расстановка нарушает правила — пересоберите её'; return; }
     S.mode = el.mode.value;
     S.level = el.level.value;
     S.visibility = el.visibility.value;
+
+    if (S.mode !== 'duo') {
+      if (!setupValid('red')) { el.hint.textContent = 'Расстановка нарушает правила — пересоберите её'; return; }
+      startPlaying();
+      return;
+    }
+    if (!setupValid(S.arranger)) { el.hint.textContent = 'Расстановка нарушает правила — пересоберите её'; return; }
+    if (S.arranger === 'red') {
+      showCurtain({
+        title: 'Передайте устройство',
+        text: 'Красные расставили фигуры. Передайте устройство синему игроку — он расставит свои и нажмёт «Готово».',
+        action: () => { S.arranger = 'blue'; },
+      });
+    } else {
+      showCurtain({
+        title: 'Передайте устройство',
+        text: 'Синие расставили фигуры. Красные ходят первыми — передайте устройство красному игроку и нажмите «Готово».',
+        action: () => { startPlaying(); },
+      });
+    }
+  }
+
+  function startPlaying() {
     S.phase = 'play';
     S.sel = null; S.moves = []; S.hist = [];
     S.states = [];
@@ -1719,16 +1770,26 @@ const AI = (QI) => {
     addLog(`Партия началась. Фигуры соперника: ${MODE_TITLE[S.visibility]}. Красные ходят первыми.`, 'info');
     if (S.mode === 'ai') addLog(`Соперник — компьютер, уровень «${S.level === 'easy' ? 'новичок' : S.level === 'medium' ? 'средний' : 'сложный'}».`, 'info');
     render();
-    if (S.mode === 'duo') showCurtain();
-    else if (S.game.turn === S.aiSide) scheduleAi();
+    if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
   }
 
   /* ---------- ширма ---------- */
-  function showCurtain() {
-    if (S.mode !== 'duo') return;
-    el.curtainTitle.textContent = 'Передайте устройство';
-    el.curtainText.textContent = `Следующий ход — за ${SIDE_ONE[S.game.turn]}. Нажмите «Готово», когда экран у второго игрока.`;
+  // Ширма непрозрачна и полностью скрывает игровой экран: за ней не видно ни позиции, ни статуса.
+  function showCurtain({ title, text, action }) {
+    S.curtainAction = action || null;
+    el.curtainTitle.textContent = title || 'Передайте устройство';
+    el.curtainText.textContent = text || '';
     el.curtain.classList.add('show');
+    document.body.classList.add('shielded');
+  }
+
+  function dismissCurtain() {
+    el.curtain.classList.remove('show');
+    document.body.classList.remove('shielded');
+    const action = S.curtainAction;
+    S.curtainAction = null;
+    if (action) action();
+    render();
   }
 
   /* ---------- ход и анимация ---------- */
@@ -1821,9 +1882,16 @@ const AI = (QI) => {
       endGame(ev);
       return;
     }
+    if (S.mode === 'duo') {
+      // новая перспектива появится только после «Готово»: до этого экран скрыт ширмой
+      showCurtain({
+        title: 'Передайте устройство',
+        text: `Ход ${SIDE_ONE[S.game.turn]}. Передайте устройство сопернику и нажмите «Готово».`,
+      });
+      return;
+    }
     render();
     if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
-    else if (S.mode === 'duo') showCurtain();
   }
 
   function endGame(ev) {
@@ -1834,7 +1902,9 @@ const AI = (QI) => {
       : ev.reason === 'stuck' ? 'у соперника не осталось ходов'
         : ev.reason === 'resign' ? 'сдача'
           : ev.reason;
-    el.overTitle.textContent = ev.winner === S.human ? 'Победа!' : (S.mode === 'duo' ? `Победа: ${win}` : 'Поражение');
+    el.overTitle.textContent = S.mode === 'duo'
+      ? `Победили ${ev.winner === 'red' ? 'красные' : 'синие'}`
+      : (ev.winner === S.human ? 'Победа!' : 'Поражение');
     el.overText.textContent = `${win} — ${why}.`;
     addLog(`<b>Партия окончена: ${win}, ${why}</b>`, 'win');
     el.over.classList.add('show');
@@ -1855,7 +1925,7 @@ const AI = (QI) => {
         const p = S.game.pieces[k];
         if (p.side === side) continue;
         const nt = S.notes.get(p.id);
-        if (nt) notesByPos.set(Number(k), nt);
+        if (nt && nt.for === side) notesByPos.set(Number(k), nt);
       }
       let mv = null;
       try {
@@ -1906,14 +1976,14 @@ const AI = (QI) => {
 
   function onSetupClick(i) {
     const p = S.game.pieces[i];
-    if (!p || p.side !== 'red') return;
+    if (!p || p.side !== (S.arranger || 'red')) return;
     if (S.sel == null) { S.sel = i; render(); return; }
     if (S.sel === i) { S.sel = null; render(); return; }
     // меняем местами две свои фигуры, если расстановка остаётся легальной
     const a = S.sel, b = i;
     const pa = S.game.pieces[a], pb = S.game.pieces[b];
     S.game.pieces[a] = pb; S.game.pieces[b] = pa;
-    if (!setupValidRed()) {
+    if (!setupValid(S.arranger || 'red')) {
       S.game.pieces[a] = pa; S.game.pieces[b] = pb;
       el.hint.textContent = 'Так нельзя: флаг — в ставке, мины — в двух задних рядах, бомбы — не в переднем';
     } else {
@@ -1947,12 +2017,24 @@ const AI = (QI) => {
   }
 
   /* ---------- привязки ---------- */
-  el.btnStart.addEventListener('click', startPlay);
-  el.btnShuffle.addEventListener('click', () => { applySetupToGame(el.setup.value); render(); });
-  el.btnNew.addEventListener('click', () => {
-    S.phase = 'over';
-    newRound();
-  });
+  const duoSelected = () => el.mode.value === 'duo';
+
+  // «Новая партия» в режиме вдвоём начинается с ширмы: устройство нужно отдать красным.
+  function requestNewRound() {
+    if (duoSelected()) {
+      showCurtain({
+        title: 'Новая расстановка',
+        text: 'Передайте устройство красному игроку — он расставит фигуры первым.',
+        action: () => newRound(),
+      });
+    } else {
+      newRound();
+    }
+  }
+
+  el.btnStart.addEventListener('click', onStartButton);
+  el.btnShuffle.addEventListener('click', () => { applySetupToGame(el.setup.value, S.arranger || 'red'); render(); });
+  el.btnNew.addEventListener('click', () => { S.phase = 'over'; requestNewRound(); });
   el.btnUndo.addEventListener('click', () => {
     if (!S.hist.length || S.busy) return;
     const steps = S.mode === 'ai' && S.hist.length > 1 && S.game.turn === S.human ? 2 : 1;
@@ -1969,15 +2051,22 @@ const AI = (QI) => {
     S.sel = null; S.moves = []; S.lastMove = null;
     el.over.classList.remove('show');
     addLog('Ход отменён.', 'info');
-    render();
+    if (S.mode === 'duo') {
+      showCurtain({
+        title: 'Ход отменён',
+        text: `Передайте устройство: ход ${SIDE_ONE[S.game.turn]}. Нажмите «Готово», когда экран у нужного игрока.`,
+      });
+    } else {
+      render();
+    }
   });
   el.btnTheme.addEventListener('click', () => applyTheme(S.theme === 'dark' ? 'light' : 'dark'));
   el.btnResign.addEventListener('click', () => {
     if (S.phase !== 'play' || S.busy) return;
     endGame({ winner: QI.other(S.game.turn), reason: 'resign' });
   });
-  el.btnCurtain.addEventListener('click', () => el.curtain.classList.remove('show'));
-  el.btnOverNew.addEventListener('click', () => { S.phase = 'over'; newRound(); });
+  el.btnCurtain.addEventListener('click', dismissCurtain);
+  el.btnOverNew.addEventListener('click', () => { S.phase = 'over'; requestNewRound(); });
   el.btnReview.addEventListener('click', openReview);
   el.btnCloseReview.addEventListener('click', () => {
     S.phase = S.hist.length ? 'over' : 'setup';
@@ -1993,8 +2082,13 @@ const AI = (QI) => {
   });
   el.setup.addEventListener('change', () => {
     if (S.phase !== 'setup') return;
-    applySetupToGame(el.setup.value);
+    applySetupToGame(el.setup.value, S.arranger || 'red');
     render();
+  });
+  el.mode.addEventListener('change', () => {
+    S.mode = el.mode.value;
+    S.arranger = 'red';
+    if (S.phase === 'setup') render();
   });
 
   window.addEventListener('resize', setUnit);
@@ -2008,7 +2102,7 @@ const AI = (QI) => {
   setUnit();
 
   // отладочный доступ (используется автотестами, на игру не влияет)
-  window.__junqi = { S, render, startPlay, newRound, applySetupToGame, scheduleAi };
+  window.__junqi = { S, render, startPlay: startPlaying, onStartButton, newRound, applySetupToGame, scheduleAi, showCurtain, dismissCurtain };
 })();
 // ===== UI END =====
 </script>

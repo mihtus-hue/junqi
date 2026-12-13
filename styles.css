@@ -200,6 +200,10 @@
   .overlay .box p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
   .overlay .box .btns{justify-content:center}
 
+  /* Ширма для игры вдвоём: полностью непрозрачна, а игровой экран на её время скрыт. */
+  #curtain.overlay{background:var(--bg)}
+  body.shielded .app{visibility:hidden}
+
   .reviewbar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
   .reviewbar .pos{font-variant-numeric:tabular-nums;color:var(--text)}
   .reviewbar button{padding:5px 10px}

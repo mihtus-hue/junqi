@@ -256,24 +256,56 @@ ok(duelDead.includes('Лейтенант'), 'погибший защитник �
 const duelReferee = await fightLog('referee', 'siling', 'paizhang');
 ok(!duelReferee.includes('Лейтенант'), 'в режиме рефери погибший не вскрывается: ' + duelReferee);
 
-/* игра вдвоём за одним экраном: ширма и смена видимости */
+/* игра вдвоём за одним экраном: непрозрачная ширма, двухшаговая расстановка, смена перспективы */
 {
   await evaluate(`(() => {
     document.getElementById('mode').value = 'duo';
     document.getElementById('visibility').value = 'hidden';
+    document.getElementById('mode').dispatchEvent(new Event('change'));
     document.getElementById('btn-new').click();
-    document.getElementById('btn-start').click();
     return true;
   })()`);
-  ok(await waitFor(`document.getElementById('curtain').classList.contains('show')`), 'ширма показана перед ходом красных');
+  ok(await waitFor(`document.getElementById('curtain').classList.contains('show')`), 'перед новой расстановкой показана ширма');
 
-  const beforeCurtain = await evaluate(`({
-    red: document.querySelectorAll('.piece.red').length,
-    backs: document.querySelectorAll('.piece.back').length
-  })`);
-  ok(beforeCurtain.red >= 25 && beforeCurtain.backs >= 25, 'свои фигуры видны, чужие закрыты');
+  const shield1 = await evaluate(`(() => {
+    const app = document.querySelector('.app');
+    const cur = document.getElementById('curtain');
+    return {
+      shielded: document.body.classList.contains('shielded'),
+      appVisibility: getComputedStyle(app).visibility,
+      curtainBg: getComputedStyle(cur).backgroundColor,
+    };
+  })()`);
+  eq(shield1.shielded, true, 'игровой экран скрыт, пока ширма показана');
+  eq(shield1.appVisibility, 'hidden', 'экран не просвечивает');
+  ok(!shield1.curtainBg.startsWith('rgba') || /,\s*1\)$/.test(shield1.curtainBg),
+    'ширма непрозрачная: ' + shield1.curtainBg);
 
   await evaluate(`document.getElementById('btn-curtain').click(), true`);
+  ok(await waitFor(`!document.getElementById('curtain').classList.contains('show')`), 'ширма снята');
+  ok(await waitFor(`document.querySelectorAll('.piece.blue').length === 0`), 'красный видит свои фигуры, чужие закрыты');
+
+  const redSetup = await evaluate(`({ red: document.querySelectorAll('.piece.red').length, backs: document.querySelectorAll('.piece.back').length })`);
+  ok(redSetup.red >= 25 && redSetup.backs >= 25, 'расстановка красных: свои открыты, чужие закрыты');
+
+  // красные готовы → ширма → синий расставляет свои
+  await evaluate(`document.getElementById('btn-start').click(), true`);
+  ok(await waitFor(`document.getElementById('curtain').classList.contains('show')`), 'после расстановки красных показана ширма');
+  eq(await evaluate(`document.body.classList.contains('shielded')`), true, 'доска скрыта на время передачи');
+  await evaluate(`document.getElementById('btn-curtain').click(), true`);
+  ok(await waitFor(`document.querySelectorAll('.piece.blue').length >= 20`), 'синий видит свои фигуры');
+  ok((await evaluate(`document.getElementById('status').textContent`)).includes('синие'), 'статус сообщает, кто расставляет');
+  eq(await evaluate(`document.querySelectorAll('.piece.red').length`), 0, 'красные фигуры для синего закрыты');
+
+  // синие готовы → ширма → партия начинается с хода красных
+  await evaluate(`document.getElementById('btn-start').click(), true`);
+  ok(await waitFor(`document.getElementById('curtain').classList.contains('show')`), 'перед стартом партии показана ширма');
+  await evaluate(`document.getElementById('btn-curtain').click(), true`);
+  ok(await waitFor(`window.__junqi.S.phase === 'play'`), 'партия началась');
+  ok(await waitFor(`document.querySelectorAll('.piece.red').length >= 20`), 'первыми видят красные');
+  eq(await evaluate(`document.querySelectorAll('.piece.blue').length`), 0, 'синие фигуры для красного закрыты');
+
+  // ход красного → ширма → только после «Готово» открывается перспектива синих
   await evaluate(`(async () => {
     const cells = [...document.querySelectorAll('.cell')];
     for (const c of cells) {
@@ -286,14 +318,23 @@ ok(!duelReferee.includes('Лейтенант'), 'в режиме рефери п
     }
     return false;
   })()`);
-  ok(await waitFor(`document.getElementById('curtain').classList.contains('show')`, 8000), 'после хода ширма снова показана');
+  ok(await waitFor(`document.getElementById('curtain').classList.contains('show')`, 8000), 'после хода ширма показана');
 
-  const afterCurtain = await evaluate(`(() => {
+  const beforeHandover = await evaluate(`(() => {
     const S = window.__junqi.S;
-    return { turn: S.game.turn, ownsBlue: document.querySelectorAll('.piece.blue').length };
+    return {
+      turn: S.game.turn,
+      shielded: document.body.classList.contains('shielded'),
+      blueFaces: document.querySelectorAll('.piece.blue').length,
+    };
   })()`);
-  eq(afterCurtain.turn, 'blue', 'ход перешёл к синим');
-  ok(afterCurtain.ownsBlue >= 20, 'синие видят свои фигуры: ' + afterCurtain.ownsBlue);
+  eq(beforeHandover.turn, 'blue', 'ход перешёл к синим');
+  eq(beforeHandover.shielded, true, 'экран скрыт до нажатия «Готово»');
+  eq(beforeHandover.blueFaces, 0, 'перспектива синих ещё не открыта');
+
+  await evaluate(`document.getElementById('btn-curtain').click(), true`);
+  ok(await waitFor(`document.querySelectorAll('.piece.blue').length >= 20`), 'после «Готово» синие видят свои фигуры');
+  eq(await evaluate(`document.querySelectorAll('.piece.red').length`), 0, 'фигуры красных для синего закрыты');
 }
 
 /* анимация хода не выдаёт закрытую фигуру соперника */
