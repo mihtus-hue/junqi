@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { launch, findBrowser } from './cdp.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAGE = 'file:///' + path.join(ROOT, 'junqi.html').replace(/\\/g, '/');
+const PAGE = 'file:///' + path.join(ROOT, 'junqi.html').replace(/\\/g, '/') + '?lang=ru';
 
 if (!findBrowser()) {
   console.log('SKIP: браузер не найден (укажите BROWSER_PATH)');

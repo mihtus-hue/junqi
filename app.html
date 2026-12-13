@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1218">
-<title data-ru="军棋 · Цзюньци — партия по сети" data-en="Junqi · online game">军棋 · Цзюньци — партия по сети</title>
+<title data-ru="军棋 · Цзюньци — партия по сети" data-en="Junqi · online game" data-zh="军棋 · 中国军棋 — 联网对局">军棋 · Цзюньци — партия по сети</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 
-<button id="btn-lang" class="icon-btn lang-fixed" data-ru-title="Язык интерфейса" data-en-title="Interface language">EN</button>
+<select id="langSel" class="lang-select lang-fixed" data-ru-title="Язык интерфейса" data-en-title="Interface language" data-zh-title="界面语言">
+  <option value="ru">Русский</option>
+  <option value="en">English</option>
+  <option value="zh">简体中文</option>
+</select>
 
 <!-- ================= игровой экран ================= -->
 <div class="app hidden" id="gameScreen">
@@ -45,6 +49,13 @@
           <input id="roomLink" readonly>
           <button id="btn-copy" data-ru="Ссылка" data-en="Link">Ссылка</button>
           <button id="btn-qr" data-ru="QR" data-en="QR">QR</button>
+        </div>
+        <div class="link-row">
+          <select id="notation" class="notation-select">
+            <option value="numeric" data-ru="цифры" data-en="numbers" data-zh="数字">цифры</option>
+            <option value="graphic" data-ru="значки" data-en="symbols" data-zh="图形">значки</option>
+            <option value="chinese" data-ru="иероглифы" data-en="Chinese" data-zh="汉字">иероглифы</option>
+          </select>
         </div>
       </div>
 

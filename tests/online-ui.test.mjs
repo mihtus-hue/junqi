@@ -35,7 +35,7 @@ for (let i = 0; i < 100 && !up; i++) {
 }
 ok(up, 'сервер поднялся');
 
-const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/` });
+const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/?lang=ru` });
 try {
   const { evaluate, waitFor, sleep } = page;
   ok(await waitFor(`!!document.getElementById('lobby')`, 8000), 'лобби открылось');
@@ -66,6 +66,16 @@ try {
   await evaluate(`document.getElementById('btn-qr-close').click(), true`);
   ok(await waitFor(`!document.getElementById('qrOverlay').classList.contains('show')`, 3000), 'оверлей закрылся');
 
+  // второй игрок заходит по ссылке — партия начинается, на доске появляются фигуры
+  const page2 = await launch({ width: 900, height: 900, url: `${link}&lang=ru` });
+  try {
+    ok(await page2.waitFor(`document.querySelectorAll('.piece').length >= 40`, 10000),
+      'второй игрок подключился, фигуры на доске');
+  } finally {
+    await page2.close();
+  }
+  ok(await waitFor(`document.querySelectorAll('.piece').length >= 40`, 5000), 'фигуры видны и у первого игрока');
+
   // переключение языка
   const before = await evaluate(`({
     lang: document.documentElement.lang,
@@ -74,22 +84,64 @@ try {
     htmlLang: document.documentElement.lang,
   })`);
   eq(before.lang, 'ru', 'по умолчанию русский');
-  await evaluate(`document.getElementById('btn-lang').click(), true`);
+  await evaluate(`(() => {
+    const s = document.getElementById('langSel');
+    s.value = 'en';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
   await sleep(200);
   const after = await evaluate(`({
     lang: document.documentElement.lang,
     resign: document.getElementById('btn-resign').textContent,
     legend: document.getElementById('legend').textContent,
-    btn: document.getElementById('btn-lang').textContent,
+    sel: document.getElementById('langSel').value,
     stored: localStorage.getItem('junqi.lang'),
   })`);
   eq(after.lang, 'en', 'язык документа переключился');
   eq(after.resign, 'Resign', 'кнопка стала английской: ' + after.resign);
   ok(/Rank/.test(after.legend), 'таблица званий на английском');
-  eq(after.btn, 'RU', 'кнопка предлагает вернуть русский');
+  eq(after.sel, 'en', 'переключатель показывает английский');
   eq(after.stored, 'en', 'выбор языка запомнен');
 
-  await evaluate(`document.getElementById('btn-lang').click(), true`);
+  // китайский интерфейс онлайн-клиента и обозначения фигур
+  await evaluate(`(() => {
+    const s = document.getElementById('langSel');
+    s.value = 'zh';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+  await sleep(250);
+  const zh = await evaluate(`({
+    lang: document.documentElement.lang,
+    resign: document.getElementById('btn-resign').textContent,
+    legend: document.getElementById('legend').textContent,
+    status: document.getElementById('status').textContent,
+  })`);
+  eq(zh.lang, 'zh-CN', 'китайский включился онлайн');
+  eq(zh.resign, '认输', 'кнопка «认输»: ' + zh.resign);
+  ok(/司令/.test(zh.legend), 'звания на китайском онлайн');
+
+  await evaluate(`(() => {
+    const s = document.getElementById('notation');
+    s.value = 'chinese';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+  await sleep(250);
+  const hanzi = await evaluate(`({
+    faces: document.querySelectorAll('.piece .hanzi').length,
+    stored: localStorage.getItem('junqi.notation'),
+  })`);
+  ok(hanzi.faces >= 15, 'иероглифы на доске онлайн: ' + hanzi.faces);
+  eq(hanzi.stored, 'chinese', 'обозначения онлайн запомнены');
+
+  await evaluate(`(() => {
+    const s = document.getElementById('langSel');
+    s.value = 'ru';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
   await sleep(200);
   const back = await evaluate(`({ lang: document.documentElement.lang, resign: document.getElementById('btn-resign').textContent })`);
   eq(back.lang, 'ru', 'вернулись на русский');

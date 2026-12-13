@@ -24,8 +24,9 @@ const el = {
   btnCreate: $('btn-create'), btnJoin: $('btn-join'), btnResign: $('btn-resign'), btnRematch: $('btn-rematch'),
   btnNewRoom: $('btn-newroom'), btnCopy: $('btn-copy'), btnAgain: $('btn-again'), btnOverNew: $('btn-over-new'),
   btnReload: $('btn-reload'), conn: $('connOverlay'), over: $('overOverlay'),
-  btnLang: $('btn-lang'), btnQr: $('btn-qr'), qrOverlay: $('qrOverlay'), qrCanvas: $('qrCanvas'),
+  langSel: $('langSel'), btnQr: $('btn-qr'), qrOverlay: $('qrOverlay'), qrCanvas: $('qrCanvas'),
   qrLink: $('qrLink'), btnQrClose: $('btn-qr-close'),
+  notation: $('notation'),
   connTitle: $('connTitle'), connText: $('connText'),
   overTitle: $('overTitle'), overText: $('overText'), toast: $('toast'),
 };
@@ -35,10 +36,18 @@ const S = {
   code: null, token: null, you: null,
   sel: null, moves: [], pending: false,
   retry: 0, reconnectTimer: null, autoJoin: null, toastTimer: null, fatal: false,
+  notation: 'numeric',
 };
 
-const sideWord = s => (s === 'red' ? L('красные', 'red') : L('синие', 'blue'));
-const sideNoun = s => (s === 'red' ? L('Красные', 'Red') : L('Синие', 'Blue'));
+const sideWord = s => (s === 'red' ? L('красные', 'red', '红方') : L('синие', 'blue', '蓝方'));
+const sideNoun = s => (s === 'red' ? L('Красные', 'Red', '红方') : L('Синие', 'Blue', '蓝方'));
+
+const NOTATIONS = ['numeric', 'graphic', 'chinese'];
+function applyNotation(value) {
+  S.notation = NOTATIONS.includes(value) ? value : 'numeric';
+  if (el.notation) el.notation.value = S.notation;
+  try { localStorage.setItem('junqi.notation', S.notation); } catch { /* приватный режим */ }
+}
 
 /* ---------- мелкие помощники ---------- */
 function store(key, val) {
@@ -235,7 +244,7 @@ function pieceNode(p) {
     return div;
   }
   div.className = 'piece ' + p.side + (mine ? '' : ' revealed');
-  div.innerHTML = G.pieceFace(p.type);
+  div.innerHTML = G.pieceFace(p.type, S.notation);
   div.title = typeName(p.type) + (mine ? L(' · ваша фигура', ' · your piece') : L(' · вскрыта', ' · revealed'));
   return div;
 }
@@ -510,17 +519,21 @@ el.btnQr.addEventListener('click', () => {
 el.btnQrClose.addEventListener('click', () => el.qrOverlay.classList.remove('show'));
 
 /* ---------- язык ---------- */
-function updateLangButton() {
-  el.btnLang.textContent = getLang() === 'ru' ? 'EN' : 'RU';
-  el.btnLang.title = L('Язык интерфейса', 'Interface language');
+function updateLangSelect() {
+  el.langSel.value = getLang();
 }
 
-el.btnLang.addEventListener('click', () => {
-  setLang(getLang() === 'ru' ? 'en' : 'ru');
-  updateLangButton();
+el.langSel.addEventListener('change', () => {
+  setLang(el.langSel.value);
+  updateLangSelect();
   legendBuilt = false;
   renderLegend();
   if (S.snap) { render(); renderOver(); }
+});
+
+el.notation.addEventListener('change', () => {
+  applyNotation(el.notation.value);
+  if (S.snap) render();
 });
 
 window.addEventListener('resize', setUnit);
@@ -536,7 +549,7 @@ document.addEventListener('visibilitychange', () => {
 function boot() {
   drawLines();
   setUnit();
-  updateLangButton();
+  updateLangSelect();
   el.name.value = store('junqi.name') || '';
   const params = new URLSearchParams(location.search);
   const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);

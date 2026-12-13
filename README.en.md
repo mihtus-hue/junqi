@@ -4,6 +4,8 @@
 
 **Chinese military chess: a single-file offline game, an online server and a two-player hotseat mode**
 
+[**Русский**](README.md) | [**English**](README.en.md) | [**简体中文**](README.zh-CN.md)
+
 [![Release](https://img.shields.io/github/v/release/mihtus-hue/junqi?color=c9a227&label=release)](https://github.com/mihtus-hue/junqi/releases)
 [![License](https://img.shields.io/github/license/mihtus-hue/junqi?color=c9a227)](LICENSE)
 [![Node](https://img.shields.io/badge/node-22.5%2B-3c873a)](https://nodejs.org)
@@ -59,7 +61,8 @@ Full guide — [docs/server.md](docs/server.md): systemd, nginx, HTTPS, Docker, 
 | **Setups** | 16 options: 14 schemes plus "varied" and "like last time"; save your own and share codes |
 | **Hotseat** | step-by-step setup, opaque curtain, replay of the opponent's move after the hand-off |
 | **Online** | rooms by code and link, server-side validation, move timer, reconnect, resign, rematch, SQLite archive |
-| **Interface** | light and dark themes, game review, animation speed, Russian and English (EN/RU button, remembered) |
+| **Interface** | light and dark themes, game review, animation speed, Russian, English and Chinese (switcher in the header, remembered) |
+| **Piece marks** | numbers, symbols or Chinese characters 司令 — independent of the interface language |
 | **Invitation** | link and QR code of the room — a friend opens it on a phone and takes blue |
 | **Offline** | one file, no installation; over http(s) it is a PWA with manifest and cache |
 
@@ -94,8 +97,9 @@ node tests/solo.test.mjs         # 88 checks: solo and hotseat game in a real br
 node tests/browser.test.mjs      # 20 checks: online game in a browser
 node tests/mobile.test.mjs       # 15 checks: mobile layout, touch, landscape
 node tests/pwa.test.mjs          # 25 checks: manifest, service worker, real offline reload
-node tests/i18n.test.mjs         # 26 checks: Russian and English UI
-node tests/online-ui.test.mjs    # 18 checks: QR invitation and language in the online client
+node tests/i18n.test.mjs         # 29 checks: Russian and English UI
+node tests/online-ui.test.mjs    # 25 checks: QR invitation and three languages in the online client
+node tests/zh.test.mjs           # 26 checks: Simplified Chinese, three piece notations, mobile layout
 ```
 
 CI runs the headless suite on every push to `main` and on pull requests.

@@ -1,7 +1,14 @@
 // Значки званий и пиктограммы фигур — общие для автономной (junqi.html)
 // и сетевой (app.js) версий. Фабрика, потому что нужен словарь типов из движка.
-export const GLYPHS = (TYPE) => {
+export const GLYPHS = (TYPE, ZH_NAMES) => {
   'use strict';
+
+  // Традиционные обозначения 军棋: два иероглифа столбиком, как на настоящих фигурах.
+  const HANZI = ZH_NAMES || {
+    siling: '司令', junzhang: '军长', shizhang: '师长', lvzhang: '旅长',
+    tuanzhang: '团长', yingzhang: '营长', lianzhang: '连长', paizhang: '排长',
+    gongbing: '工兵', zhadan: '炸弹', dilei: '地雷', junqi: '军旗',
+  };
 
   function starPath(cx, cy, R, r) {
     const pts = [];
@@ -50,6 +57,19 @@ export const GLYPHS = (TYPE) => {
       + '</svg>';
   }
 
+  // Только значки звания, без цифры: «графическая» система обозначений.
+  function insigniaFace(type) {
+    const meta = TYPE[type];
+    if (!meta.ins) return '';
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + insigniaGroup(meta.ins, 50) + '</svg>';
+  }
+
+  function hanziFace(type) {
+    const chars = (HANZI[type] || '').split('');
+    if (!chars.length) return '';
+    return '<span class="hanzi">' + chars.map(c => '<b>' + c + '</b>').join('') + '</span>';
+  }
+
   const SYMBOL = {
     flag: '<svg viewBox="0 0 100 100" aria-hidden="true">'
       + '<path d="M36 88 V15" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>'
@@ -74,9 +94,11 @@ export const GLYPHS = (TYPE) => {
       + '</svg>',
   };
 
-  function pieceFace(type) {
+  function pieceFace(type, notation) {
     const meta = TYPE[type];
     if (meta.sym) return `<span class="sym">${SYMBOL[meta.sym]}</span>`;
+    if (notation === 'chinese') return `<span class="face hanzi-face">${hanziFace(type)}</span>`;
+    if (notation === 'graphic') return `<span class="face insignia-face">${insigniaFace(type)}</span>`;
     return `<span class="face">${rankSVG(type)}</span>`;
   }
 
@@ -87,5 +109,5 @@ export const GLYPHS = (TYPE) => {
     + `<path d="${starPath(50, 48, 13, 5.7)}" fill="currentColor" opacity=".9"/>`
     + '</svg>';
 
-  return { starPath, insigniaGroup, insigniaSVG, rankSVG, SYMBOL, pieceFace, BACK };
+  return { starPath, insigniaGroup, insigniaSVG, rankSVG, insigniaFace, hanziFace, SYMBOL, pieceFace, BACK, HANZI };
 };

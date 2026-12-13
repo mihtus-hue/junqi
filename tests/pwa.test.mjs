@@ -64,7 +64,7 @@ if (!findBrowser()) {
   process.exit(0);
 }
 
-const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/junqi.html` });
+const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/junqi.html?lang=ru` });
 try {
   const { evaluate, waitFor, send } = page;
   ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 10000), 'страница открылась по http');

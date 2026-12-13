@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Цзюньци">
 <meta name="description" content="Китайские военные шахматы: одиночная игра, сетевой сервер и режим вдвоём.">
-<title data-ru="军棋 · Цзюньци — китайские военные шахматы" data-en="Junqi · Chinese military chess">军棋 · Цзюньци — китайские военные шахматы</title>
+<title data-ru="军棋 · Цзюньци — китайские военные шахматы" data-en="Junqi · Chinese military chess" data-zh="军棋 · 中国军棋 — 单机与联网对局">军棋 · Цзюньци — китайские военные шахматы</title>
 <style>
   :root{
     --bg:#0e1218; --panel:#161c24; --panel2:#1b232d; --line:#26313d;
@@ -105,6 +105,12 @@
   .piece .face{position:absolute;inset:2% 0}
   .piece .face svg,.piece .sym svg{display:block;width:100%;height:100%}
   .piece .sym{position:absolute;inset:12%}
+  .piece .hanzi{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    line-height:.95;font-weight:700;font-size:calc(var(--u) * 7.6);color:inherit;
+    font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+  }
+  .piece .hanzi b{font-weight:700}
   .piece.red{background:linear-gradient(180deg,#d4553c,#97281a);border:1px solid rgba(255,190,170,.5)}
   .piece.blue{background:linear-gradient(180deg,#3b7cb8,#1f4a70);border:1px solid rgba(170,210,255,.45)}
   .piece.back{background:linear-gradient(180deg,#3d4b5b,#242e39);border:1px solid #4d5f72}
@@ -180,6 +186,10 @@
   button.primary{background:linear-gradient(180deg,#c9a227,#9d7b16);border-color:#dfbe4a;color:#1a1405;font-weight:650}
   button.primary:hover:not(:disabled){background:linear-gradient(180deg,#dfbe4a,#b08a1c)}
   .icon-btn{padding:6px 10px;font-size:14px;line-height:1}
+  .lang-select{
+    width:auto;padding:6px 8px;font-size:12.5px;border-radius:8px;
+    background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  }
 
   .log{max-height:210px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.45}
   .log .e{padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.03);border-left:2px solid var(--line);cursor:default}
@@ -280,7 +290,11 @@
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
     <span class="sub" id="subtitle">одиночная игра · фигуры соперника скрыты</span>
     <div class="top-actions">
-      <button id="btn-lang" class="icon-btn" data-ru-title="Язык интерфейса" data-en-title="Interface language">EN</button>
+      <select id="langSel" class="lang-select" data-ru-title="Язык интерфейса" data-en-title="Interface language" data-zh-title="界面语言">
+        <option value="ru" data-ru="Русский" data-en="Русский" data-zh="Русский">Русский</option>
+        <option value="en" data-ru="English" data-en="English" data-zh="English">English</option>
+        <option value="zh" data-ru="简体中文" data-en="简体中文" data-zh="简体中文">简体中文</option>
+      </select>
       <button id="btn-theme" class="icon-btn" data-ru-title="Светлая или тёмная тема" data-en-title="Light or dark theme">◐</button>
     </div>
   </header>
@@ -339,6 +353,13 @@
               <option value="normal" selected data-ru="обычно" data-en="normal">обычно</option>
               <option value="slow" data-ru="медленно" data-en="slow">медленно</option>
               <option value="off" data-ru="без анимации" data-en="no animation">без анимации</option>
+            </select>
+          </label>
+          <label class="field-inline"><span data-ru="Обозначения" data-en="Piece marks" data-zh="棋子显示">Обозначения</span>
+            <select id="notation">
+              <option value="numeric" data-ru="цифры" data-en="numbers" data-zh="数字">цифры</option>
+              <option value="graphic" data-ru="значки" data-en="symbols" data-zh="图形">значки</option>
+              <option value="chinese" data-ru="иероглифы" data-en="Chinese" data-zh="汉字">иероглифы</option>
             </select>
           </label>
         </div>
@@ -863,8 +884,15 @@ const QI = (() => {
 // ===== GLYPHS START =====
 // Значки званий и пиктограммы фигур — общие для автономной (junqi.html)
 // и сетевой (app.js) версий. Фабрика, потому что нужен словарь типов из движка.
-const GLYPHS = (TYPE) => {
+const GLYPHS = (TYPE, ZH_NAMES) => {
   'use strict';
+
+  // Традиционные обозначения 军棋: два иероглифа столбиком, как на настоящих фигурах.
+  const HANZI = ZH_NAMES || {
+    siling: '司令', junzhang: '军长', shizhang: '师长', lvzhang: '旅长',
+    tuanzhang: '团长', yingzhang: '营长', lianzhang: '连长', paizhang: '排长',
+    gongbing: '工兵', zhadan: '炸弹', dilei: '地雷', junqi: '军旗',
+  };
 
   function starPath(cx, cy, R, r) {
     const pts = [];
@@ -913,6 +941,19 @@ const GLYPHS = (TYPE) => {
       + '</svg>';
   }
 
+  // Только значки звания, без цифры: «графическая» система обозначений.
+  function insigniaFace(type) {
+    const meta = TYPE[type];
+    if (!meta.ins) return '';
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + insigniaGroup(meta.ins, 50) + '</svg>';
+  }
+
+  function hanziFace(type) {
+    const chars = (HANZI[type] || '').split('');
+    if (!chars.length) return '';
+    return '<span class="hanzi">' + chars.map(c => '<b>' + c + '</b>').join('') + '</span>';
+  }
+
   const SYMBOL = {
     flag: '<svg viewBox="0 0 100 100" aria-hidden="true">'
       + '<path d="M36 88 V15" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/>'
@@ -937,9 +978,11 @@ const GLYPHS = (TYPE) => {
       + '</svg>',
   };
 
-  function pieceFace(type) {
+  function pieceFace(type, notation) {
     const meta = TYPE[type];
     if (meta.sym) return `<span class="sym">${SYMBOL[meta.sym]}</span>`;
+    if (notation === 'chinese') return `<span class="face hanzi-face">${hanziFace(type)}</span>`;
+    if (notation === 'graphic') return `<span class="face insignia-face">${insigniaFace(type)}</span>`;
     return `<span class="face">${rankSVG(type)}</span>`;
   }
 
@@ -950,7 +993,7 @@ const GLYPHS = (TYPE) => {
     + `<path d="${starPath(50, 48, 13, 5.7)}" fill="currentColor" opacity=".9"/>`
     + '</svg>';
 
-  return { starPath, insigniaGroup, insigniaSVG, rankSVG, SYMBOL, pieceFace, BACK };
+  return { starPath, insigniaGroup, insigniaSVG, rankSVG, insigniaFace, hanziFace, SYMBOL, pieceFace, BACK, HANZI };
 };
 // ===== GLYPHS END =====
 </script>
@@ -1387,42 +1430,290 @@ const AI = (QI) => {
 
 <script>
 // ===== I18N START =====
-// Русский и английский интерфейс.
+// Русский, английский и упрощённый китайский интерфейс.
 // Работает и как отдельный скрипт (онлайн-клиент), и внутри автономного junqi.html,
-// куда его вставляет build.mjs. Ключей нет: переводы стоят рядом в разметке
-// (data-ru/data-en) и в вызовах L('по-русски', 'in English').
+// куда его вставляет build.mjs.
+//
+// L('по-русски', 'in English', '用中文') — третий аргумент необязателен:
+// если его нет, для китайского берётся словарь ZH (ключ — русская строка),
+// иначе английский вариант. Так переводы не разъезжаются с местами вызова.
 
 (function (global) {
   'use strict';
 
-  var LANGS = ['ru', 'en'];
+  var LANGS = ['ru', 'en', 'zh'];
   var LANG_KEY = 'junqi.lang';
   var lang = 'ru';
 
-  // Английские названия званий: движок хранит русские, интерфейс подставляет нужные.
+  // Названия званий для отображения и для «традиционных» обозначений фигур.
   var TYPE_EN = {
-    siling: 'Field Marshal',
-    junzhang: 'General',
-    shizhang: 'Major General',
-    lvzhang: 'Brigadier',
-    tuanzhang: 'Colonel',
-    yingzhang: 'Major',
-    lianzhang: 'Captain',
-    paizhang: 'Lieutenant',
-    gongbing: 'Engineer',
-    zhadan: 'Bomb',
-    dilei: 'Mine',
-    junqi: 'Flag',
+    siling: 'Field Marshal', junzhang: 'General', shizhang: 'Major General',
+    lvzhang: 'Brigadier', tuanzhang: 'Colonel', yingzhang: 'Major',
+    lianzhang: 'Captain', paizhang: 'Lieutenant', gongbing: 'Engineer',
+    zhadan: 'Bomb', dilei: 'Mine', junqi: 'Flag',
   };
+  var TYPE_ZH = {
+    siling: '司令', junzhang: '军长', shizhang: '师长', lvzhang: '旅长',
+    tuanzhang: '团长', yingzhang: '营长', lianzhang: '连长', paizhang: '排长',
+    gongbing: '工兵', zhadan: '炸弹', dilei: '地雷', junqi: '军旗',
+  };
+
+  // Русская строка -> китайская. Ключи должны совпадать с аргументами L() один в один.
+  var ZH = {
+    ' — ваш ход': ' — 轮到你',
+    ' — компьютер': ' — 电脑',
+    ' · ваша фигура': ' · 己方棋子',
+    ' · вскрыта': ' · 已揭示',
+    ' · отправлено…': ' · 已发送…',
+    'атакующий гибнет': '攻击方亡',
+    'Ваш ход': '轮到你走',
+    'Ваша сторона победила': '你方获胜',
+    'Версия игры устарела': '游戏版本过旧',
+    'Вы вернулись в партию': '你已回到对局',
+    'гибнут оба': '同归于尽',
+    'Ждём второго игрока': '等待第二位玩家',
+    'Ждём начала партии…': '等待开局…',
+    'Ждём соперника…': '等待对手…',
+    'Звание': '兵种',
+    'Знак': '标记',
+    'Игрок': '玩家',
+    'Из ставки фигура не ходит': '大本营中的棋子不能移动',
+    'Код готов — скопируйте и передайте': '代码已生成，复制后发给对方',
+    'Код комнаты — 6 символов': '房间号为 6 个字符',
+    'Код не подходит: нужен ZQ1R или ZQ1B и 25 символов 0–b': '代码无效：需要 ZQ1R 或 ZQ1B 加 25 个 0–b 字符',
+    'Код предназначен для другой стороны': '该代码属于另一方',
+    'компьютер думает': '电脑思考中',
+    'красные': '红方',
+    'Красные': '红方',
+    'Красные готовы — передать': '红方已布阵 — 交给对方',
+    'Красные расставили фигуры. Передайте устройство синему игроку — он расставит свои и нажмёт «Готово».': '红方已布阵。请把设备交给蓝方玩家，对方布阵后点击“完成”。',
+    'красных': '红方',
+    'мина': '地雷',
+    'компьютер': '电脑',
+    'второй игрок': '双人同屏',
+    'быстро': '快',
+    'обычно': '正常',
+    'медленно': '慢',
+    'без анимации': '无动画',
+    'Начать партию': '开始对局',
+    'Не удалось прочитать сохранённую расстановку': '无法读取保存的阵型',
+    'Нет связи с сервером, подождите…': '与服务器断开，请稍候…',
+    'Новая расстановка': '新的布阵',
+    'Новая расстановка. Можно поменять фигуры местами или выбрать готовую схему.': '新的布阵。可以交换棋子位置，或选择现成阵型。',
+    'новичок': '新手',
+    'одиночная игра · фигуры соперника скрыты': '单人游戏 · 对手棋子为暗棋',
+    'открыты': '明棋',
+    'Ошибка': '错误',
+    'партия вдвоём · фигуры соперника закрыты': '双人同屏 · 对手棋子为暗棋',
+    'Партия окончена': '对局结束',
+    'Передайте устройство': '请把设备交给对方',
+    'Передайте устройство красному игроку — он расставит фигуры первым.': '请把设备交给红方玩家，由他先布阵。',
+    'Перезагрузите страницу, чтобы продолжить.': '请刷新页面继续。',
+    'Победа': '胜利',
+    'Победа!': '胜利！',
+    'побеждает атакующий': '攻击方胜',
+    'Пока ничего не сохранено': '还没有保存的阵型',
+    'Поражение': '失败',
+    'Поставить': '布阵',
+    'потерь нет': '无损失',
+    'Расстановка нарушает правила — пересоберите её': '布阵不合规则，请重新布阵',
+    'Расстановка неполная или нарушает правила': '布阵不完整或不合规则',
+    'Расстановка применена': '布阵已应用',
+    'Расстановка: щёлкните две свои фигуры, чтобы поменять местами': '布阵：点击两枚己方棋子交换位置',
+    'Реванш': '再来一局',
+    'Режимы': '模式',
+    'рефери': '裁判',
+    'Сдаться? Партия закончится вашим поражением.': '认输？本局将判你失败。',
+    'сдача': '认输',
+    'Сейчас ход соперника': '现在是对手走棋',
+    'Сервер обновлён до новой версии. Перезагрузите страницу, чтобы продолжить.': '服务器已更新，请刷新页面继续。',
+    'Сервер перезапускается': '服务器正在重启',
+    'синие': '蓝方',
+    'Синие': '蓝方',
+    'Синие готовы — начать': '蓝方已布阵 — 开始',
+    'Синие расставили фигуры. Красные ходят первыми — передайте устройство красному игроку и нажмите «Готово».': '蓝方已布阵。红方先行——请把设备交给红方玩家并点击“完成”。',
+    'синих': '蓝方',
+    'Скопируйте ссылку вручную': '请手动复制链接',
+    'скрыты': '暗棋',
+    'сложный': '高级',
+    'Сначала расставьте все фигуры': '请先完成布阵',
+    'Соперник': '对手',
+    'Соперник (красные)': '对手（红方）',
+    'Соперник (синие)': '对手（蓝方）',
+    'соперник не вернулся': '对手未返回',
+    'Соперник победил': '对手获胜',
+    'соперник сдался': '对手认输',
+    'соперника нет': '暂无对手',
+    'Сохранять можно только в фазе расстановки': '只能在布阵阶段保存',
+    'средний': '中级',
+    'Ссылка скопирована': '链接已复制',
+    'ставка': '大本营',
+    'стартовая позиция': '初始局面',
+    'Схемы': '阵型',
+    'Так нельзя: флаг — в ставке, мины — в двух задних рядах, бомбы — не в переднем': '不符合规则：军旗须在大本营，地雷须在后两排，炸弹不能在第一排',
+    'у соперника не осталось ходов': '对手无棋可走',
+    'У этой фигуры нет доступных ходов': '该棋子无路可走',
+    'Удалить': '删除',
+    'фигура': '棋子',
+    'Фигуры поменялись местами': '棋子已交换',
+    'фигуры соперника закрыты': '对手棋子为暗棋',
+    'флаг захвачен': '军旗被夺',
+    'Ход отменён': '悔棋',
+    'Ход отменён.': '已悔棋。',
+    'Ход соперника': '对手走棋',
+    'Эта расстановка сохранена для другой стороны': '该阵型属于另一方',
+    'Эта фигура не двигается': '该棋子不能移动',
+    'Это фигура соперника': '这是对手的棋子',
+    'Язык интерфейса': '界面语言',
+    '№': '编号',
+    'QR-код недоступен': 'QR 码不可用',
+    // онлайн-клиент
+    'Комната': '房间',
+    'Соединение…': '连接中…',
+    'сетевая партия · фигуры соперника закрыты': '联网对局 · 对手棋子为暗棋',
+    'Партия по сети': '联网对局',
+    'Создайте комнату и отправьте другу ссылку — он сядет за синих. Каждый видит только свои фигуры, чужие приходят закрытыми.': '创建房间并把链接发给朋友，对方执蓝方。每方只能看到自己的棋子，对手棋子为暗牌。',
+    'Ваше имя': '你的名字',
+    'Создать комнату': '创建房间',
+    'или войти по коду': '或输入房间号加入',
+    'Код комнаты': '房间号',
+    'Войти': '加入',
+    'Восстанавливаем соединение': '正在重新连接',
+    'Партия на сервере ждёт вас. Как только связь вернётся, вы окажетесь на своём месте.': '对局在服务器上等你。连接恢复后你会回到原位。',
+    'Перезагрузить': '刷新',
+    'Новая комната': '新房间',
+    'Сдаться': '认输',
+    'Правила и сетевой режим': '规则与联网模式',
+    'Приглашение в комнату': '房间邀请',
+    'Наведите камеру телефона — друг откроет ссылку и сядет за синих.': '用手机相机扫描——朋友打开链接后执蓝方。',
+    'Закрыть': '关闭',
+    'Ссылка': '链接',
+    'Партия окончена': '对局结束',
+    'Ждём второго игрока': '等待第二位玩家',
+    'Ваш ход': '轮到你走',
+    'Победа': '胜利',
+    'Поражение': '失败',
+    'Ждём соперника…': '等待对手…',
+    'Ошибка': '错误',
+  };
+
+  var ZH_NGRAM = ZH; // короткое имя для внутренних обращений
+  // Переводы для статической разметки (data-ru), где L() не вызывается.
+  var ZH_DOM = {
+    'Бой': '战斗',
+    'Бомба гибнет вместе с любой фигурой; мину снимает только сапёр (бомба и мина гибнут обе).': '炸弹与任何棋子同归于尽；只有工兵能排雷（炸弹与地雷同时消失）。',
+    'Бомба гибнет вместе с любой фигурой; мину снимает только сапёр.': '炸弹与任何棋子同归于尽；只有工兵能排雷。',
+    'В лагере фигуру нельзя атаковать; вошедшая в ставку фигура больше не двигается.': '营地中的棋子不能被攻击；进入大本营的棋子不能再移动。',
+    'В фазе расстановки можно щёлкнуть две свои фигуры и поменять их местами (если правила расстановки не нарушаются).': '布阵阶段可以点击两枚己方棋子交换位置（需符合布阵规则）。',
+    'В центре фигуры — цифра старшинства (9 — главком, 1 — сапёр), под ней значки звания: шевроны 1–3, звёзды 4–6, крупные звёзды 7–9.': '棋子中央是级别数字（9 为司令，1 为工兵），下方是军衔标记：1–3 道杠、4–6 颗星、7–9 颗大星。',
+    'Ваше имя': '你的名字',
+    'Войти': '加入',
+    'Восстанавливаем соединение': '正在重新连接',
+    'Выйти': '退出',
+    'Готово': '完成',
+    'Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).': '棋盘 5×12：每方 25 枚棋子、5 个营地（圆圈）和 2 个大本营（后排两角）。',
+    'Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда). Партия идёт в сети: у каждого свой экран, фигуры соперника закрыты рубашкой.': '棋盘 5×12：每方 25 枚棋子、5 个营地（圆圈）和 2 个大本营（后排两角）。联网对局：每方各有屏幕，对手棋子以暗牌显示。',
+    'Закрыть': '关闭',
+    'Захват флага — победа. Нет ходов — поражение.': '夺得军旗即胜。无棋可走即负。',
+    'Код комнаты': '房间号',
+    'Метка ≥N на чужой фигуре — вывод из боя: она выжила после атаки фигуры N. Метка «мина» — мина, которая уже сработала.': '对手棋子上的 ≥N 标记是战斗推断：它承受了 N 级棋子的攻击而未亡。「地雷」标记表示已触发的地雷。',
+    'Мой код': '我的代码',
+    'На ход даётся 60 секунд, иначе ход делается случайно.': '每步限时 60 秒，超时将随机走一步。',
+    'Наведите камеру телефона — друг откроет ссылку и сядет за синих.': '用手机相机扫描——朋友打开链接后执蓝方。',
+    'Начать партию': '开始对局',
+    'Новая комната': '新房间',
+    'Новая партия': '新对局',
+    'Обозначения': '棋子显示',
+    'Открыты — все фигуры видны, как в шахматах.': '明棋——所有棋子可见，如同国际象棋。',
+    'Отменить ход': '悔棋',
+    'Партия на сервере ждёт вас. Как только связь вернётся, вы окажетесь на своём месте.': '对局在服务器上等你。连接恢复后你会回到原位。',
+    'Партия окончена': '对局结束',
+    'Партия по сети': '联网对局',
+    'Передайте устройство': '请把设备交给对方',
+    'Перезагрузить': '刷新',
+    'Пересобрать': '重新布阵',
+    'По дороге — на один пункт; по диагонали — только через лагерь.': '沿公路走一格；斜走只能通过营地。',
+    'По железной дороге фигура едет по прямой на любое расстояние; поворачивать умеет только сапёр (1).': '沿铁路可直线走任意距离；只有工兵（1）能转弯。',
+    'По железной дороге — по прямой на любое расстояние; поворачивать умеет только сапёр.': '沿铁路可直线走任意距离；只有工兵能转弯。',
+    'Победа: захват флага или отсутствие ходов у соперника.': '胜利：夺得军旗，或对手无棋可走。',
+    'Правила и режимы': '规则与模式',
+    'Правила и сетевой режим': '规则与联网模式',
+    'Предыдущий ход': '上一步',
+    'При обрыве связи партия ждёт 60 секунд: перезагрузите страницу или откройте ссылку снова — вы вернётесь на своё место. Если не вернуться, победа достанется сопернику.': '掉线后对局会等待 60 秒：刷新页面或重新打开链接即可回到原位。若不返回，判对手获胜。',
+    'Приглашение в комнату': '房间邀请',
+    'Применить': '应用',
+    'Разбор': '复盘',
+    'Разбор партии': '对局复盘',
+    'Расстановка': '布阵',
+    'Расстановки': '布阵',
+    'Реванш': '再来一局',
+    'Режимы': '模式',
+    'Рефери — даже погибшие не вскрываются: видно только, что фигура погибла. Мина и бомба при срабатывании себя выдают.': '裁判——阵亡棋子也不揭示：只能看到棋子阵亡。地雷与炸弹触发时会暴露自己。',
+    'Светлая или тёмная тема': '浅色或深色主题',
+    'Свои расстановки и код обмена': '我的阵型与交换代码',
+    'Сдаться': '认输',
+    'Сдаться можно в любой момент кнопкой слева.': '随时可以点击左侧按钮认输。',
+    'Сеть': '联网',
+    'Скорость анимации': '动画速度',
+    'Скрыты — чужие фигуры закрыты; погибшие вскрываются.': '暗棋——对手棋子为暗牌；阵亡棋子会揭示。',
+    'Следующий ход': '下一步',
+    'Следующий ход — за красными.': '下一步由红方走。',
+    'Соединение…': '连接中…',
+    'Создайте комнату и отправьте другу ссылку — он сядет за синих. Каждый видит только свои фигуры, чужие приходят закрытыми.': '创建房间并把链接发给朋友，对方执蓝方。每方只能看到自己的棋子，对手棋子为暗牌。',
+    'Создать комнату': '创建房间',
+    'Соперник': '对手',
+    'Сохранить': '保存',
+    'Ссылка': '链接',
+    'Старший съедает младшего, равные гибнут оба.': '大吃小，同级同归于尽。',
+    'Уровень': '难度',
+    'Фигуры': '棋子',
+    'Фигуры соперника': '对手棋子',
+    'Флаг, мина и бомба — пиктограммы. Ваши фигуры всегда видны вам целиком.': '军旗、地雷、炸弹为图标。己方棋子始终完整可见。',
+    'Флаг, мина и бомба — пиктограммы. Щит — закрытая фигура соперника.': '军旗、地雷、炸弹为图标。盾牌表示对手的暗棋。',
+    'Ход': '走棋',
+    'Ход партии': '对局记录',
+    'Ходы проверяет сервер, а не браузер: подсказки на доске — только удобство.': '由服务器校验走法，而非浏览器：棋盘提示只是辅助。',
+    'Через середину доски прохода всего три — колонны A, C, E.': '穿过中路只有三条通道——A、C、E 列。',
+    'Щит на рубашке — закрытая фигура соперника. Когда фигура гибнет, её звание вскрывается и видно обоим; встреченная мина тоже перестаёт быть тайной.': '暗牌上的盾牌表示对手的棋子。棋子阵亡时其兵种会对双方揭示；触发的地雷也不再是秘密。',
+    'Щёлкните ход в журнале, чтобы перейти к нему.': '点击记录中的某一步即可跳转。',
+  };
+
+  function zhFor(ru) {
+    if (Object.prototype.hasOwnProperty.call(ZH, ru)) return ZH[ru];
+    if (Object.prototype.hasOwnProperty.call(ZH_DOM, ru)) return ZH_DOM[ru];
+    return null;
+  }
+
+  function normLang(value) {
+    var v = String(value || '').toLowerCase();
+    if (v === 'zh' || v.indexOf('zh-') === 0 || v.indexOf('zh_') === 0) return 'zh';
+    if (v === 'ru' || v.indexOf('ru-') === 0 || v.indexOf('ru_') === 0) return 'ru';
+    if (v === 'en' || v.indexOf('en-') === 0 || v.indexOf('en_') === 0) return 'en';
+    return null;
+  }
 
   function getLang() { return lang; }
 
-  function L(ru, en) { return lang === 'en' ? en : ru; }
+  function L(ru, en, zh) {
+    if (lang === 'zh') {
+      if (zh != null) return zh;
+      var found = zhFor(ru);
+      if (found != null) return found;
+      return en;
+    }
+    if (lang === 'en') return en;
+    return ru;
+  }
 
   function pick(el) {
-    return lang === 'en'
-      ? (el.dataset.en != null ? el.dataset.en : el.dataset.ru || '')
-      : (el.dataset.ru || '');
+    if (lang === 'zh') {
+      if (el.dataset.zh != null) return el.dataset.zh;
+      var translated = zhFor(el.dataset.ru || '');
+      if (translated != null) return translated;
+      return el.dataset.en != null ? el.dataset.en : el.dataset.ru || '';
+    }
+    if (lang === 'en') return el.dataset.en != null ? el.dataset.en : el.dataset.ru || '';
+    return el.dataset.ru || '';
   }
 
   function applyDom(root) {
@@ -1432,12 +1723,14 @@ const AI = (QI) => {
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-        var ph = lang === 'en' ? el.dataset.enPh : el.dataset.ruPh;
+        var ph = lang === 'zh' ? (el.dataset.zhPh != null ? el.dataset.zhPh : el.dataset.enPh)
+          : (lang === 'en' ? el.dataset.enPh : el.dataset.ruPh);
         if (ph != null) el.placeholder = ph;
         continue;
       }
       el.textContent = pick(el);
-      var title = lang === 'en' ? el.dataset.enTitle : el.dataset.ruTitle;
+      var title = lang === 'zh' ? (el.dataset.zhTitle != null ? el.dataset.zhTitle : el.dataset.enTitle)
+        : (lang === 'en' ? el.dataset.enTitle : el.dataset.ruTitle);
       if (title != null) el.title = title;
     }
     var titleEl = scope.querySelector ? scope.querySelector('title[data-ru]') : null;
@@ -1445,11 +1738,12 @@ const AI = (QI) => {
   }
 
   function setLang(next) {
-    if (LANGS.indexOf(next) < 0 || next === lang) return lang;
-    lang = next;
+    var normalized = normLang(next);
+    if (!normalized || normalized === lang) return lang;
+    lang = normalized;
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* приватный режим */ }
     if (typeof document !== 'undefined') {
-      document.documentElement.lang = lang;
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
       applyDom(document);
     }
     return lang;
@@ -1460,17 +1754,26 @@ const AI = (QI) => {
     try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* приватный режим */ }
     var urlLang = null;
     try {
-      var m = /[?&]lang=(ru|en)\b/.exec(location.search);
-      if (m) urlLang = m[1];
+      var m = /[?&]lang=([A-Za-z-]+)/.exec(location.search);
+      if (m) urlLang = normLang(m[1]);
     } catch (e) { /* не в браузере */ }
+    var navLang = null;
+    try {
+      navLang = normLang(navigator.language || (navigator.languages && navigator.languages[0]));
+    } catch (e) { /* нет navigator */ }
+
     if (urlLang) {
       lang = urlLang;
       try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* приватный режим */ }
+    } else if (saved && normLang(saved)) {
+      lang = normLang(saved);
+    } else if (navLang) {
+      lang = navLang;
     } else {
-      lang = LANGS.indexOf(saved) >= 0 ? saved : 'ru';
+      lang = 'ru';
     }
     if (typeof document !== 'undefined') {
-      document.documentElement.lang = lang;
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
       applyDom(document);
     }
     return lang;
@@ -1484,8 +1787,14 @@ const AI = (QI) => {
     setLang: setLang,
     applyDom: applyDom,
     initLang: initLang,
+    normLang: normLang,
     TYPE_EN: TYPE_EN,
-    typeName: function (type, ruName) { return L(ruName, TYPE_EN[type] || ruName); },
+    TYPE_ZH: TYPE_ZH,
+    ZH: ZH,
+    typeName: function (type, ruName) {
+      if (lang === 'zh') return TYPE_ZH[type] || ruName;
+      return L(ruName, TYPE_EN[type] || ruName);
+    },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 // ===== I18N END =====
@@ -1497,12 +1806,14 @@ const AI = (QI) => {
   const { L, getLang, setLang, applyDom } = window.I18N;
 
   const typeName = t => window.I18N.typeName(t, TYPE[t] ? TYPE[t].name : t);
-  const sideNoun = s => (s === 'red' ? L('Красные', 'Red') : L('Синие', 'Blue'));
-  const sideWord = s => (s === 'red' ? L('красные', 'red') : L('синие', 'blue'));
-  const modeWord = v => (v === 'hidden' ? L('скрыты', 'hidden') : v === 'open' ? L('открыты', 'open') : L('рефери', 'referee'));
-  const levelWord = l => (l === 'easy' ? L('новичок', 'beginner') : l === 'medium' ? L('средний', 'medium') : L('сложный', 'hard'));
+  const sideNoun = s => (s === 'red' ? L('Красные', 'Red', '红方') : L('Синие', 'Blue', '蓝方'));
+  const sideWord = s => (s === 'red' ? L('красные', 'red', '红方') : L('синие', 'blue', '蓝方'));
+  const modeWord = v => (v === 'hidden' ? L('скрыты', 'hidden', '暗棋')
+    : v === 'open' ? L('открыты', 'open', '明棋') : L('рефери', 'referee', '裁判'));
+  const levelWord = l => (l === 'easy' ? L('новичок', 'beginner', '新手')
+    : l === 'medium' ? L('средний', 'medium', '中级') : L('сложный', 'hard', '高级'));
 
-  const G = GLYPHS(TYPE);
+  const G = GLYPHS(TYPE, window.I18N.TYPE_ZH);
   const AI_ENGINE = AI(QI);
 
   const $ = id => document.getElementById(id);
@@ -1512,7 +1823,7 @@ const AI = (QI) => {
     status: $('status'), turnDot: $('turnDot'), score: $('score'), pills: $('pills'),
     log: $('log'), legend: $('legend'), fallen: $('fallen'), hint: $('hint'),
     mode: $('mode'), level: $('level'), visibility: $('visibility'), setup: $('setup'),
-    speed: $('speed'),
+    speed: $('speed'), notation: $('notation'),
     setupDesc: $('setupDesc'),
     saveName: $('saveName'), btnSaveSetup: $('btn-save-setup'), savedList: $('savedList'),
     codeInput: $('codeInput'), btnMakeCode: $('btn-make-code'), btnApplyCode: $('btn-apply-code'),
@@ -1520,7 +1831,7 @@ const AI = (QI) => {
     btnStart: $('btn-start'), btnShuffle: $('btn-reshuffle'), btnUndo: $('btn-undo'), btnNew: $('btn-new'),
     btnResign: $('btn-resign'),
     btnTheme: $('btn-theme'), curtain: $('curtain'), curtainTitle: $('curtainTitle'),
-    btnLang: $('btn-lang'),
+    langSel: $('langSel'),
     curtainText: $('curtainText'), btnCurtain: $('btn-curtain'),
     over: $('overOverlay'), overTitle: $('overTitle'), overText: $('overText'),
     btnReview: $('btn-review'), btnOverNew: $('btn-over-new'),
@@ -1528,7 +1839,7 @@ const AI = (QI) => {
     btnPrev: $('btn-prev'), btnNext: $('btn-next'), btnCloseReview: $('btn-close-review'),
   };
 
-  const sideGen = s => (s === 'red' ? L('красных', 'Red') : L('синих', 'Blue'));
+  const sideGen = s => (s === 'red' ? L('красных', 'Red', '红方') : L('синих', 'Blue', '蓝方'));
 
   const S = {
     phase: 'setup',          // setup | play | over | review
@@ -1555,6 +1866,7 @@ const AI = (QI) => {
     human: 'red',
     pendingHumanTurn: false,
     speed: 'normal',
+    notation: 'numeric',     // numeric | graphic | chinese — не зависит от языка интерфейса
     lastMoveInfo: null,      // для повтора хода соперника в игре вдвоём
     replayHide: null,        // клетка, чью фигуру прячем, пока едет призрак
     hintTimer: null,
@@ -1598,6 +1910,20 @@ const AI = (QI) => {
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     applySpeed(saved || (reduced ? 'off' : 'normal'));
   } catch { applySpeed('normal'); }
+
+  /* ---------- обозначения фигур: цифры, значки или иероглифы ---------- */
+  // Не зависит от языка интерфейса: язык — про текст, обозначения — про то,
+  // как вы привыкли видеть фигуры.
+  const NOTATIONS = ['numeric', 'graphic', 'chinese'];
+
+  function applyNotation(value) {
+    S.notation = NOTATIONS.includes(value) ? value : 'numeric';
+    el.notation.value = S.notation;
+    try { localStorage.setItem('junqi.notation', S.notation); } catch { /* приватный режим */ }
+  }
+  try {
+    applyNotation(localStorage.getItem('junqi.notation') || 'numeric');
+  } catch { applyNotation('numeric'); }
 
   /* ---------- доска: линии и размеры ---------- */
   function drawLines() {
@@ -1693,7 +2019,7 @@ const AI = (QI) => {
       return div;
     }
     div.className = 'piece ' + p.side + (opts.revealed ? ' revealed' : '');
-    div.innerHTML = G.pieceFace(visibleType);
+    div.innerHTML = G.pieceFace(visibleType, S.notation);
     div.title = typeName(visibleType) + (opts.own ? L(' · ваша фигура', ' · your piece') : L(' · вскрыта', ' · revealed'));
     return div;
   }
@@ -1775,11 +2101,15 @@ const AI = (QI) => {
       const duo = el.mode.value === 'duo';
       el.status.textContent = duo
         ? L(`Расстановка: ${sideWord(S.arranger || 'red')} — щёлкните две свои фигуры, чтобы поменять местами`,
-          `Setup: ${sideWord(S.arranger || 'red')} — click two of your pieces to swap them`)
+          `Setup: ${sideWord(S.arranger || 'red')} — click two of your pieces to swap them`,
+          `布阵：${sideWord(S.arranger || 'red')}——点击两枚己方棋子交换位置`)
         : L('Расстановка: щёлкните две свои фигуры, чтобы поменять местами',
-          'Setup: click two of your pieces to swap them');
+          'Setup: click two of your pieces to swap them',
+          '布阵：点击两枚己方棋子交换位置');
       el.score.textContent = '';
-      el.pills.innerHTML = duo ? `<span class="pill you">${L('фигуры соперника закрыты', "opponent's pieces are hidden")}</span>` : '';
+      el.pills.innerHTML = duo
+        ? `<span class="pill you">${L('фигуры соперника закрыты', "opponent's pieces are hidden", '对手棋子为暗棋')}</span>`
+        : '';
       return;
     }
     if (S.phase === 'over') {
@@ -1802,11 +2132,13 @@ const AI = (QI) => {
 
     const pills = [];
     if (S.mode === 'ai') {
-      pills.push(`<span class="pill">${L(`вы — красные · ${levelWord(S.level)}`, `you are red · ${levelWord(S.level)}`)}</span>`);
-      if (S.busy) pills.push(`<span class="pill think">${L('компьютер думает', 'computer is thinking')}</span>`);
+      pills.push(`<span class="pill">${L(`вы — красные · ${levelWord(S.level)}`,
+        `you are red · ${levelWord(S.level)}`, `你是红方 · ${levelWord(S.level)}`)}</span>`);
+      if (S.busy) pills.push(`<span class="pill think">${L('компьютер думает', 'computer is thinking', '电脑思考中')}</span>`);
     } else {
       pills.push(`<span class="pill you">${L(`ход ${sideGen(t)} · фигуры соперника закрыты`,
-        `${sideNoun(t)} to move · opponent's pieces hidden`)}</span>`);
+        `${sideNoun(t)} to move · opponent's pieces hidden`,
+        `${sideGen(t)}走棋 · 对手棋子为暗棋`)}</span>`);
     }
     el.pills.innerHTML = pills.join('');
   }
@@ -1860,8 +2192,9 @@ const AI = (QI) => {
     el.reviewCard.hidden = S.phase !== 'review';
     if (S.phase === 'review') {
       el.reviewPos.textContent = S.reviewIndex < 0
-        ? L('стартовая позиция', 'starting position')
-        : L(`ход ${S.reviewIndex + 1} из ${S.hist.length}`, `move ${S.reviewIndex + 1} of ${S.hist.length}`);
+        ? L('стартовая позиция', 'starting position', '初始局面')
+        : L(`ход ${S.reviewIndex + 1} из ${S.hist.length}`, `move ${S.reviewIndex + 1} of ${S.hist.length}`,
+          `第 ${S.reviewIndex + 1} 手，共 ${S.hist.length} 手`);
       el.btnPrev.disabled = S.reviewIndex < 0;
       el.btnNext.disabled = S.reviewIndex >= S.states.length - 1;
     }
@@ -1888,8 +2221,28 @@ const AI = (QI) => {
     varied:   { name: 'Разнообразная', nameEn: 'Varied', desc: 'Каждый раз случайная из схем — партии не похожи друг на друга.', descEn: 'A random scheme every time — games do not repeat.' },
     memory:   { name: 'Как в прошлой', nameEn: 'Like last time', desc: 'Повторить вашу прошлую расстановку этой стороны.', descEn: 'Repeat your previous setup for this side.' },
   };
-  const tplName = id => { const t = SETUP_TEMPLATES[id] || SETUP_TEMPLATES.random; return L(t.name, t.nameEn); };
-  const tplDesc = id => { const t = SETUP_TEMPLATES[id] || SETUP_TEMPLATES.random; return L(t.desc, t.descEn); };
+  // Китайские названия и описания схем — отдельной картой, чтобы не раздувать строки каталога.
+  const TEMPLATE_ZH = {
+    random:   ['随机布阵', '纯随机：没有明显倾向。'],
+    mine:     ['大本营布雷', '地雷掩护军旗所在大本营，炸弹藏在第一排之后。'],
+    flank:    ['侧重侧翼', '主力与炸弹集中在同一侧翼，另一侧薄弱。'],
+    fortress: ['固守', '军旗深藏，四周地雷与炸弹，主力在后与中央。'],
+    fists:    ['双拳出击', '两翼各一组主力，中路故意薄弱。'],
+    rail:     ['铁路枢纽', '工兵在铁路与关口，中级军官就近机动。'],
+    trap:     ['诱敌深入', '军旗布雷，另一大本营周边堆满主力作诱饵。'],
+    bombwall: ['炸弹屏障', '炸弹守在大本营通道，专克司令与军长。'],
+    camps:    ['营地防御', '棋子守在营地及附近：慢，但难攻破。'],
+    center:   ['空城计', '中路空虚，主力在后与两翼——反击入侵者。'],
+    rush:     ['主动出击', '最强棋子在前，后方工兵与地雷：速攻。'],
+    sappers:  ['工兵网络', '三名工兵分布在不同铁路：快速排雷与转向。'],
+    mirror:   ['对称布阵', '左右对称：相同兵种分列两侧。'],
+    tricky:   ['藏旗', '军旗放在意外的大本营，旁边工兵与炸弹；另一侧是诱饵。'],
+    varied:   ['多样布阵', '每局随机选择阵型——对局不重样。'],
+    memory:   ['沿用上局', '重复你上一局该方的布阵。'],
+  };
+  const tplZh = id => TEMPLATE_ZH[id] || TEMPLATE_ZH.random;
+  const tplName = id => { const t = SETUP_TEMPLATES[id] || SETUP_TEMPLATES.random; return L(t.name, t.nameEn, tplZh(id)[0]); };
+  const tplDesc = id => { const t = SETUP_TEMPLATES[id] || SETUP_TEMPLATES.random; return L(t.desc, t.descEn, tplZh(id)[1]); };
   const TEMPLATE_ORDER = Object.keys(SETUP_TEMPLATES);
   const REAL_TEMPLATES = TEMPLATE_ORDER.filter(t => t !== 'varied' && t !== 'memory');
 
@@ -2212,11 +2565,17 @@ const AI = (QI) => {
       btn.addEventListener('click', () => {
         const item = loadSaved()[Number(btn.dataset.apply)];
         const parsed = item && parseSetupCode(item.code);
-        if (!parsed) { toolsHint(L('Не удалось прочитать сохранённую расстановку', 'Could not read the saved setup')); return; }
-        if (parsed.side !== (S.arranger || 'red')) { toolsHint(L('Эта расстановка сохранена для другой стороны', 'This setup was saved for the other side')); return; }
+        if (!parsed) {
+          toolsHint(L('Не удалось прочитать сохранённую расстановку', 'Could not read the saved setup', '无法读取保存的阵型'));
+          return;
+        }
+        if (parsed.side !== (S.arranger || 'red')) {
+          toolsHint(L('Эта расстановка сохранена для другой стороны', 'This setup was saved for the other side', '该阵型属于另一方'));
+          return;
+        }
         placeSetup(parsed.side, parsed.placement);
         render();
-        toolsHint(L(`Поставлена расстановка «${item.name}»`, `Applied setup “${item.name}”`));
+        toolsHint(L(`Поставлена расстановка «${item.name}»`, `Applied setup “${item.name}”`, `已应用阵型“${item.name}”`));
       });
     });
     el.savedList.querySelectorAll('button[data-del]').forEach(btn => {
@@ -2233,33 +2592,42 @@ const AI = (QI) => {
     if (S.phase !== 'setup') { toolsHint(L('Сохранять можно только в фазе расстановки', 'Saving is available during setup only')); return; }
     const side = S.arranger || 'red';
     const placement = placementOf(side);
-    if (!isValidSetup(placement, side)) { toolsHint(L('Расстановка неполная или нарушает правила', 'The setup is incomplete or breaks the rules')); return; }
+    if (!isValidSetup(placement, side)) { toolsHint(L('Расстановка неполная или нарушает правила', 'The setup is incomplete or breaks the rules', '布阵不完整或不合规则')); return; }
     const name = (el.saveName.value || '').trim().slice(0, 24)
-      || L(`Моя схема ${loadSaved().length + 1}`, `My setup ${loadSaved().length + 1}`);
+      || L(`Моя схема ${loadSaved().length + 1}`, `My setup ${loadSaved().length + 1}`, `我的阵型 ${loadSaved().length + 1}`);
     const code = setupCode(placement, side);
     const list = loadSaved().filter(it => !(it.name === name && it.side === side));
     list.unshift({ name, side, code });
     storeSaved(list.slice(0, 8));
     el.saveName.value = '';
     renderSaved();
-    toolsHint(L(`Сохранено: «${name}» (${sideWord(side)})`, `Saved: “${name}” (${sideWord(side)})`));
+    toolsHint(L(`Сохранено: «${name}» (${sideWord(side)})`, `Saved: “${name}” (${sideWord(side)})`,
+      `已保存：“${name}”（${sideWord(side)}）`));
   }
 
   function makeCode() {
     const side = S.arranger || 'red';
     const placement = placementOf(side);
-    if (!isValidSetup(placement, side)) { toolsHint(L('Сначала расставьте все фигуры', 'Place all pieces first')); return; }
+    if (!isValidSetup(placement, side)) { toolsHint(L('Сначала расставьте все фигуры', 'Place all pieces first', '请先完成布阵')); return; }
     el.codeInput.value = setupCode(placement, side);
-    toolsHint(L('Код готов — скопируйте и передайте', 'The code is ready — copy and share it'));
+    toolsHint(L('Код готов — скопируйте и передайте', 'The code is ready — copy and share it', '代码已生成，复制后发给对方'));
   }
 
   function applyCode() {
     const parsed = parseSetupCode(el.codeInput.value);
-    if (!parsed) { toolsHint(L('Код не подходит: нужен ZQ1R или ZQ1B и 25 символов 0–b', 'Invalid code: expected ZQ1R or ZQ1B plus 25 characters 0–b')); return; }
-    if (parsed.side !== (S.arranger || 'red')) { toolsHint(L('Код предназначен для другой стороны', 'This code is for the other side')); return; }
+    if (!parsed) {
+      toolsHint(L('Код не подходит: нужен ZQ1R или ZQ1B и 25 символов 0–b',
+        'Invalid code: expected ZQ1R or ZQ1B plus 25 characters 0–b',
+        '代码无效：需要 ZQ1R 或 ZQ1B 加 25 个 0–b 字符'));
+      return;
+    }
+    if (parsed.side !== (S.arranger || 'red')) {
+      toolsHint(L('Код предназначен для другой стороны', 'This code is for the other side', '该代码属于另一方'));
+      return;
+    }
     placeSetup(parsed.side, parsed.placement);
     render();
-    toolsHint(L('Расстановка применена', 'Setup applied'));
+    toolsHint(L('Расстановка применена', 'Setup applied', '布阵已应用'));
   }
 
   function setupValid(side) {
@@ -2301,7 +2669,8 @@ const AI = (QI) => {
     S.human = 'red';
     S.aiSide = 'blue';
     addLog(() => L('Новая расстановка. Можно поменять фигуры местами или выбрать готовую схему.',
-      'New setup. Swap your pieces or pick a ready scheme.'), 'info');
+      'New setup. Swap your pieces or pick a ready scheme.',
+      '新的布阵。可以交换棋子位置，或选择现成阵型。'), 'info');
     render();
   }
 
@@ -2328,28 +2697,32 @@ const AI = (QI) => {
 
     if (S.mode !== 'duo') {
       if (!setupValid('red')) {
-        el.hint.textContent = L('Расстановка нарушает правила — пересоберите её', 'The setup breaks the rules — rebuild it');
+        el.hint.textContent = L('Расстановка нарушает правила — пересоберите её', 'The setup breaks the rules — rebuild it',
+          '布阵不合规则，请重新布阵');
         return;
       }
       startPlaying();
       return;
     }
     if (!setupValid(S.arranger)) {
-      el.hint.textContent = L('Расстановка нарушает правила — пересоберите её', 'The setup breaks the rules — rebuild it');
+      el.hint.textContent = L('Расстановка нарушает правила — пересоберите её', 'The setup breaks the rules — rebuild it',
+        '布阵不合规则，请重新布阵');
       return;
     }
     if (S.arranger === 'red') {
       showCurtain({
-        title: L('Передайте устройство', 'Pass the device'),
+        title: L('Передайте устройство', 'Pass the device', '请把设备交给对方'),
         text: L('Красные расставили фигуры. Передайте устройство синему игроку — он расставит свои и нажмёт «Готово».',
-          'Red has set up. Pass the device to the blue player — they set up their pieces and press “Done”.'),
+          'Red has set up. Pass the device to the blue player — they set up their pieces and press “Done”.',
+          '红方已布阵。请把设备交给蓝方玩家，对方布阵后点击“完成”。'),
         action: () => { S.arranger = 'blue'; },
       });
     } else {
       showCurtain({
-        title: L('Передайте устройство', 'Pass the device'),
+        title: L('Передайте устройство', 'Pass the device', '请把设备交给对方'),
         text: L('Синие расставили фигуры. Красные ходят первыми — передайте устройство красному игроку и нажмите «Готово».',
-          'Blue has set up. Red moves first — pass the device to the red player and press “Done”.'),
+          'Blue has set up. Red moves first — pass the device to the red player and press “Done”.',
+          '蓝方已布阵。红方先行——请把设备交给红方玩家并点击“完成”。'),
         action: () => { startPlaying(); },
       });
     }
@@ -2374,9 +2747,11 @@ const AI = (QI) => {
     el.over.classList.remove('show');
     el.reviewCard.hidden = true;
     addLog(() => L(`Партия началась. Фигуры соперника: ${modeWord(S.visibility)}. Красные ходят первыми.`,
-      `Game started. Opponent's pieces: ${modeWord(S.visibility)}. Red moves first.`), 'info');
+      `Game started. Opponent's pieces: ${modeWord(S.visibility)}. Red moves first.`,
+      `对局开始。对手棋子：${modeWord(S.visibility)}。红方先行。`), 'info');
     if (S.mode === 'ai') addLog(() => L(`Соперник — компьютер, уровень «${levelWord(S.level)}».`,
-      `Opponent: computer, level “${levelWord(S.level)}”.`), 'info');
+      `Opponent: computer, level “${levelWord(S.level)}”.`,
+      `对手是电脑，难度“${levelWord(S.level)}”。`), 'info');
     render();
     if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
   }
@@ -2385,7 +2760,7 @@ const AI = (QI) => {
   // Ширма непрозрачна и полностью скрывает игровой экран: за ней не видно ни позиции, ни статуса.
   function showCurtain({ title, text, action }) {
     S.curtainAction = action || null;
-    el.curtainTitle.textContent = title || 'Передайте устройство';
+    el.curtainTitle.textContent = title || L('Передайте устройство', 'Pass the device', '请把设备交给对方');
     el.curtainText.textContent = text || '';
     el.curtain.classList.add('show');
     document.body.classList.add('shielded');
@@ -2481,7 +2856,7 @@ const AI = (QI) => {
     ghost.style.height = (c0.h * 0.78) + 'px';
     if (visibleType) {
       ghost.className = 'ghost piece ' + side;
-      ghost.innerHTML = G.pieceFace(visibleType);
+      ghost.innerHTML = G.pieceFace(visibleType, S.notation);
     } else {
       ghost.className = 'ghost piece back ' + side + '-tint';
       ghost.innerHTML = `<span class="back-mark">${G.BACK}</span>`;
@@ -2578,9 +2953,10 @@ const AI = (QI) => {
     if (S.mode === 'duo') {
       // новая перспектива появится только после «Готово»: до этого экран скрыт ширмой
       showCurtain({
-        title: L('Передайте устройство', 'Pass the device'),
+        title: L('Передайте устройство', 'Pass the device', '请把设备交给对方'),
         text: L(`Ход ${sideGen(S.game.turn)}. Передайте устройство сопернику и нажмите «Готово».`,
-          `${sideNoun(S.game.turn)} to move. Pass the device to your opponent and press “Done”.`),
+          `${sideNoun(S.game.turn)} to move. Pass the device to your opponent and press “Done”.`,
+          `轮到${sideGen(S.game.turn)}。请把设备交给对手并点击“完成”。`),
       });
       return;
     }
@@ -2592,15 +2968,15 @@ const AI = (QI) => {
     S.phase = 'over';
     for (const k in S.game.pieces) S.revealed.add(S.game.pieces[k].id);
     const win = sideNoun(ev.winner);
-    const why = ev.reason === 'flag' ? L('флаг захвачен', 'flag captured')
-      : ev.reason === 'stuck' ? L('у соперника не осталось ходов', 'the opponent has no moves left')
-        : ev.reason === 'resign' ? L('сдача', 'resignation')
+    const why = ev.reason === 'flag' ? L('флаг захвачен', 'flag captured', '军旗被夺')
+      : ev.reason === 'stuck' ? L('у соперника не осталось ходов', 'the opponent has no moves left', '对手无棋可走')
+        : ev.reason === 'resign' ? L('сдача', 'resignation', '认输')
           : ev.reason;
     el.overTitle.textContent = S.mode === 'duo'
-      ? L(`Победили ${sideWord(ev.winner)}`, `${win} win`)
-      : (ev.winner === S.human ? L('Победа!', 'You win!') : L('Поражение', 'You lose'));
+      ? L(`Победили ${sideWord(ev.winner)}`, `${win} win`, `${sideWord(ev.winner)}获胜`)
+      : (ev.winner === S.human ? L('Победа!', 'You win!', '胜利！') : L('Поражение', 'You lose', '失败'));
     el.overText.textContent = `${win} — ${why}.`;
-    addLog(() => `<b>${L(`Партия окончена: ${win}, ${why}`, `Game over: ${win}, ${why}`)}</b>`, 'win');
+    addLog(() => `<b>${L(`Партия окончена: ${win}, ${why}`, `Game over: ${win}, ${why}`, `对局结束：${win}，${why}`)}</b>`, 'win');
     el.over.classList.add('show');
     render();
   }
@@ -2664,10 +3040,11 @@ const AI = (QI) => {
     el.hint.classList.remove('replay');
     el.hint.textContent = S.moves.length
       ? L(`${typeName(p.type)} (${TYPE[p.type].v}) · доступно ходов: ${S.moves.length}`,
-        `${typeName(p.type)} (${TYPE[p.type].v}) · moves available: ${S.moves.length}`)
-      : (p.type === 'dilei' || p.type === 'junqi' ? L('Эта фигура не двигается', 'This piece does not move')
-        : QI.isHQ(i) ? L('Из ставки фигура не ходит', 'A piece in the HQ does not move')
-          : L('У этой фигуры нет доступных ходов', 'This piece has no available moves'));
+        `${typeName(p.type)} (${TYPE[p.type].v}) · moves available: ${S.moves.length}`,
+        `${typeName(p.type)}（${TYPE[p.type].v}）· 可走 ${S.moves.length} 步`)
+      : (p.type === 'dilei' || p.type === 'junqi' ? L('Эта фигура не двигается', 'This piece does not move', '该棋子不能移动')
+        : QI.isHQ(i) ? L('Из ставки фигура не ходит', 'A piece in the HQ does not move', '大本营中的棋子不能移动')
+          : L('У этой фигуры нет доступных ходов', 'This piece has no available moves', '该棋子无路可走'));
     render();
   }
 
@@ -2683,9 +3060,10 @@ const AI = (QI) => {
     if (!setupValid(S.arranger || 'red')) {
       S.game.pieces[a] = pa; S.game.pieces[b] = pb;
       el.hint.textContent = L('Так нельзя: флаг — в ставке, мины — в двух задних рядах, бомбы — не в переднем',
-        'Not allowed: the flag must be in the HQ, mines in the two back rows, bombs never in the front row');
+        'Not allowed: the flag must be in the HQ, mines in the two back rows, bombs never in the front row',
+        '不符合规则：军旗须在大本营，地雷须在后两排，炸弹不能在第一排');
     } else {
-      el.hint.textContent = L('Фигуры поменялись местами', 'Pieces swapped');
+      el.hint.textContent = L('Фигуры поменялись местами', 'Pieces swapped', '棋子已交换');
     }
     S.sel = null;
     render();
@@ -2721,9 +3099,10 @@ const AI = (QI) => {
   function requestNewRound() {
     if (duoSelected()) {
       showCurtain({
-        title: L('Новая расстановка', 'New setup'),
+        title: L('Новая расстановка', 'New setup', '新的布阵'),
         text: L('Передайте устройство красному игроку — он расставит фигуры первым.',
-          'Pass the device to the red player — they set up first.'),
+          'Pass the device to the red player — they set up first.',
+          '请把设备交给红方玩家，由他先布阵。'),
         action: () => newRound(),
       });
     } else {
@@ -2750,12 +3129,13 @@ const AI = (QI) => {
     S.sel = null; S.moves = []; S.lastMove = null;
     S.lastMoveInfo = null; S.replayHide = null;
     el.over.classList.remove('show');
-    addLog(() => L('Ход отменён.', 'Move undone.'), 'info');
+    addLog(() => L('Ход отменён.', 'Move undone.', '已悔棋。'), 'info');
     if (S.mode === 'duo') {
       showCurtain({
-        title: L('Ход отменён', 'Move undone'),
+        title: L('Ход отменён', 'Move undone', '悔棋'),
         text: L(`Передайте устройство: ход ${sideGen(S.game.turn)}. Нажмите «Готово», когда экран у нужного игрока.`,
-          `${sideNoun(S.game.turn)} to move. Pass the device and press “Done” when the right player is looking.`),
+          `${sideNoun(S.game.turn)} to move. Pass the device and press “Done” when the right player is looking.`,
+          `请把设备交给该走棋的一方。轮到${sideGen(S.game.turn)}时点击“完成”。`),
       });
     } else {
       render();
@@ -2795,6 +3175,12 @@ const AI = (QI) => {
     if (S.phase === 'setup') render();
   });
   el.speed.addEventListener('change', () => applySpeed(el.speed.value));
+  el.notation.addEventListener('change', () => {
+    applyNotation(el.notation.value);
+    legendBuilt = false;
+    renderLegend();
+    render();
+  });
   el.btnSaveSetup.addEventListener('click', saveCurrentSetup);
   el.btnMakeCode.addEventListener('click', makeCode);
   el.btnApplyCode.addEventListener('click', applyCode);
@@ -2803,14 +3189,13 @@ const AI = (QI) => {
   if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
 
   /* ---------- язык ---------- */
-  function updateLangButton() {
-    el.btnLang.textContent = getLang() === 'ru' ? 'EN' : 'RU';
-    el.btnLang.title = L('Язык интерфейса', 'Interface language');
+  function updateLangSelect() {
+    el.langSel.value = getLang();
   }
 
-  el.btnLang.addEventListener('click', () => {
-    setLang(getLang() === 'ru' ? 'en' : 'ru');
-    updateLangButton();
+  el.langSel.addEventListener('change', () => {
+    setLang(el.langSel.value);
+    updateLangSelect();
     legendBuilt = false;
     buildTemplateSelect();
     renderSaved();
@@ -2820,7 +3205,7 @@ const AI = (QI) => {
 
   /* ---------- старт ---------- */
   window.I18N.initLang();
-  updateLangButton();
+  updateLangSelect();
   drawLines();
   setUnit();
   renderLegend();

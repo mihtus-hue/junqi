@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { launch, findBrowser } from './cdp.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAGE = 'file:///' + path.join(ROOT, 'junqi.html').replace(/\\/g, '/');
+const BASE = 'file:///' + path.join(ROOT, 'junqi.html').replace(/\\/g, '/');
+const PAGE = BASE + '?lang=ru';
 
 if (!findBrowser()) {
   console.log('SKIP: браузер не найден (укажите BROWSER_PATH)');
@@ -30,7 +31,7 @@ try {
     start: document.getElementById('btn-start').textContent,
     legend: document.getElementById('legend').textContent,
     desc: document.getElementById('setupDesc').textContent,
-    langBtn: document.getElementById('btn-lang').textContent,
+    sel: document.getElementById('langSel').value,
   })`);
   eq(ru.lang, 'ru', 'по умолчанию русский');
   ok(/Цзюньци/.test(ru.title), 'заголовок на русском');
@@ -38,9 +39,14 @@ try {
   eq(ru.start, 'Начать партию', 'кнопка на русском');
   ok(/Главком/.test(ru.legend), 'таблица званий на русском');
   ok(/Жеребьёвка|Мины|Сильные/.test(ru.desc), 'описание схемы на русском');
-  eq(ru.langBtn, 'EN', 'кнопка предлагает английский');
+  eq(ru.sel, 'ru', 'переключатель показывает русский');
 
-  await evaluate(`document.getElementById('btn-lang').click(), true`);
+  await evaluate(`(() => {
+    const s = document.getElementById('langSel');
+    s.value = 'en';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
   await sleep(250);
   const en = await evaluate(`({
     lang: document.documentElement.lang,
@@ -49,7 +55,7 @@ try {
     start: document.getElementById('btn-start').textContent,
     legend: document.getElementById('legend').textContent,
     desc: document.getElementById('setupDesc').textContent,
-    langBtn: document.getElementById('btn-lang').textContent,
+    sel: document.getElementById('langSel').value,
     subtitle: document.getElementById('subtitle').textContent,
     rules: document.querySelector('details.rules summary').textContent,
     stored: localStorage.getItem('junqi.lang'),
@@ -61,26 +67,26 @@ try {
   eq(en.start, 'Start game', 'кнопка на английском');
   ok(/Field Marshal/.test(en.legend), 'таблица званий на английском');
   ok(en.desc.length > 10 && !/[А-Яа-яЁё]/.test(en.desc), 'описание схемы на английском: ' + en.desc);
-  eq(en.langBtn, 'RU', 'кнопка предлагает вернуть русский');
+  eq(en.sel, 'en', 'переключатель показывает английский');
   ok(/hidden/.test(en.subtitle), 'подзаголовок на английском: ' + en.subtitle);
   eq(en.rules, 'Rules and modes', 'раздел правил переведён');
   eq(en.stored, 'en', 'выбор языка запомнен');
   ok(en.setupOptions.every(t => !/[А-Яа-яЁё]/.test(t)), 'варианты расстановки без кириллицы: ' + en.setupOptions.join(', '));
 
-  // перезагрузка сохраняет английский
-  await page.send('Page.reload');
+  // перезагрузка без параметра сохраняет английский
+  await page.send('Page.navigate', { url: BASE + '?x=1' });
   await sleep(800);
   ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 8000), 'страница перезагрузилась');
   const afterReload = await evaluate(`({
     lang: document.documentElement.lang,
     start: document.getElementById('btn-start').textContent,
-    langBtn: document.getElementById('btn-lang').textContent,
+    sel: document.getElementById('langSel').value,
   })`);
   eq(afterReload.lang, 'en', 'после перезагрузки язык сохранился');
   eq(afterReload.start, 'Start game', 'кнопка осталась английской');
 
   // ссылка ?lang=en сразу открывает английский
-  await page.send('Page.navigate', { url: PAGE + '?lang=en&x=1' });
+  await page.send('Page.navigate', { url: BASE + '?lang=en&x=1' });
   await sleep(800);
   ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 8000), 'страница открылась по ссылке');
   const byUrl = await evaluate(`({ lang: document.documentElement.lang, start: document.getElementById('btn-start').textContent })`);
@@ -88,7 +94,12 @@ try {
   eq(byUrl.start, 'Start game', 'кнопка на английском по ссылке');
 
   // и обратно
-  await evaluate(`document.getElementById('btn-lang').click(), true`);
+  await evaluate(`(() => {
+    const s = document.getElementById('langSel');
+    s.value = 'ru';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
   await sleep(250);
   const back = await evaluate(`({
     lang: document.documentElement.lang,

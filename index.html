@@ -24,6 +24,9 @@
   }
   a.button:hover { filter: brightness(1.08); }
   .small { margin-top: 18px; font-size: 12.5px; color: #6f7889; }
+  .langs { margin-top: 14px; font-size: 13px; }
+  .langs a { color: #c9a227; text-decoration: none; }
+  .langs a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -31,11 +34,16 @@
   <h1>军棋 · Цзюньци</h1>
   <p>Китайские военные шахматы: одиночная игра в браузере, сетевой сервер и режим вдвоём.</p>
   <p><a class="button" id="go" href="junqi.html">Играть · Play</a></p>
+  <p class="langs">
+    <a href="junqi.html?lang=ru">Русский</a> ·
+    <a href="junqi.html?lang=en">English</a> ·
+    <a href="junqi.html?lang=zh-CN">简体中文</a>
+  </p>
   <p class="small">Если переход не произошёл автоматически — нажмите кнопку.<br>
   If the redirect does not work, use the button above.</p>
 </div>
 <script>
-  // сохраняем ?lang=ru|en при переходе на игру
+  // сохраняем ?lang=ru|en|zh-CN при переходе на игру
   var target = 'junqi.html' + location.search + location.hash;
   document.getElementById('go').href = target;
   location.replace(target);

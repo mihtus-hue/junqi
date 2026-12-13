@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAGE = 'file:///' + path.join(ROOT, 'junqi.html').replace(/\\/g, '/');
+const PAGE = 'file:///' + path.join(ROOT, 'junqi.html').replace(/\\/g, '/') + '?lang=ru';
 
 const CANDIDATES = [
   process.env.BROWSER_PATH,

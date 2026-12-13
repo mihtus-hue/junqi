@@ -81,7 +81,7 @@ ok(/^[A-Z0-9]{6}$/.test(code), 'комната создана');
 /* ---------- браузер ---------- */
 const debugPort = 9300 + Math.floor(Math.random() * 400);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'junqi-e2e-'));
-const pageUrl = `${base}/index.html?room=${code}`;
+const pageUrl = `${base}/index.html?room=${code}&lang=ru`;
 
 const child = spawn(browserPath, [
   '--headless=new',

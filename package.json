@@ -1,6 +1,6 @@
-﻿{
+{
   "name": "junqi-tszyuntsi",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "private": true,
   "description": "РµвЂ вЂєР¶Р€вЂ№ Р’В· Р В¦Р В·РЎР‹Р Р…РЎРЉРЎвЂ Р С‘ РІР‚вЂќ Р С”Р С‘РЎвЂљР В°Р в„–РЎРѓР С”Р С‘Р Вµ Р Р†Р С•Р ВµР Р…Р Р…РЎвЂ№Р Вµ РЎв‚¬Р В°РЎвЂ¦Р СР В°РЎвЂљРЎвЂ№: Р С•Р Т‘Р С‘Р Р…Р С•РЎвЂЎР Р…Р В°РЎРЏ Р С‘Р С–РЎР‚Р В° РЎРѓР С• РЎРѓР С”РЎР‚РЎвЂ№РЎвЂљРЎвЂ№Р СР С‘ РЎвЂћР С‘Р С–РЎС“РЎР‚Р В°Р СР С‘ Р С‘ РЎвЂЎР ВµРЎРѓРЎвЂљР Р…РЎвЂ№Р С Р ВР В, РЎРѓР ВµРЎвЂљР ВµР Р†Р С•Р в„– РЎРѓР ВµРЎР‚Р Р†Р ВµРЎР‚, Р В°Р Р†РЎвЂљР С•Р Р…Р С•Р СР Р…РЎвЂ№Р в„– РЎвЂћР В°Р в„–Р В»",
   "license": "MIT",
@@ -10,11 +10,13 @@
     "start": "node server.js",
     "build": "node build.mjs",
     "test": "node tests/run-all.mjs",
-    "test:all": "node tests/run-all.mjs && node tests/solo.test.mjs && node tests/browser.test.mjs && node tests/mobile.test.mjs && node tests/pwa.test.mjs",
+    "test:all": "node tests/run-all.mjs && node tests/solo.test.mjs && node tests/browser.test.mjs && node tests/mobile.test.mjs && node tests/pwa.test.mjs && node tests/i18n.test.mjs && node tests/zh.test.mjs && node tests/online-ui.test.mjs",
     "test:solo": "node tests/solo.test.mjs",
     "test:browser": "node tests/browser.test.mjs",
     "test:mobile": "node tests/mobile.test.mjs",
-    "test:pwa": "node tests/pwa.test.mjs"
+    "test:pwa": "node tests/pwa.test.mjs",
+    "test:i18n": "node tests/i18n.test.mjs && node tests/zh.test.mjs",
+    "test:zh": "node tests/zh.test.mjs"
   },
   "engines": {
     "node": ">=22.5"
