@@ -44,11 +44,11 @@ sudo cp deploy/junqi.service /etc/systemd/system/ && sudo systemctl enable --now
 ```
 
 只依赖 Node.js 22.5+（用于 SQLite 存档；没有也能玩）。完整安装说明见
-[docs/server.md](docs/server.md)：systemd、nginx、HTTPS、Docker、更新与备份。
+[docs/server.zh-CN.md](docs/server.zh-CN.md)：systemd、nginx、HTTPS、Docker、更新与备份。
 
 ## 安装到服务器
 
-服务器已就绪时，按四步走；完整说明见 [docs/server.md](docs/server.md)。
+服务器已就绪时，按四步走；完整说明见 [docs/server.zh-CN.md](docs/server.zh-CN.md)。
 
 | 步骤 | 命令 |
 |---|---|
@@ -69,6 +69,9 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 | **暗棋** | 对手棋子为盾牌；阵亡棋子会揭示，触发的地雷同样；`≥N` 标记记录战斗推断 |
 | **显示模式** | 暗棋（默认）、明棋（学习用）、裁判（连阵亡也不揭示） |
 | **电脑** | 四档难度（最多 8 个半步），诚实搜索（不偷看），在 Web Worker 中计算 |
+| **提示** | AI 只根据公开局面给出走法建议，不泄露暗棋 |
+| **续玩** | 未完成的对局会保存，刷新后自动恢复 |
+| **更新** | PWA 发现新版本会提示更新，不丢失当前对局 |
 | **阵型** | 16 种：14 种固定阵型，加「多样布阵」和「沿用上局」；可保存自己的阵型并交换代码 |
 | **双人同屏** | 分步布阵、不透明遮挡、交接后回放对手的走法 |
 | **联网** | 房间号与链接、服务器校验、走棋计时、断线重连、认输、再来一局、SQLite 存档 |
@@ -188,12 +191,16 @@ node server.js
 node tests/run-all.mjs           # 无头套件：构建、规则、AI、属性、QR、服务器、存储
 node tests/solo.test.mjs         # 88 项：单机与同屏（真实浏览器）
 node tests/browser.test.mjs      # 20 项：联网对局（真实浏览器）
-node tests/online-ui.test.mjs    # 25 项：联网客户端、二维码与中文
+node tests/online-ui.test.mjs    # 34 项：二维码、语言、手机布局与可访问性
 node tests/mobile.test.mjs       # 15 项：手机布局、触摸、横屏
-node tests/pwa.test.mjs          # 25 项：manifest、Service Worker、真实离线刷新
+node tests/pwa.test.mjs          # 35 项：network-first、更新提示、真实离线刷新
 node tests/i18n.test.mjs         # 29 项：俄语与英语界面
 node tests/zh.test.mjs           # 28 项：简体中文、三种棋子显示、手机适配
-node tests/ai-worker.test.mjs    # 14 项：Web Worker 中的电脑，界面不卡顿
+node tests/ai-worker.test.mjs    # 20 项：Web Worker 中的电脑，取消过期任务
+node tests/save.test.mjs         # 24 项：未完成对局的保存与恢复
+node tests/hint.test.mjs         # 20 项：不泄露暗棋的提示
+node tests/a11y.test.mjs         # 18 项：角色、标签、键盘
+node tests/security.test.mjs     # 38 项：服务器限流、Origin、HSTS
 ```
 
 CI 在每次推送和 PR 时运行无头套件；徽章在页面顶部。

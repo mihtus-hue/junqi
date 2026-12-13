@@ -40,5 +40,8 @@ jobs:
           node tests/zh.test.mjs
           node tests/pwa.test.mjs
           node tests/ai-worker.test.mjs
+          node tests/save.test.mjs
+          node tests/hint.test.mjs
+          node tests/a11y.test.mjs
           node tests/online-ui.test.mjs
           node tests/browser.test.mjs

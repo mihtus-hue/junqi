@@ -25,7 +25,7 @@ const wsBase = `ws://127.0.0.1:${addr.port}/ws`;
   eq(res.headers.get('cache-control'), 'no-store', 'healthz не кешируется');
   const body = await res.json();
   eq(body.ok, true, 'healthz: ok');
-  eq(body.version, '3.7.0', 'healthz: версия');
+  eq(body.version, '3.8.0', 'healthz: версия');
   eq(body.protocol, 3, 'healthz: протокол');
   ok(body.rooms === 0 && body.conns === 0, 'healthz: комната и соединения считаются');
   ok(body.uptimeSec >= 0, 'healthz: uptime есть');
@@ -98,7 +98,7 @@ function connectRaw(pred, ms = 3000, helloV = 3) {
 {
   const { ws, msg } = await connectRaw(m => m.t === 'hello');
   eq(msg.v, 3, 'сервер сообщает версию протокола');
-  eq(msg.version, '3.7.0', 'сервер сообщает версию сборки');
+  eq(msg.version, '3.8.0', 'сервер сообщает версию сборки');
   ws.close();
 }
 

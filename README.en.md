@@ -48,7 +48,7 @@ sudo cp deploy/junqi.service /etc/systemd/system/ && sudo systemctl enable --now
 ```
 
 Only Node.js 22.5+ is required (for SQLite persistence; the game works without it).
-Full guide — [docs/server.md](docs/server.md): systemd, nginx, HTTPS, Docker, updates, backup.
+Full guide — [docs/server.en.md](docs/server.en.md): systemd, nginx, HTTPS, Docker, updates, backup.
 
 ## Features
 
@@ -58,6 +58,9 @@ Full guide — [docs/server.md](docs/server.md): systemd, nginx, HTTPS, Docker, 
 | **Hidden information** | enemy pieces are shields; dead pieces are revealed, so are triggered mines; `≥N` badges as battle memory |
 | **Visibility** | hidden (default), open for learning, referee — even dead pieces stay closed |
 | **Computer** | four levels (up to 8 plies), honest search without peeking, runs in a Web Worker |
+| **Hint** | a suggested move from the AI using only your public view — no hidden pieces revealed |
+| **Resume** | an unfinished game is saved and restored after a reload |
+| **Updates** | the PWA notices a new version and offers to update without losing the game |
 | **Setups** | 16 options: 14 schemes plus "varied" and "like last time"; save your own and share codes |
 | **Hotseat** | step-by-step setup, opaque curtain, replay of the opponent's move after the hand-off |
 | **Online** | rooms by code and link, server-side validation, move timer, reconnect, resign, rematch, SQLite archive |
@@ -120,11 +123,15 @@ node tests/run-all.mjs           # headless suite: build, rules, AI, properties,
 node tests/solo.test.mjs         # 88 checks: solo and hotseat game in a real browser
 node tests/browser.test.mjs      # 20 checks: online game in a browser
 node tests/mobile.test.mjs       # 15 checks: mobile layout, touch, landscape
-node tests/pwa.test.mjs          # 25 checks: manifest, service worker, real offline reload
+node tests/pwa.test.mjs          # 35 checks: network-first, update banner, real offline reload
 node tests/i18n.test.mjs         # 29 checks: Russian and English UI
-node tests/online-ui.test.mjs    # 25 checks: QR invitation and three languages in the online client
+node tests/online-ui.test.mjs    # 34 checks: QR, languages, mobile layout and accessibility online
 node tests/zh.test.mjs           # 28 checks: Simplified Chinese, three piece notations, mobile layout
-node tests/ai-worker.test.mjs    # 14 checks: AI in a Web Worker, UI stays responsive
+node tests/ai-worker.test.mjs    # 20 checks: AI in a Web Worker, stale tasks cancelled
+node tests/save.test.mjs         # 24 checks: saving and restoring an unfinished game
+node tests/hint.test.mjs         # 20 checks: hints without revealing hidden pieces
+node tests/a11y.test.mjs         # 18 checks: roles, labels, keyboard
+node tests/security.test.mjs     # 38 checks: server limits, Origin, HSTS
 ```
 
 CI runs the headless suite on every push to `main` and on pull requests.
