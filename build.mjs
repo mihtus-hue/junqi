@@ -61,4 +61,12 @@ write(
   + cssMatch[1] + '\n\n/* ---------- онлайн-клиент ---------- */\n' + extra + '\n',
 );
 
-console.log('build ok: junqi.html <- engine.js, glyphs.js, ai.js, i18n.js, worker(engine+ai); styles.css <- junqi.html + app-extra.css');
+/* ---------- 3. версия в PWA ---------- */
+// sw.js и manifest.webmanifest получают версию из package.json: кэш обновляется сам при релизе.
+const pkg = JSON.parse(read('package.json'));
+let sw = read('sw.js');
+if (!/const VERSION = '[^']*';/.test(sw)) throw new Error('в sw.js нет const VERSION = \'...\';');
+sw = sw.replace(/const VERSION = '[^']*';/, `const VERSION = '${pkg.version}';`);
+write('sw.js', sw);
+
+console.log('build ok: junqi.html <- engine.js, glyphs.js, ai.js, i18n.js, worker(engine+ai); styles.css <- junqi.html + app-extra.css; sw.js v' + pkg.version);

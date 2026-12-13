@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>军棋 · Цзюньци — китайские военные шахматы</title>
-<meta http-equiv="refresh" content="0; url=junqi.html">
 <meta name="description" content="Китайские военные шахматы: одиночная игра в браузере, сетевой сервер и режим вдвоём.">
 <style>
   :root { color-scheme: dark; }
@@ -46,7 +45,10 @@
   // сохраняем ?lang=ru|en|zh-CN при переходе на игру
   var target = 'junqi.html' + location.search + location.hash;
   document.getElementById('go').href = target;
-  location.replace(target);
+  if (document.getElementById('go')) {
+    // без meta-refresh: только JS, чтобы не потерять параметр языка
+    location.replace(target);
+  }
 </script>
 </body>
 </html>

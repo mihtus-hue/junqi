@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { launch, findBrowser } from './cdp.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SW_TEST_VARIANT = path.join(ROOT, '.sw-test');
 
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
@@ -29,11 +30,22 @@ const swSource = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 ok(/addEventListener\('install'/.test(swSource), 'service worker кэширует при установке');
 ok(/addEventListener\('fetch'/.test(swSource), 'service worker перехватывает запросы');
 ok(/junqi\.html/.test(swSource), 'в кэш входит junqi.html');
+ok(/req\.mode === 'navigate'/.test(swSource), 'навигация обслуживается network-first');
+ok(/SKIP_WAITING/.test(swSource), 'новая версия активируется по команде страницы');
+const pkgVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const swVersion = (swSource.match(/const VERSION = '([^']+)'/) || [])[1];
+eq(swVersion, pkgVersion, 'версия service worker совпадает с package.json');
 
 const html = fs.readFileSync(path.join(ROOT, 'junqi.html'), 'utf8');
 ok(/rel="manifest"/.test(html), 'страница ссылается на манифест');
-ok(/serviceWorker\.register\('sw\.js'\)/.test(html), 'страница регистрирует service worker');
+ok(/serviceWorker\.register\('sw\.js', \{ updateViaCache: 'none' \}\)/.test(html), 'страница регистрирует service worker без кэша скрипта');
 ok(/location\.protocol === 'http:'/.test(html), 'регистрация только по http(s), из файла не нужна');
+ok(/id="updateBar"/.test(html) && /id="btn-update"/.test(html), 'есть уведомление о новой версии');
+ok(/controllerchange/.test(html), 'после активации страница перезагружается');
+
+const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+ok(!/http-equiv="refresh"/.test(indexHtml), 'нет meta-refresh, теряющего ?lang=');
+ok(/location\.search/.test(indexHtml) && /junqi\.html/.test(indexHtml), 'редирект сохраняет параметры языка');
 
 /* 2. настоящий http-сервер и браузер */
 const MIME = {
@@ -48,6 +60,12 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const rel = decodeURIComponent(req.url.split('?')[0]);
+  // тест обновления: отдаём изменённый sw.js, не трогая файл в репозитории
+  if (rel === '/sw.js' && fs.existsSync(SW_TEST_VARIANT)) {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+    res.end(fs.readFileSync(SW_TEST_VARIANT, 'utf8'));
+    return;
+  }
   const file = path.join(ROOT, rel === '/' ? 'junqi.html' : rel.slice(1));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404); res.end('not found'); return;
@@ -105,8 +123,21 @@ try {
   await send('Network.emulateNetworkConditions', {
     offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
   });
+
+  // обновление: изменённый sw.js -> баннер -> «Обновить» -> перезагрузка
+  fs.writeFileSync(SW_TEST_VARIANT, fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8') + '\n// test update\n');
+  await evaluate(`navigator.serviceWorker.getRegistration().then(r => r && r.update())`);
+  ok(await waitFor(`!document.getElementById('updateBar').hidden`, 10000), 'показан баннер о новой версии');
+  const updateText = await evaluate(`document.getElementById('updateBar').textContent`);
+  ok(/обновить/i.test(updateText), 'в баннере есть кнопка обновления: ' + updateText.trim());
+  await send('Page.enable');
+  await evaluate(`document.getElementById('btn-update').click(), true`);
+  ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 15000), 'после обновления страница перезагрузилась');
+  fs.rmSync(SW_TEST_VARIANT, { force: true });
+
   eq(page.errors.length, 0, 'ошибок в консоли нет: ' + page.errors.join(' | '));
 } finally {
+  fs.rmSync(SW_TEST_VARIANT, { force: true });
   await page.close();
   server.close();
 }

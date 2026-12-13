@@ -249,6 +249,16 @@
   .reviewbar .pos{font-variant-numeric:tabular-nums;color:var(--text)}
   .reviewbar button{padding:5px 10px}
 
+  /* уведомление о новой версии PWA */
+  .update-bar{
+    position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    z-index:80;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;
+    background:var(--panel2);border:1px solid rgba(201,162,39,.55);color:var(--text);
+    box-shadow:0 12px 40px rgba(0,0,0,.5);font-size:13px;max-width:calc(100vw - 24px);
+  }
+  .update-bar[hidden]{display:none}
+  .update-bar button{padding:6px 11px;font-size:12.5px}
+
   @media (max-width:860px){
     .wrap{flex-direction:column;align-items:center;gap:12px}
     .panel{max-width:none;width:100%;min-width:0}
@@ -486,6 +496,11 @@
       <button id="btn-over-new" data-ru="Новая партия" data-en="New game">Новая партия</button>
     </div>
   </div>
+</div>
+
+<div class="update-bar" id="updateBar" hidden>
+  <span data-ru="Доступна новая версия" data-en="A new version is available" data-zh="有新版本可用">Доступна новая версия</span>
+  <button id="btn-update" data-ru="Обновить" data-en="Update" data-zh="更新">Обновить</button>
 </div>
 
 <script type="text/plain" id="aiWorkerSrc">
@@ -3370,6 +3385,7 @@ const AI = (QI) => {
     btnReview: $('btn-review'), btnOverNew: $('btn-over-new'),
     reviewCard: $('reviewCard'), reviewPos: $('reviewPos'), reviewHint: $('reviewHint'),
     btnPrev: $('btn-prev'), btnNext: $('btn-next'), btnCloseReview: $('btn-close-review'),
+    updateBar: $('updateBar'), btnUpdate: $('btn-update'),
   };
 
   const sideGen = s => (s === 'red' ? L('красных', 'Red', '红方') : L('синих', 'Blue', '蓝方'));
@@ -3403,6 +3419,7 @@ const AI = (QI) => {
     lastMoveInfo: null,      // для повтора хода соперника в игре вдвоём
     replayHide: null,        // клетка, чью фигуру прячем, пока едет призрак
     hintTimer: null,
+    pendingWorker: null,
   };
 
   /* ---------- тема ---------- */
@@ -4851,10 +4868,42 @@ const AI = (QI) => {
 
   // PWA: офлайн-кэш только при отдаче по http(s). Из файла страница и так автономна,
   // а регистрация service worker там просто не нужна.
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => { /* кэш не критичен для игры */ });
-    }
+  function setupServiceWorker() {
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      location.reload();
+    });
+    el.btnUpdate.addEventListener('click', () => {
+      if (S.pendingWorker) S.pendingWorker.postMessage({ type: 'SKIP_WAITING' });
+      else location.reload();
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const offer = worker => {
+        if (!worker || !navigator.serviceWorker.controller) return;
+        S.pendingWorker = worker;
+        el.updateBar.hidden = false;
+        el.updateBar.classList.add('show');
+      };
+      if (reg.waiting) offer(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed') offer(worker);
+        });
+      });
+      const check = () => reg.update().catch(() => {});
+      setInterval(check, 3600 * 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
+    }).catch(() => { /* кэш не критичен для игры */ });
+  }
+
+  if ((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator) {
+    setupServiceWorker();
   }
 })();
 // ===== UI END =====
