@@ -85,6 +85,39 @@ try {
   ok(await waitFor(`window.__junqi.S.game.turn === 'red' && !window.__junqi.S.busy`, 8000),
     'ИИ сделал ход, очередь вернулась человеку');
 
+  // гонка: начать новую партию, пока ИИ думает над старой
+  await evaluate(`(async () => {
+    const cells = [...document.querySelectorAll('.cell')];
+    for (const c of cells) {
+      const p = c.querySelector('.piece');
+      if (!p || p.classList.contains('back')) continue;
+      c.click();
+      const dot = document.querySelector('.cell .dot');
+      if (dot) { dot.parentElement.click(); return true; }
+      c.click();
+    }
+    return false;
+  })()`);
+  ok(await waitFor(`window.__junqi.S.busy`, 3000), 'ИИ начал думать над ходом');
+  const genBefore = await evaluate(`window.__junqi.S.gameId`);
+  await evaluate(`document.getElementById('btn-new').click(), true`);
+  await sleep(2000);
+  const race = await evaluate(`(() => {
+    const S = window.__junqi.S;
+    return {
+      phase: S.phase,
+      gameId: S.gameId,
+      moves: S.hist.length,
+      pieces: Object.keys(S.game.pieces).length,
+      busy: S.busy,
+    };
+  })()`);
+  ok(race.gameId > genBefore, 'новая партия сменила поколение: ' + genBefore + ' -> ' + race.gameId);
+  eq(race.phase, 'setup', 'после «Новой партии» снова расстановка');
+  eq(race.moves, 0, 'устаревший ход ИИ не применён к новой партии: ' + JSON.stringify(race));
+  eq(race.pieces, 50, 'в новой партии 50 фигур');
+  eq(race.busy, false, 'ожидание ИИ сброшено');
+
   // запасной путь без Worker: ход всё равно должен появиться
   await page.send('Page.reload');
   await sleep(900);

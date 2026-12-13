@@ -3420,6 +3420,7 @@ const AI = (QI) => {
     replayHide: null,        // клетка, чью фигуру прячем, пока едет призрак
     hintTimer: null,
     pendingWorker: null,
+    gameId: 0,
   };
 
   /* ---------- тема ---------- */
@@ -4196,6 +4197,8 @@ const AI = (QI) => {
   function newRound() {
     el.hint.textContent = '';
     el.hint.classList.remove('replay');
+    S.gameId += 1;
+    cancelAi();
     S.phase = 'setup';
     S.mode = el.mode.value;
     S.arranger = 'red';
@@ -4424,6 +4427,7 @@ const AI = (QI) => {
 
   async function performMove(mv) {
     if (S.busy) return;
+    const gen = S.gameId;
     S.busy = true;
     const before = S.game;
     const path = QI.routePath(before, mv.from, mv.to) || [mv.from, mv.to];
@@ -4458,6 +4462,9 @@ const AI = (QI) => {
 
     const ev = QI.applyMove(before, mv);
     await animatePath(path, moverVisible, mover.side);
+
+    // пока шла анимация, могли начать новую партию или отменить ход
+    if (gen !== S.gameId) return;
 
     S.hist.push(snapshot);
     S.game = ev.state;
@@ -4591,7 +4598,7 @@ const AI = (QI) => {
         clearTimeout(timer);
         resolve(msg && msg.move ? msg.move : null);
       };
-      const timer = setTimeout(() => { aiPending.delete(id); finish(null); }, 20000);
+      const timer = setTimeout(() => { aiPending.delete(id); finish(null); }, 5000);
       aiPending.set(id, finish);
       try {
         worker.postMessage({ id, opts });
@@ -4600,6 +4607,13 @@ const AI = (QI) => {
         finish(null);
       }
     });
+  }
+
+  // отменяет все ожидающие ответы ИИ: они относятся к старой партии
+  function cancelAi() {
+    if (!aiPending.size) return;
+    for (const cb of Array.from(aiPending.values())) cb({ error: 'cancelled' });
+    aiPending.clear();
   }
 
   function aiOptions(side, view) {
@@ -4627,7 +4641,9 @@ const AI = (QI) => {
   function scheduleAi() {
     S.busy = true;
     render();
+    const gen = S.gameId;
     setTimeout(async () => {
+      if (gen !== S.gameId || S.phase !== 'play') return;
       const side = S.aiSide;
       const view = QI.publicView(S.game, side, S.revealed);
       const opts = aiOptions(side, view);
@@ -4637,6 +4653,8 @@ const AI = (QI) => {
       } catch (err) {
         mv = null;
       }
+      // пока ИИ думал, могли начать новую партию или отменить ход
+      if (gen !== S.gameId || S.phase !== 'play') return;
       if (!mv) {
         // запасной путь: считаем в основном потоке (например, если Worker недоступен)
         try {
@@ -4644,6 +4662,7 @@ const AI = (QI) => {
         } catch (err) {
           mv = null;
         }
+        if (gen !== S.gameId || S.phase !== 'play') return;
       }
       S.busy = false;
       if (!mv) {
