@@ -96,6 +96,10 @@ Docker: `docker build -t junqi . && docker run -d --name junqi --restart=always 
 |---|---|---|
 | ![Тёмная тема](preview.png) | ![Светлая тема](preview-light.png) | ![Сетевая партия](preview-online.png) |
 
+На телефоне доска занимает всю ширину, клетки крупные, кнопки не меньше 38 px:
+
+<img src="docs/mobile.png" width="300" alt="Игра на телефоне">
+
 ## Расстановки
 
 Каталог: «Случайная», «Мины у ставки», «Фланговая», «Глухая защита», «Два кулака»,
