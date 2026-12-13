@@ -89,6 +89,11 @@ the choice is remembered.
 
 <img src="docs/english.png" width="480" alt="English interface">
 
+Simplified Chinese is available too — use the switcher or `?lang=zh-CN`; piece marks can show
+numbers, symbols or Chinese characters independently of the interface language.
+
+<img src="docs/zh-desktop.png" width="480" alt="Chinese interface with Chinese piece characters">
+
 ## Tests
 
 ```bash

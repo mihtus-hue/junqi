@@ -95,6 +95,10 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 |---|---|---|
 | ![深色主题](preview.png) | ![浅色主题](preview-light.png) | ![联网对局](preview-online.png) |
 
+中文界面与汉字棋子显示：
+
+<img src="docs/zh-desktop.png" width="520" alt="中文界面与汉字棋子">
+
 手机上棋盘占满屏幕宽度，棋子与按钮适合手指操作；汉字显示同样适配：
 
 <img src="docs/zh-mobile.png" width="280" alt="手机上的中文界面">
