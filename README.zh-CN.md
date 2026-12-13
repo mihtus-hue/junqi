@@ -133,7 +133,7 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 | 专家 | 最多 8 个半步，六个局面，更长预算与更深 quiescence | 最多 600 毫秒 |
 
 搜索在 Web Worker 中运行，专家难度也不会卡住界面。棋力用与 3.6.0 版本的自动对局衡量
-（`tests/bench/match.mjs`），结果见 3.7.0 版本说明。详见 [docs/ai.md](docs/ai.md)（俄文）。
+（`tests/bench/match.mjs`）。方法与结果详见 [docs/ai.md](docs/ai.md)（俄文）。
 
 ## 双人同屏
 

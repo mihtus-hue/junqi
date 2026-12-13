@@ -7,7 +7,7 @@
 //  - новая версия не активируется сама: страница показывает «Доступно обновление»
 //    и присылает SKIP_WAITING, после чего перезагружается.
 
-const VERSION = '3.9.0'; // подставляется build.mjs из package.json
+const VERSION = '4.0.0'; // подставляется build.mjs из package.json
 const CACHE = 'junqi-v' + VERSION;
 const SHELL = './junqi.html';
 const ASSETS = [

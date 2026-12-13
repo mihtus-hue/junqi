@@ -152,7 +152,7 @@ Docker: `docker build -t junqi . && docker run -d --name junqi --restart=always 
 
 Расчёт идёт в Web Worker — интерфейс не замирает даже на эксперте. Сила измеряется матчами
 против замороженной версии 3.6.0 (`tests/bench/match.mjs`): результаты — в описании релиза
-3.7.0. Подробнее — [docs/ai.md](docs/ai.md).
+Подробнее и методика замеров — [docs/ai.md](docs/ai.md).
 
 ## Игра вдвоём за одним устройством
 

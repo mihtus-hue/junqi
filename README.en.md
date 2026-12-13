@@ -98,7 +98,7 @@ chosen with a risk adjustment (CVaR), not only by the mean.
 
 The search runs in a Web Worker, so the interface stays responsive even on expert. Strength is
 measured by matches against the frozen 3.6.0 version (`tests/bench/match.mjs`); results are in
-the 3.7.0 release notes. Details — [docs/ai.md](docs/ai.md) (Russian).
+Details and the measurement method — [docs/ai.md](docs/ai.md) (Russian).
 
 ## Screenshots
 
