@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1218">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Цзюньци">
+<meta name="description" content="Китайские военные шахматы: одиночная игра, сетевой сервер и режим вдвоём.">
 <title>军棋 · Цзюньци — китайские военные шахматы</title>
 <style>
   :root{
@@ -2642,6 +2648,14 @@ const AI = (QI) => {
     buildSetup, resolveTemplate, setupCode, parseSetupCode, isValidSetup, placementOf, placeSetup,
     REAL_TEMPLATES, SETUP_TEMPLATES,
   };
+
+  // PWA: офлайн-кэш только при отдаче по http(s). Из файла страница и так автономна,
+  // а регистрация service worker там просто не нужна.
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* кэш не критичен для игры */ });
+    }
+  }
 })();
 // ===== UI END =====
 </script>

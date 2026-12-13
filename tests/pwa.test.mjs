@@ -1,0 +1,114 @@
+// PWA: манифест, иконки, service worker и реальная работа офлайн.
+// Запуск: node tests/pwa.test.mjs
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { launch, findBrowser } from './cdp.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+let checks = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
+const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
+
+/* 1. статические файлы */
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+ok(manifest.name && manifest.short_name, 'у манифеста есть имя и короткое имя');
+eq(manifest.display, 'standalone', 'манифест запускает приложение отдельным окном');
+ok(/junqi\.html/.test(manifest.start_url), 'стартовая страница — junqi.html');
+ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3, 'в манифесте три иконки');
+ok(manifest.icons.some(i => i.purpose === 'maskable'), 'есть maskable-иконка');
+for (const icon of manifest.icons) {
+  ok(fs.existsSync(path.join(ROOT, icon.src)), 'иконка на месте: ' + icon.src);
+}
+
+const swSource = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+ok(/addEventListener\('install'/.test(swSource), 'service worker кэширует при установке');
+ok(/addEventListener\('fetch'/.test(swSource), 'service worker перехватывает запросы');
+ok(/junqi\.html/.test(swSource), 'в кэш входит junqi.html');
+
+const html = fs.readFileSync(path.join(ROOT, 'junqi.html'), 'utf8');
+ok(/rel="manifest"/.test(html), 'страница ссылается на манифест');
+ok(/serviceWorker\.register\('sw\.js'\)/.test(html), 'страница регистрирует service worker');
+ok(/location\.protocol === 'http:'/.test(html), 'регистрация только по http(s), из файла не нужна');
+
+/* 2. настоящий http-сервер и браузер */
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+
+const server = http.createServer((req, res) => {
+  const rel = decodeURIComponent(req.url.split('?')[0]);
+  const file = path.join(ROOT, rel === '/' ? 'junqi.html' : rel.slice(1));
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404); res.end('not found'); return;
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+
+if (!findBrowser()) {
+  console.log('SKIP: браузер не найден (укажите BROWSER_PATH)');
+  server.close();
+  process.exit(0);
+}
+
+const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/junqi.html` });
+try {
+  const { evaluate, waitFor, send } = page;
+  ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 10000), 'страница открылась по http');
+
+  const sw = await evaluate(`(async () => {
+    if (!('serviceWorker' in navigator)) return { supported: false };
+    const reg = await navigator.serviceWorker.ready;
+    const keys = await caches.keys();
+    const hit = await caches.match('./junqi.html');
+    return { supported: true, scope: reg.scope, keys, cached: !!hit };
+  })()`);
+  eq(sw.supported, true, 'service worker поддерживается');
+  ok(Array.isArray(sw.keys) && sw.keys.some(k => k.startsWith('junqi-')), 'кэш создан: ' + JSON.stringify(sw.keys));
+  eq(sw.cached, true, 'junqi.html лежит в кэше');
+  ok(sw.scope.includes(`:${port}/`), 'область действия — каталог игры');
+
+  // перезагрузка под управлением SW, затем — офлайн
+  await send('Page.reload');
+  await new Promise(r => setTimeout(r, 800));
+  ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 10000), 'перезагрузка под SW прошла');
+
+  await send('Network.enable');
+  await send('Network.emulateNetworkConditions', {
+    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+  });
+  await send('Page.reload');
+  await new Promise(r => setTimeout(r, 500));
+  ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 10000), 'страница работает офлайн из кэша');
+  const offlineState = await evaluate(`({
+    pieces: document.querySelectorAll('.cell .piece').length,
+    title: document.title,
+    manifest: !!document.querySelector('link[rel="manifest"]'),
+  })`);
+  eq(offlineState.pieces, 50, 'офлайн нарисованы обе армии');
+  ok(offlineState.title.includes('Цзюньци'), 'заголовок на месте');
+  eq(offlineState.manifest, true, 'манифест подключён');
+
+  await send('Network.emulateNetworkConditions', {
+    offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+  });
+  eq(page.errors.length, 0, 'ошибок в консоли нет: ' + page.errors.join(' | '));
+} finally {
+  await page.close();
+  server.close();
+}
+
+console.log('OK: ' + checks + ' проверок пройдено');

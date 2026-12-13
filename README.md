@@ -75,6 +75,7 @@ Docker: `docker build -t junqi . && docker run -d --name junqi --restart=always 
 | **Игра вдвоём** | пошаговая расстановка, непрозрачная ширма, повтор хода соперника после передачи устройства |
 | **Сеть** | комнаты по коду и ссылке, сервер-арбитр, таймер хода, переподключение, сдача, реванш, SQLite-архив |
 | **Интерфейс** | светлая и тёмная тема, разбор партии, скорость анимации, русский и английский |
+| **Офлайн** | один файл без установки; на http(s) — PWA с манифестом и кэшем, ставится на домашний экран |
 
 ## Правила
 
@@ -186,6 +187,8 @@ node tests/server-http.test.mjs  # 30 проверок: healthz, gzip, ETag, з�
 node tests/store.test.mjs        # 31 проверка: восстановление комнат из SQLite, архив и API
 node tests/solo.test.mjs         # 88 проверок одиночной и парной игры в настоящем браузере
 node tests/browser.test.mjs      # 20 проверок сетевой игры в браузере
+node tests/mobile.test.mjs       # 15 проверок мобильной вёрстки (телефон, касание, альбомная)
+node tests/pwa.test.mjs          # 25 проверок PWA: манифест, service worker, работа офлайн
 ```
 
 Браузерные тесты гоняют настоящий Edge через CDP; в CI выполняются только headless-наборы
@@ -206,6 +209,8 @@ node tests/browser.test.mjs      # 20 проверок сетевой игры �
 | [qr.js](qr.js) | компактный генератор QR-кодов для ссылки приглашения |
 | [build.mjs](build.mjs) | сборка `junqi.html` и `styles.css` |
 | [index.html](index.html) | страница GitHub Pages, ведёт на `junqi.html` |
+| [manifest.webmanifest](manifest.webmanifest), [sw.js](sw.js) | PWA: установка на телефон и офлайн-кэш |
+| [icons/](icons/) | иконки приложения 192/512 и maskable |
 | [deploy/](deploy/) | systemd-юнит и конфиг nginx |
 | [Dockerfile](Dockerfile) | контейнер для сервера |
 | [tests/](tests/) | тесты движка, ИИ, сборки, сервера и браузерные |
