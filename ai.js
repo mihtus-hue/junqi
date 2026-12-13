@@ -217,8 +217,11 @@ export const AI = (QI) => {
   }
 
   /* ---------- оценка позиции ---------- */
-  function evalBoard(b, side) {
+  function evalBoard(b, side, st) {
     const red = side === 'red';
+    const flags = (st && st.flags) || {};
+    const myFlagShown = !!flags[side];
+    const opFlagShown = !!flags[QI.other(side)];
     let myFlag = -1, opFlag = -1;
     let opMines = 0, opHigh = 0;
 
@@ -256,6 +259,9 @@ export const AI = (QI) => {
       if (t === 'zhadan') v = bombVal;
       else if (t === 'gongbing') v = engVal;
       else v = VAL[TI[t]];
+      // гибель главкома при скрытом флаге почти наверняка выдаёт ставку — он дороже
+      if (t === 'siling') v += myFlagShown ? 5 : 25;
+      if (t === 'gongbing') v += opFlagShown ? 8 : 0;
 
       if (t === 'dilei') {
         // мина ценна рядом со своим флагом: своя — плюс, чужая — минус
@@ -277,23 +283,23 @@ export const AI = (QI) => {
 
       // давление на мой флаг и моё давление на чужой
       if (!my) {
-        if (myNear2[i]) score -= t === 'gongbing' ? 16 : 10;
-        else if (myNear4[i]) score -= t === 'gongbing' ? 6 : 3;
+        if (myNear2[i]) score -= t === 'gongbing' ? (myFlagShown ? 22 : 16) : (myFlagShown ? 14 : 10);
+        else if (myNear4[i]) score -= t === 'gongbing' ? (myFlagShown ? 9 : 6) : (myFlagShown ? 4 : 3);
       } else {
-        if (opNear2[i]) score += t === 'gongbing' ? 9 : 4;
-        else if (opNear4[i]) score += 2;
+        if (opNear2[i]) score += t === 'gongbing' ? (opFlagShown ? 14 : 9) : (opFlagShown ? 8 : 4);
+        else if (opNear4[i]) score += opFlagShown ? 4 : 2;
       }
     }
 
     // свои фигуры рядом с флагом — прикрытие
     for (const j of GUARD[myFlag]) {
       const c = b[j];
-      if (c && isRedCode(c) === red) score += 8;
+      if (c && isRedCode(c) === red) score += myFlagShown ? 12 : 8;
     }
     // чужие фигуры рядом с их флагом — тоже прикрытие, но для соперника
     for (const j of GUARD[opFlag]) {
       const c = b[j];
-      if (c && isRedCode(c) !== red) score -= 8;
+      if (c && isRedCode(c) !== red) score -= opFlagShown ? 12 : 8;
     }
     return score;
   }
@@ -322,11 +328,12 @@ export const AI = (QI) => {
     return s;
   }
 
-  function makeState(cfg, deadline) {
+  function makeState(cfg, deadline, flags) {
     return {
       deadline,
       q: cfg.q,
       noTt: !!cfg.noTt,
+      flags: flags || { red: false, blue: false },
       nodes: 0,
       timeout: false,
       tt: new Map(),
@@ -338,7 +345,7 @@ export const AI = (QI) => {
   function qsearch(b, side, alpha, beta, ply, st, qd) {
     st.nodes++;
     if ((st.nodes & 511) === 0 && now() > st.deadline) { st.timeout = true; return 0; }
-    const stand = evalBoard(b, side);
+    const stand = evalBoard(b, side, st);
     if (qd <= 0) return stand;
     if (stand >= beta) return stand;
     if (stand > alpha) alpha = stand;
@@ -368,7 +375,7 @@ export const AI = (QI) => {
   function search(b, side, depth, alpha, beta, ply, h, st) {
     st.nodes++;
     if ((st.nodes & 511) === 0 && now() > st.deadline) { st.timeout = true; return 0; }
-    if (depth <= 0) return st.q ? qsearch(b, side, alpha, beta, ply, st, st.q) : evalBoard(b, side);
+    if (depth <= 0) return st.q ? qsearch(b, side, alpha, beta, ply, st, st.q) : evalBoard(b, side, st);
 
     const key = h ^ (side === 'red' ? 0 : SIDE_KEY);
     const hit = st.tt.get(key);
@@ -498,6 +505,12 @@ export const AI = (QI) => {
     let slots = enemyPositions.length;
     let total = 0;
     for (const t of ORDER) total += rem[t];
+    // раскрытый флаг означает, что главком соперника погиб, даже если в «Закрытой»
+    // тип погибшей фигуры не объявлен
+    if (view.flags && view.flags[enemy] && !deadKnown.includes('siling') && rem.siling > 0) {
+      rem.siling -= 1;
+      total -= 1;
+    }
 
     const required = {};
     if (notes) {
@@ -634,6 +647,7 @@ export const AI = (QI) => {
     const started = now();
     const deadline = started + budget * 0.92;
     const belief = boardFromView(view, side, deadKnown, notes, history, rng);
+    const flags = view.flags || { red: false, blue: false };
 
     // цели на скрытых клетках: атака по ним даёт информацию о противнике
     const unknownTargets = new Set();
@@ -657,7 +671,7 @@ export const AI = (QI) => {
     };
 
     if (belief.exact) {
-      const st = makeState(cfg, deadline);
+      const st = makeState(cfg, deadline, flags);
       st.q = Math.max(cfg.q, 3);
       const b = belief.sample();
       const r = searchSample(b, side, cfg.maxDepth + 2, st);
@@ -670,7 +684,7 @@ export const AI = (QI) => {
       for (let d = 1; d <= cfg.maxDepth; d++) {
         const roundStart = now();
         const round = new Map();
-        const st = makeState(cfg, deadline);
+        const st = makeState(cfg, deadline, flags);
         let complete = true;
         for (let s = 0; s < samples; s++) {
           const b = belief.sample();
@@ -692,7 +706,7 @@ export const AI = (QI) => {
       if (!results.size) {
         // минимальный запасной вариант: глубина 1 на одном раскладе
         const b = belief.sample();
-        const st = makeState(cfg, now() + 30);
+        const st = makeState(cfg, now() + 30, flags);
         const r = rootDepth(b, side, 1, st);
         if (r) results.set(r.move.from * 64 + r.move.to, [r.score]);
       }
@@ -700,7 +714,7 @@ export const AI = (QI) => {
       // больше выборок уменьшает разброс, не теряя достигнутую глубину
       if (results.size && roundsDone > 0) {
         while (now() < deadline - 6) {
-          const st = makeState(cfg, Math.min(deadline, now() + 30));
+          const st = makeState(cfg, Math.min(deadline, now() + 30), flags);
           const b = belief.sample();
           const r = rootDepth(b, side, roundsDone, st);
           if (!r || st.timeout) break;

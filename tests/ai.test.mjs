@@ -254,5 +254,45 @@ const mineBoard = [
   check(m1.from === m2.from && m1.to === m2.to, 'одинаковый сид даёт одинаковый ход');
 }
 
+/* 16. Раскрытый флаг: ИИ знает, что главком погиб, и видит ставку */
+{
+  const st = state([
+    [12, 2, 'junqi', 'red'], [12, 1, 'dilei', 'red'], [11, 2, 'paizhang', 'red'],
+    [1, 2, 'junqi', 'blue'], [2, 1, 'siling', 'blue'], [3, 3, 'paizhang', 'blue'],
+  ], 'red');
+  st.flagShown = { red: false, blue: true };
+  st.flagReveal = true;
+  const view = QI.publicView(st, 'red', new Set());
+  check(view.pieces[QI.idx(1, 2)].type === 'junqi', 'раскрытый флаг виден в срезе');
+  check(view.flags.blue === true, 'срез сообщает о раскрытом флаге');
+
+  const belief = ai.__debug.boardFromView(view, 'red', [], null, null, rng);
+  const silingCode = 13 + QI.ORDER.indexOf('siling');
+  let siling = 0, flagOk = 0;
+  for (let k = 0; k < 40; k++) {
+    const b = belief.sample();
+    for (let i = 0; i < QI.N; i++) if (b[i] === silingCode) siling++;
+    if (b[QI.idx(1, 2)] === 13 + QI.ORDER.indexOf('junqi')) flagOk++;
+  }
+  check(siling === 0, 'раскрытый флаг исключает погибшего главкома из раскладов');
+  check(flagOk === 40, 'флаг закреплён в своей ставке во всех раскладах');
+}
+
+/* 17. ИИ атакует известный флаг */
+{
+  const st = state([
+    [12, 2, 'junqi', 'red'], [12, 1, 'dilei', 'red'], [2, 2, 'gongbing', 'red'],
+    [1, 2, 'junqi', 'blue'], [3, 3, 'paizhang', 'blue'],
+  ], 'red');
+  st.flagShown = { red: false, blue: true };
+  st.flagReveal = true;
+  const view = QI.publicView(st, 'red', new Set());
+  const t0 = Date.now();
+  const mv = ai.chooseMove({ view, side: 'red', level: 'hard', rng });
+  check(mv.from === QI.idx(2, 2) && mv.to === QI.idx(1, 2),
+    'ИИ забирает раскрытый флаг сапёром (' + QI.cellName(mv.from) + '→' + QI.cellName(mv.to) + ')');
+  check(Date.now() - t0 < 3000, 'решение по известному флагу быстрое');
+}
+
 console.log(failed === 0 ? '\nИТОГ: все тактические проверки пройдены' : `\nИТОГ: провалов ${failed}`);
 process.exit(failed === 0 ? 0 : 1);
