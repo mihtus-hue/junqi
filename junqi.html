@@ -65,6 +65,12 @@
 
   .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(12,1fr)}
   .cell{position:relative;display:flex;align-items:center;justify-content:center;cursor:default}
+  .cell.hint-from{box-shadow:inset 0 0 0 2px var(--gold)}
+  .cell.hint-to::after{
+    content:'';position:absolute;inset:16%;border:2px dashed var(--gold);border-radius:10px;
+    pointer-events:none;animation:hintPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes hintPulse{0%,100%{opacity:.45}50%{opacity:.95}}
   .cell.camp::before{
     content:'';position:absolute;width:72%;aspect-ratio:1;border-radius:50%;
     border:1.6px solid rgba(201,162,39,.5);background:rgba(201,162,39,.09);
@@ -378,6 +384,7 @@
           <button id="btn-start" class="primary" data-ru="Начать партию" data-en="Start game">Начать партию</button>
           <button id="btn-reshuffle" data-ru="Пересобрать" data-en="Rebuild">Пересобрать</button>
           <button id="btn-undo" data-ru="Отменить ход" data-en="Undo move">Отменить ход</button>
+          <button id="btn-hint" data-ru="Подсказка" data-en="Hint" data-zh="提示">Подсказка</button>
           <button id="btn-resign" data-ru="Сдаться" data-en="Resign">Сдаться</button>
           <button id="btn-new" data-ru="Новая партия" data-en="New game">Новая партия</button>
         </div>
@@ -3386,6 +3393,7 @@ const AI = (QI) => {
     reviewCard: $('reviewCard'), reviewPos: $('reviewPos'), reviewHint: $('reviewHint'),
     btnPrev: $('btn-prev'), btnNext: $('btn-next'), btnCloseReview: $('btn-close-review'),
     updateBar: $('updateBar'), btnUpdate: $('btn-update'),
+    btnHint: $('btn-hint'),
   };
 
   const sideGen = s => (s === 'red' ? L('красных', 'Red', '红方') : L('синих', 'Blue', '蓝方'));
@@ -3421,6 +3429,8 @@ const AI = (QI) => {
     hintTimer: null,
     pendingWorker: null,
     gameId: 0,
+    hintFrom: null,
+    hintTo: null,
   };
 
   /* ---------- тема ---------- */
@@ -3588,6 +3598,8 @@ const AI = (QI) => {
       if (S.lastMove.to === i) d.classList.add('last-to');
     }
     if (S.flashCell === i) d.classList.add('flash');
+    if (S.hintTo === i) d.classList.add('hint-to');
+    if (S.hintFrom === i) d.classList.add('hint-from');
     if (S.replayHide === i) d.classList.add('replay-hidden');
 
     const p = game.pieces[i];
@@ -4197,6 +4209,8 @@ const AI = (QI) => {
   function newRound() {
     el.hint.textContent = '';
     el.hint.classList.remove('replay');
+    clearHint();
+    clearSave();
     S.gameId += 1;
     cancelAi();
     S.phase = 'setup';
@@ -4231,6 +4245,90 @@ const AI = (QI) => {
   function addLog(html, cls, moveIdx) {
     S.log.push({ html, cls: cls || 'move', moveIdx: moveIdx === undefined ? null : moveIdx });
     if (S.log.length > 200) S.log.shift();
+  }
+
+  /* ---------- сохранение незаконченной партии ---------- */
+  const SAVE_KEY = 'junqi.save';
+
+  function clearSave() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (err) { /* приватный режим */ }
+  }
+
+  function saveGame() {
+    if (S.phase !== 'play' || !S.game) return;
+    try {
+      const base = {
+        v: 1,
+        savedAt: Date.now(),
+        game: { pieces: { ...S.game.pieces }, turn: S.game.turn },
+        initial: S.initial,
+        level: S.level,
+        visibility: S.visibility,
+        notes: [...S.notes],
+        revealed: [...S.revealed],
+        fallen: { red: [...S.fallen.red], blue: [...S.fallen.blue] },
+        movedIds: [...S.movedIds],
+        turnedIds: [...S.turnedIds],
+        log: S.log.map(e => ({
+          html: typeof e.html === 'function' ? e.html() : e.html,
+          cls: e.cls,
+          moveIdx: e.moveIdx,
+        })),
+        lastMove: S.lastMove,
+        lastMoveInfo: S.lastMoveInfo,
+        human: S.human,
+        aiSide: S.aiSide,
+        mode: S.mode,
+        aiTemplate: S.aiTemplate,
+        arranger: S.arranger,
+        setup: el.setup.value,
+      };
+      let json = JSON.stringify({ ...base, states: S.states.slice(-120) });
+      if (json.length > 1500000) json = JSON.stringify({ ...base, states: [] });
+      localStorage.setItem(SAVE_KEY, json);
+    } catch (err) {
+      // переполнение хранилища или запрет — игра продолжается без сохранения
+    }
+  }
+
+  function restoreGame() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (err) { data = null; }
+    if (!data || data.v !== 1 || !data.game || !data.game.pieces) return false;
+    if (Object.keys(data.game.pieces).length !== 50) { clearSave(); return false; }
+    const turnOk = data.game.turn === 'red' || data.game.turn === 'blue';
+    if (!turnOk) { clearSave(); return false; }
+
+    S.gameId += 1;
+    S.game = data.game;
+    S.initial = data.initial || { pieces: { ...data.game.pieces }, turn: data.game.turn };
+    S.notes = new Map(data.notes || []);
+    S.revealed = new Set(data.revealed || []);
+    S.fallen = data.fallen || { red: [], blue: [] };
+    S.movedIds = new Set(data.movedIds || []);
+    S.turnedIds = new Set(data.turnedIds || []);
+    S.log = (data.log || []).map(e => ({ html: e.html, cls: e.cls, moveIdx: e.moveIdx }));
+    S.states = data.states || [];
+    S.hist = [];
+    S.lastMove = data.lastMove || null;
+    S.lastMoveInfo = data.lastMoveInfo || null;
+    S.level = data.level || S.level;
+    S.visibility = data.visibility || S.visibility;
+    S.human = data.human || 'red';
+    S.aiSide = data.aiSide || 'blue';
+    S.mode = data.mode || 'ai';
+    S.aiTemplate = data.aiTemplate || null;
+    S.arranger = data.arranger || 'red';
+    el.level.value = S.level;
+    el.visibility.value = S.visibility;
+    el.mode.value = S.mode;
+    if (data.setup) el.setup.value = data.setup;
+    S.phase = 'play';
+    S.sel = null; S.moves = []; S.busy = false;
+    S.reviewIndex = -1; S.reviewState = null;
+    addLog(() => L('Партия восстановлена после перезагрузки.',
+      'The game was restored after a reload.', '刷新后已恢复对局。'), 'info');
+    return true;
   }
 
   function gameFrom(redPlacement, bluePlacement) {
@@ -4285,6 +4383,7 @@ const AI = (QI) => {
   function startPlaying() {
     el.hint.textContent = '';
     el.hint.classList.remove('replay');
+    clearHint();
     rememberPlacement('red');
     rememberPlacement('blue');
     S.phase = 'play';
@@ -4308,6 +4407,7 @@ const AI = (QI) => {
       `Opponent: computer, level “${levelWord(S.level)}”.`,
       `对手是电脑，难度“${levelWord(S.level)}”。`), 'info');
     render();
+    saveGame();
     if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
   }
 
@@ -4427,6 +4527,7 @@ const AI = (QI) => {
 
   async function performMove(mv) {
     if (S.busy) return;
+    clearHint();
     const gen = S.gameId;
     S.busy = true;
     const before = S.game;
@@ -4523,6 +4624,7 @@ const AI = (QI) => {
       return;
     }
     if (S.mode === 'duo') {
+      saveGame();
       // новая перспектива появится только после «Готово»: до этого экран скрыт ширмой
       showCurtain({
         title: L('Передайте устройство', 'Pass the device', '请把设备交给对方'),
@@ -4533,10 +4635,13 @@ const AI = (QI) => {
       return;
     }
     render();
+    saveGame();
     if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
   }
 
   function endGame(ev) {
+    clearSave();
+    clearHint();
     S.phase = 'over';
     for (const k in S.game.pieces) S.revealed.add(S.game.pieces[k].id);
     const win = sideNoun(ev.winner);
@@ -4617,9 +4722,10 @@ const AI = (QI) => {
   }
 
   function aiOptions(side, view) {
+    const foe = side === 'red' ? 'blue' : 'red';
     const deadKnown = S.visibility === 'referee'
       ? []
-      : S.fallen[S.human].map(p => p.type).filter(Boolean);
+      : S.fallen[foe].map(p => p.type).filter(Boolean);
     const notesByPos = new Map();
     for (const k in S.game.pieces) {
       const p = S.game.pieces[k];
@@ -4672,6 +4778,60 @@ const AI = (QI) => {
       }
       performMove(mv);
     }, 40);
+  }
+
+  /* ---------- подсказка без доступа к скрытым фигурам ---------- */
+  function clearHint() {
+    S.hintFrom = null; S.hintTo = null;
+  }
+
+  async function showHint() {
+    if (S.busy || S.phase !== 'play' || el.curtain.classList.contains('show')) return;
+    if (S.mode === 'ai' && S.game.turn === S.aiSide) {
+      el.hint.textContent = L('Сейчас ход компьютера.', "It's the computer's turn.", '现在轮到电脑。');
+      return;
+    }
+    const side = S.game.turn;
+    const gen = S.gameId;
+    S.busy = true;
+    render();
+    el.hint.textContent = L('Думаю над подсказкой…', 'Thinking of a hint…', '正在思考提示…');
+    try {
+      const view = QI.publicView(S.game, side, S.revealed);
+      const opts = {
+        ...aiOptions(side, view),
+        level: S.level === 'easy' ? 'medium' : 'hard',
+        budgetMs: 400,
+      };
+      let mv = null;
+      try { mv = await askAi(opts); } catch (err) { mv = null; }
+      if (gen !== S.gameId || S.phase !== 'play') return;
+      if (!mv) {
+        try { mv = AI_ENGINE.chooseMove({ ...opts, rng: Math.random }); } catch (err) { mv = null; }
+      }
+      if (gen !== S.gameId) return;
+      if (!mv) {
+        el.hint.textContent = L('Подсказка недоступна.', 'No hint available.', '暂无提示。');
+        return;
+      }
+      const legal = QI.movesFrom(S.game, mv.from).some(m => m.to === mv.to);
+      if (!legal) {
+        el.hint.textContent = L('Подсказка недоступна.', 'No hint available.', '暂无提示。');
+        return;
+      }
+      S.sel = mv.from;
+      S.moves = QI.movesFrom(S.game, mv.from);
+      S.hintFrom = mv.from;
+      S.hintTo = mv.to;
+      el.hint.textContent = L(`Подсказка: ${QI.cellName(mv.from)}→${QI.cellName(mv.to)}`,
+        `Hint: ${QI.cellName(mv.from)}→${QI.cellName(mv.to)}`,
+        `提示：${QI.cellName(mv.from)}→${QI.cellName(mv.to)}`);
+    } finally {
+      if (gen === S.gameId) {
+        S.busy = false;
+        render();
+      }
+    }
   }
 
   /* ---------- клики ---------- */
@@ -4793,6 +4953,7 @@ const AI = (QI) => {
     S.lastMoveInfo = null; S.replayHide = null;
     el.over.classList.remove('show');
     addLog(() => L('Ход отменён.', 'Move undone.', '已悔棋。'), 'info');
+    saveGame();
     if (S.mode === 'duo') {
       showCurtain({
         title: L('Ход отменён', 'Move undone', '悔棋'),
@@ -4809,6 +4970,8 @@ const AI = (QI) => {
     if (S.phase !== 'play' || S.busy) return;
     endGame({ winner: QI.other(S.game.turn), reason: 'resign' });
   });
+
+  el.btnHint.addEventListener('click', () => { showHint(); });
   el.btnCurtain.addEventListener('click', dismissCurtain);
   el.btnOverNew.addEventListener('click', () => { S.phase = 'over'; requestNewRound(); });
   el.btnReview.addEventListener('click', openReview);
@@ -4874,13 +5037,24 @@ const AI = (QI) => {
   renderLegend();
   buildTemplateSelect();
   renderSaved();
-  newRound();
+  if (!restoreGame()) newRound();
+  else {
+    render();
+    if (S.mode === 'ai' && S.game.turn === S.aiSide) scheduleAi();
+  }
   setUnit();
+
+  // при уходе со страницы сохраняем незаконченную партию
+  window.addEventListener('pagehide', saveGame);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveGame();
+  });
 
   // отладочный доступ (используется автотестами, на игру не влияет)
   window.__junqi = {
     S, render, startPlay: startPlaying, onStartButton, newRound, applySetupToGame,
     scheduleAi, showCurtain, dismissCurtain, applySpeed, moveDuration, maybeReplayLastMove,
+    saveGame, restoreGame, clearSave,
     buildSetup, resolveTemplate, setupCode, parseSetupCode, isValidSetup, placementOf, placeSetup,
     REAL_TEMPLATES, SETUP_TEMPLATES,
   };
