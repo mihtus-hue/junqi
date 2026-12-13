@@ -103,6 +103,10 @@ Docker: `docker build -t junqi . && docker run -d --name junqi --restart=always 
 
 <img src="docs/mobile.png" width="300" alt="Игра на телефоне">
 
+Английский интерфейс включается кнопкой EN (или ссылкой `?lang=en`), выбор запоминается:
+
+<img src="docs/english.png" width="480" alt="Английский интерфейс">
+
 ## Расстановки
 
 Каталог: «Случайная», «Мины у ставки», «Фланговая», «Глухая защита», «Два кулака»,

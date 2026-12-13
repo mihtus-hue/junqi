@@ -81,6 +81,11 @@ Details — [docs/rules.md](docs/rules.md) (Russian).
 
 On a phone the board fills the screen width; cells and buttons are finger-sized.
 
+The interface is available in Russian and English — use the EN/RU button or the `?lang=en` link;
+the choice is remembered.
+
+<img src="docs/english.png" width="480" alt="English interface">
+
 ## Tests
 
 ```bash
