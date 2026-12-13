@@ -87,6 +87,7 @@
     animation:flash .5s ease-out forwards;pointer-events:none;z-index:4;
   }
   @keyframes flash{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.4)}}
+  .cell.replay-hidden .piece{opacity:0}
 
   .piece{
     position:relative;z-index:2;width:78%;height:78%;
@@ -194,6 +195,10 @@
   details.rules b{color:var(--text);font-weight:600}
 
   .hint{font-size:12px;color:var(--muted);min-height:16px;text-align:center}
+  .hint.replay{
+    color:var(--text);font-weight:600;font-size:12.5px;padding:5px 10px;border-radius:9px;
+    background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.35);
+  }
 
   /* ---------- оверлеи ---------- */
   .overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(6,9,13,.78)}
@@ -281,6 +286,16 @@
               <option value="mine">мины у ставки</option>
               <option value="flank">фланговая</option>
               <option value="fortress">глухая защита</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label class="field-inline">Скорость анимации
+            <select id="speed">
+              <option value="fast">быстро</option>
+              <option value="normal" selected>обычно</option>
+              <option value="slow">медленно</option>
+              <option value="off">без анимации</option>
             </select>
           </label>
         </div>
@@ -1311,6 +1326,7 @@ const AI = (QI) => {
     status: $('status'), turnDot: $('turnDot'), score: $('score'), pills: $('pills'),
     log: $('log'), legend: $('legend'), fallen: $('fallen'), hint: $('hint'),
     mode: $('mode'), level: $('level'), visibility: $('visibility'), setup: $('setup'),
+    speed: $('speed'),
     btnStart: $('btn-start'), btnShuffle: $('btn-reshuffle'), btnUndo: $('btn-undo'), btnNew: $('btn-new'),
     btnResign: $('btn-resign'),
     btnTheme: $('btn-theme'), curtain: $('curtain'), curtainTitle: $('curtainTitle'),
@@ -1349,6 +1365,10 @@ const AI = (QI) => {
     aiSide: 'blue',
     human: 'red',
     pendingHumanTurn: false,
+    speed: 'normal',
+    lastMoveInfo: null,      // для повтора хода соперника в игре вдвоём
+    replayHide: null,        // клетка, чью фигуру прячем, пока едет призрак
+    hintTimer: null,
   };
 
   /* ---------- тема ---------- */
@@ -1361,6 +1381,34 @@ const AI = (QI) => {
     const saved = localStorage.getItem('junqi.theme');
     if (saved === 'light' || saved === 'dark') applyTheme(saved);
   } catch { /* приватный режим */ }
+
+  /* ---------- скорость анимации ---------- */
+  // База и шаг подобраны так, чтобы «обычно» было в ~2.5 раза медленнее прежнего,
+  // но длинные маршруты сапёра не превращались в кино: у каждого профиля свой потолок.
+  const SPEEDS = {
+    fast:   { base: 170, step: 65, cap: 780 },
+    normal: { base: 260, step: 110, cap: 1200 },
+    slow:   { base: 380, step: 165, cap: 1700 },
+    off:    { base: 0, step: 0, cap: 0 },
+  };
+
+  function moveDuration(path) {
+    const prof = SPEEDS[S.speed] || SPEEDS.normal;
+    if (!prof.base) return 0;
+    const steps = Math.max(1, (path ? path.length : 2) - 1);
+    return Math.min(prof.cap, prof.base + prof.step * (steps - 1));
+  }
+
+  function applySpeed(value) {
+    S.speed = SPEEDS[value] ? value : 'normal';
+    el.speed.value = S.speed;
+    try { localStorage.setItem('junqi.speed', S.speed); } catch { /* приватный режим */ }
+  }
+  try {
+    const saved = localStorage.getItem('junqi.speed');
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    applySpeed(saved || (reduced ? 'off' : 'normal'));
+  } catch { applySpeed('normal'); }
 
   /* ---------- доска: линии и размеры ---------- */
   function drawLines() {
@@ -1473,6 +1521,7 @@ const AI = (QI) => {
       if (S.lastMove.to === i) d.classList.add('last-to');
     }
     if (S.flashCell === i) d.classList.add('flash');
+    if (S.replayHide === i) d.classList.add('replay-hidden');
 
     const p = game.pieces[i];
     if (!p && QI.isHQ(i)) {
@@ -1518,7 +1567,7 @@ const AI = (QI) => {
     const rows = ['red', 'blue'].map(side => {
       const list = S.fallen[side];
       const minis = list.map(p => {
-        const t = (S.visibility === 'referee' && side !== S.human && S.phase !== 'review' && S.phase !== 'over') ? null : p.type;
+        const t = (S.visibility === 'referee' && side !== viewerSide() && S.phase !== 'review' && S.phase !== 'over') ? null : p.type;
         if (!t) return '<span class="mini unknown" title="фигура">?</span>';
         const v = TYPE[t].v;
         const label = t === 'junqi' ? '⚑' : t === 'dilei' ? '✳' : t === 'zhadan' ? '✹' : String(v);
@@ -1699,6 +1748,8 @@ const AI = (QI) => {
 
   /* ---------- старт партии ---------- */
   function newRound() {
+    el.hint.textContent = '';
+    el.hint.classList.remove('replay');
     S.game = QI.createGame();
     S.phase = 'setup';
     S.mode = el.mode.value;
@@ -1708,6 +1759,7 @@ const AI = (QI) => {
     S.fallen = { red: [], blue: [] };
     S.sel = null; S.moves = []; S.busy = false;
     S.lastMove = null; S.reviewIndex = -1;
+    S.lastMoveInfo = null; S.replayHide = null;
     S.flashCell = null;
     S.curtainAction = null;
     el.trail.innerHTML = '';
@@ -1754,6 +1806,8 @@ const AI = (QI) => {
   }
 
   function startPlaying() {
+    el.hint.textContent = '';
+    el.hint.classList.remove('replay');
     S.phase = 'play';
     S.sel = null; S.moves = []; S.hist = [];
     S.states = [];
@@ -1790,6 +1844,72 @@ const AI = (QI) => {
     S.curtainAction = null;
     if (action) action();
     render();
+    maybeReplayLastMove();
+  }
+
+  /* ---------- повтор хода соперника (игра вдвоём) ---------- */
+  function replayPieceType(info) {
+    if (S.visibility === 'open') return info.piece;
+    if (S.visibility === 'referee') {
+      // бомба выдаёт себя взрывом, остальные погибшие в «рефери» не вскрываются
+      return info.piece === 'zhadan' && info.result === 'both' ? info.piece : null;
+    }
+    // скрытый режим: погибшая фигура вскрыта, выжившая и просто ходившая — тайна
+    const died = info.result === 'defender' || info.result === 'both';
+    return died ? info.piece : null;
+  }
+
+  function replayDefenderType(info) {
+    if (!info.defender) return null;
+    if (S.visibility === 'open') return info.defender;
+    if (info.defender === 'dilei' || info.defender === 'zhadan') return info.defender;
+    if (S.visibility === 'referee') return null;
+    return info.result !== 'defender' ? info.defender : null;   // выживший закрыт
+  }
+
+  function replayCaption(info) {
+    const who = info.side === 'red' ? 'Соперник (красные)' : 'Соперник (синие)';
+    const own = replayPieceType(info);
+    const name = own ? TYPE[own].name : 'фигура';
+    let text = `${who}: ${name} ${QI.cellName(info.from)} → ${QI.cellName(info.to)}`;
+    if (info.defender) {
+      const dt = replayDefenderType(info);
+      const dn = dt ? TYPE[dt].name : 'фигура';
+      const res = info.result === 'attacker' ? 'побеждает атакующий'
+        : info.result === 'defender' ? 'атакующий гибнет' : 'гибнут оба';
+      text += ` × ${dn} — ${res}`;
+    }
+    return text;
+  }
+
+  async function maybeReplayLastMove() {
+    const info = S.lastMoveInfo;
+    if (S.mode !== 'duo' || S.phase !== 'play' || !info || info.replayed) return;
+    if (info.side === viewerSide()) return;   // свой ход повторять не нужно
+    info.replayed = true;
+
+    // на время повтора прячем фигуру на месте назначения и блокируем ввод
+    S.busy = true;
+    S.replayHide = info.to;
+    drawTrail(info.path);
+    renderBoard();
+
+    clearTimeout(S.hintTimer);
+    el.hint.classList.add('replay');
+    el.hint.textContent = replayCaption(info);
+    S.hintTimer = setTimeout(() => {
+      if ((el.hint.textContent || '').startsWith('Соперник')) {
+        el.hint.textContent = '';
+        el.hint.classList.remove('replay');
+      }
+    }, 5000);
+
+    await animatePath(info.path, replayPieceType(info), info.side);
+
+    S.busy = false;
+    S.replayHide = null;
+    if (info.defender) S.flashCell = info.to;
+    render();
   }
 
   /* ---------- ход и анимация ---------- */
@@ -1797,6 +1917,8 @@ const AI = (QI) => {
   // иначе анимация выдавала бы звание чужой фигуры в момент хода.
   function animatePath(path, visibleType, side) {
     if (!path || path.length < 2) return Promise.resolve();
+    const duration = moveDuration(path);
+    if (!duration) return Promise.resolve();
     const c0 = cellCenter(path[0]);
     const ghost = document.createElement('div');
     ghost.style.width = (c0.w * 0.78) + 'px';
@@ -1813,7 +1935,7 @@ const AI = (QI) => {
       const c = cellCenter(i);
       return { transform: `translate(${c.x - c.w * 0.78 / 2}px, ${c.y - c.h * 0.78 / 2}px)` };
     });
-    const anim = ghost.animate(frames, { duration: 110 + 45 * (path.length - 1), easing: 'ease-in-out', fill: 'forwards' });
+    const anim = ghost.animate(frames, { duration, easing: 'ease-in-out', fill: 'forwards' });
     return anim.finished.then(() => ghost.remove()).catch(() => ghost.remove());
   }
 
@@ -1845,6 +1967,12 @@ const AI = (QI) => {
     S.game = ev.state;
     S.states.push({ pieces: { ...ev.state.pieces }, turn: ev.state.turn });
     S.lastMove = { from: ev.from, to: ev.to };
+    S.lastMoveInfo = {
+      from: ev.from, to: ev.to, path,
+      side: ev.side, piece: ev.piece, attackerId: ev.attackerId,
+      defender: ev.defender, defenderId: ev.defenderId,
+      result: ev.result, replayed: false,
+    };
     S.busy = false;
 
     // Фигура, которая просто ходит, остаётся закрытой: имя видно только в открытом режиме,
@@ -1955,18 +2083,19 @@ const AI = (QI) => {
     const p = S.game.pieces[i];
     if (S.sel != null) {
       const mv = S.moves.find(m => m.to === i);
-      if (mv) { el.hint.textContent = ''; performMove(mv); return; }
+      if (mv) { el.hint.textContent = ''; el.hint.classList.remove('replay'); performMove(mv); return; }
       if (p && p.side === S.game.turn) { select(i); return; }
-      S.sel = null; S.moves = []; el.hint.textContent = ''; render(); return;
+      S.sel = null; S.moves = []; el.hint.textContent = ''; el.hint.classList.remove('replay'); render(); return;
     }
     if (p && p.side === S.game.turn) select(i);
-    else if (p) el.hint.textContent = 'Это фигура соперника';
+    else if (p) { el.hint.textContent = 'Это фигура соперника'; el.hint.classList.remove('replay'); }
   }
 
   function select(i) {
     S.sel = i;
     S.moves = QI.movesFrom(S.game, i);
     const p = S.game.pieces[i];
+    el.hint.classList.remove('replay');
     el.hint.textContent = S.moves.length
       ? `${TYPE[p.type].name} (${TYPE[p.type].v}) · доступно ходов: ${S.moves.length}`
       : (p.type === 'dilei' || p.type === 'junqi' ? 'Эта фигура не двигается'
@@ -2049,6 +2178,7 @@ const AI = (QI) => {
     }
     S.phase = 'play';
     S.sel = null; S.moves = []; S.lastMove = null;
+    S.lastMoveInfo = null; S.replayHide = null;
     el.over.classList.remove('show');
     addLog('Ход отменён.', 'info');
     if (S.mode === 'duo') {
@@ -2090,6 +2220,7 @@ const AI = (QI) => {
     S.arranger = 'red';
     if (S.phase === 'setup') render();
   });
+  el.speed.addEventListener('change', () => applySpeed(el.speed.value));
 
   window.addEventListener('resize', setUnit);
   if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
@@ -2102,7 +2233,10 @@ const AI = (QI) => {
   setUnit();
 
   // отладочный доступ (используется автотестами, на игру не влияет)
-  window.__junqi = { S, render, startPlay: startPlaying, onStartButton, newRound, applySetupToGame, scheduleAi, showCurtain, dismissCurtain };
+  window.__junqi = {
+    S, render, startPlay: startPlaying, onStartButton, newRound, applySetupToGame,
+    scheduleAi, showCurtain, dismissCurtain, applySpeed, moveDuration, maybeReplayLastMove,
+  };
 })();
 // ===== UI END =====
 </script>

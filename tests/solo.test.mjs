@@ -154,6 +154,49 @@ const afterAi = await evaluate(`({
 ok(afterAi.log >= 4, 'в журнале есть ходы обеих сторон');
 ok(afterAi.backs >= 20, 'закрытые фигуры соперника остаются закрытыми');
 ok(afterAi.backs + afterAi.revealedEnemy <= 25, 'видимых фигур соперника не больше 25');
+eq(await evaluate(`document.getElementById('hint').textContent`).then(t => t.startsWith('Соперник')), false,
+  'в игре с компьютером повтора хода нет');
+
+/* ---------- скорость анимации ---------- */
+{
+  const durations = await evaluate(`(() => {
+    const q = window.__junqi;
+    const path = [0, 1, 2, 3, 4, 5];
+    const out = {};
+    for (const s of ['fast', 'normal', 'slow', 'off']) { q.applySpeed(s); out[s] = q.moveDuration(path); }
+    q.applySpeed('normal');
+    return out;
+  })()`);
+  ok(durations.fast < durations.normal && durations.normal < durations.slow,
+    'скорости упорядочены: ' + JSON.stringify(durations));
+  eq(durations.off, 0, 'режим «без анимации» отключает движение');
+  ok(durations.normal >= 500, 'обычная скорость заметно медленнее прежней: ' + durations.normal + ' мс');
+
+  const cap = await evaluate(`(() => {
+    const q = window.__junqi;
+    q.applySpeed('normal');
+    const long = Array.from({ length: 24 }, (_, i) => i);
+    const d = q.moveDuration(long);
+    q.applySpeed('normal');
+    return d;
+  })()`);
+  eq(cap, 1200, 'длинный маршрут ограничен потолком');
+
+  await evaluate(`(() => {
+    const s = document.getElementById('speed');
+    s.value = 'slow';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+  eq(await evaluate(`window.__junqi.S.speed`), 'slow', 'переключатель скорости работает');
+  eq(await evaluate(`localStorage.getItem('junqi.speed')`), 'slow', 'выбор скорости сохраняется');
+  await evaluate(`(() => {
+    const s = document.getElementById('speed');
+    s.value = 'normal';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+}
 
 /* скриншот боевой партии со скрытыми фигурами — для README */
 {
@@ -312,7 +355,8 @@ ok(!duelReferee.includes('Лейтенант'), 'в режиме рефери п
       const p = c.querySelector('.piece');
       if (!p || p.classList.contains('back')) continue;
       c.click();
-      const t = document.querySelector('.cell .dot, .cell .ring');
+      // выбираем мирный ход, чтобы проверить именно рубашку в повторе
+      const t = document.querySelector('.cell .dot');
       if (t) { t.parentElement.click(); return true; }
       c.click();
     }
@@ -333,8 +377,35 @@ ok(!duelReferee.includes('Лейтенант'), 'в режиме рефери п
   eq(beforeHandover.blueFaces, 0, 'перспектива синих ещё не открыта');
 
   await evaluate(`document.getElementById('btn-curtain').click(), true`);
+  // сразу после «Готово» должен проиграться повтор хода соперника
+  const replay = await evaluate(`(async () => {
+    const sleep = ms => new Promise(r => setTimeout(r, 10));
+    for (let i = 0; i < 300; i++) {
+      const g = document.querySelector('.ghost');
+      if (g) {
+        return {
+          found: true,
+          back: g.classList.contains('back'),
+          face: !!g.querySelector('.face, .sym'),
+          hint: document.getElementById('hint').textContent,
+          busy: window.__junqi.S.busy,
+          hiddenDest: !!document.querySelector('.cell.replay-hidden'),
+        };
+      }
+      await sleep(10);
+    }
+    return { found: false };
+  })()`);
+  ok(replay.found, 'повтор хода соперника показан анимацией');
+  ok(replay.back && !replay.face, 'в скрытом режиме повторяется рубашка: ' + JSON.stringify(replay));
+  ok(/^Соперник \(красные\): фигура [A-E]\d+ → [A-E]\d+/.test(replay.hint), 'подпись повтора: ' + replay.hint);
+  ok(!/Главком|Генерал|Комдив|Сапёр|Мина|Бомба/.test(replay.hint), 'подпись не выдаёт звание закрытой фигуры');
+  eq(replay.busy, true, 'ввод заблокирован на время повтора');
+
   ok(await waitFor(`document.querySelectorAll('.piece.blue').length >= 20`), 'после «Готово» синие видят свои фигуры');
   eq(await evaluate(`document.querySelectorAll('.piece.red').length`), 0, 'фигуры красных для синего закрыты');
+
+  ok(await waitFor(`!window.__junqi.S.busy`, 6000), 'после повтора ввод разблокирован');
 }
 
 /* анимация хода не выдаёт закрытую фигуру соперника */
