@@ -32,6 +32,10 @@ try {
     legend: document.getElementById('legend').textContent,
     desc: document.getElementById('setupDesc').textContent,
     sel: document.getElementById('langSel').value,
+    modeLabel: document.querySelector('#visibility').closest('label').querySelector('span').textContent,
+    mode: document.getElementById('visibility').value,
+    modes: [...document.querySelectorAll('#visibility option')].map(o => o.value + ':' + o.textContent),
+    modeDesc: document.getElementById('modeDesc').textContent,
   })`);
   eq(ru.lang, 'ru', 'по умолчанию русский');
   ok(/Цзюньци/.test(ru.title), 'заголовок на русском');
@@ -40,6 +44,10 @@ try {
   ok(/Главком/.test(ru.legend), 'таблица званий на русском');
   ok(/Жеребьёвка|Мины|Сильные/.test(ru.desc), 'описание схемы на русском');
   eq(ru.sel, 'ru', 'переключатель показывает русский');
+  eq(ru.modeLabel, 'Режим игры', 'настройка называется «Режим игры»');
+  eq(ru.mode, 'referee', 'по умолчанию включена «Закрытая»');
+  eq(ru.modes, ['open:Открытая', 'hidden:Полуоткрытая', 'referee:Закрытая'], 'порядок режимов: Открытая → Полуоткрытая → Закрытая');
+  ok(/^Закрытая — /.test(ru.modeDesc), 'под селектором описание закрытого режима: ' + ru.modeDesc);
 
   await evaluate(`(() => {
     const s = document.getElementById('langSel');
@@ -60,6 +68,9 @@ try {
     rules: document.querySelector('details.rules summary').textContent,
     stored: localStorage.getItem('junqi.lang'),
     setupOptions: [...document.querySelectorAll('#setup option')].slice(0, 2).map(o => o.textContent),
+    modeLabel: document.querySelector('#visibility').closest('label').querySelector('span').textContent,
+    modes: [...document.querySelectorAll('#visibility option')].map(o => o.textContent),
+    modeDesc: document.getElementById('modeDesc').textContent,
   })`);
   eq(en.lang, 'en', 'язык документа переключился');
   ok(/Junqi/.test(en.title), 'заголовок на английском: ' + en.title);
@@ -68,10 +79,24 @@ try {
   ok(/Field Marshal/.test(en.legend), 'таблица званий на английском');
   ok(en.desc.length > 10 && !/[А-Яа-яЁё]/.test(en.desc), 'описание схемы на английском: ' + en.desc);
   eq(en.sel, 'en', 'переключатель показывает английский');
-  ok(/hidden/.test(en.subtitle), 'подзаголовок на английском: ' + en.subtitle);
+  ok(/closed/i.test(en.subtitle), 'подзаголовок на английском: ' + en.subtitle);
+  eq(en.modeLabel, 'Game mode', 'настройка на английском');
+  eq(en.modes, ['Open', 'Semi-open', 'Closed'], 'режимы на английском');
+  ok(/^Closed — /.test(en.modeDesc), 'описание режима на английском: ' + en.modeDesc);
   eq(en.rules, 'Rules and modes', 'раздел правил переведён');
   eq(en.stored, 'en', 'выбор языка запомнен');
   ok(en.setupOptions.every(t => !/[А-Яа-яЁё]/.test(t)), 'варианты расстановки без кириллицы: ' + en.setupOptions.join(', '));
+
+  // описание меняется вместе с выбранным режимом
+  await evaluate(`(() => {
+    const s = document.getElementById('visibility');
+    s.value = 'open';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+  await sleep(200);
+  const enOpen = await evaluate(`document.getElementById('modeDesc').textContent`);
+  ok(/^Open — /.test(enOpen), 'описание открытого режима: ' + enOpen);
 
   // перезагрузка без параметра сохраняет английский
   await page.send('Page.navigate', { url: BASE + '?x=1' });

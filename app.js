@@ -321,7 +321,7 @@ function makeCell(i) {
   const view = snap.view.pieces[i];
   const vt = view ? view.type : null;
   const what = view
-    ? (vt ? typeName(vt) : L('закрытая фигура', 'hidden piece', '暗棋'))
+    ? (vt ? typeName(vt) : L('закрытая фигура', 'hidden piece', '暗子'))
     : (QI.isHQ(i) ? L('ставка', 'HQ', '大本营') : '');
   d.setAttribute('aria-label', (what ? what + ', ' : '') + QI.cellName(i));
   d.addEventListener('keydown', ev => {

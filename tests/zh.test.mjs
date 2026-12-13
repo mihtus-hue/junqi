@@ -48,6 +48,10 @@ try {
     stored: localStorage.getItem('junqi.lang'),
     levels: [...document.querySelectorAll('#level option')].map(o => o.value).join(','),
     expert: [...document.querySelectorAll('#level option')].find(o => o.value === 'expert').textContent,
+    modeLabel: document.querySelector('#visibility').closest('label').querySelector('span').textContent,
+    mode: document.getElementById('visibility').value,
+    modes: [...document.querySelectorAll('#visibility option')].map(o => o.value + ':' + o.textContent),
+    modeDesc: document.getElementById('modeDesc').textContent,
   }))()`);
   eq(zh.lang, 'zh-CN', 'язык документа zh-CN');
   eq(zh.sel, 'zh', 'переключатель показывает 简体中文');
@@ -59,6 +63,32 @@ try {
   eq(zh.stored, 'zh', 'выбор языка сохранён');
   eq(zh.levels, 'easy,medium,hard,expert', 'четыре уровня сложности');
   eq(zh.expert, '专家', 'уровень «эксперт» переведён');
+  eq(zh.modeLabel, '游戏模式', 'настройка «游戏模式»');
+  eq(zh.mode, 'referee', 'по умолчанию 暗棋');
+  eq(zh.modes, ['open:明棋', 'hidden:暗棋（阵亡亮子）', 'referee:暗棋'], 'порядок: 明棋 → 暗棋（阵亡亮子）→ 暗棋');
+  eq(zh.modeDesc, '暗棋——交战后仅公布胜负结果，不公开棋子身份。', 'описание закрытого режима');
+
+  // описания остальных режимов
+  for (const [value, text] of [
+    ['open', '明棋——双方棋子的身份始终公开。'],
+    ['hidden', '暗棋（阵亡亮子）——仅公开阵亡棋子的身份，存活棋子保持隐藏。'],
+  ]) {
+    await evaluate(`(() => {
+      const s = document.getElementById('visibility');
+      s.value = '${value}';
+      s.dispatchEvent(new Event('change'));
+      return true;
+    })()`);
+    await sleep(150);
+    eq(await evaluate(`document.getElementById('modeDesc').textContent`), text, 'описание ' + value);
+  }
+  await evaluate(`(() => {
+    const s = document.getElementById('visibility');
+    s.value = 'referee';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+  await sleep(150);
 
   // 3. обозначения фигур: цифры (по умолчанию), иероглифы, значки
   const numeric = await evaluate(`(() => {
@@ -133,6 +163,7 @@ try {
   });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await evaluate(`(() => { const l = document.getElementById('langSel'); l.value='zh'; l.dispatchEvent(new Event('change')); return true; })()`);
+  await evaluate(`(() => { const s = document.getElementById('visibility'); s.value='hidden'; s.dispatchEvent(new Event('change')); return true; })()`);
   await sleep(300);
   const mobile = await evaluate(`(() => {
     const board = document.querySelector('.board').getBoundingClientRect();
@@ -146,11 +177,16 @@ try {
       faceW: Math.round(face.width),
       faceH: Math.round(face.height),
       pieceH: Math.round(piece.height),
+      modeSel: (() => { const s = document.getElementById('visibility'); return { w: Math.round(s.getBoundingClientRect().width), client: s.clientWidth, scroll: s.scrollWidth, text: s.value }; })(),
+      descW: Math.round(document.getElementById('modeDesc').getBoundingClientRect().width),
+      ownW: Math.round(document.getElementById('modeDesc').parentElement.getBoundingClientRect().width),
     };
   })()`);
   ok(mobile.scrollW <= mobile.vw + 1, 'нет горизонтальной прокрутки: ' + mobile.scrollW);
   ok(mobile.faceW <= mobile.pieceW + 1, 'иероглифы по ширине влезают: ' + mobile.faceW + ' <= ' + mobile.pieceW);
   ok(mobile.faceH <= mobile.pieceH + 1, 'иероглифы по высоте влезают: ' + mobile.faceH + ' <= ' + mobile.pieceH);
+  ok(mobile.modeSel.scroll <= mobile.modeSel.client + 1, 'названия режимов не обрезаются в селекте: ' + JSON.stringify(mobile.modeSel));
+  ok(mobile.descW <= mobile.ownW + 1, 'описание режима не вылезает за карточку: ' + mobile.descW + ' <= ' + mobile.ownW);
 
   eq(page.errors.length, 0, 'ошибок в консоли нет: ' + page.errors.join(' | '));
 } finally {

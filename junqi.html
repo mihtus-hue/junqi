@@ -170,6 +170,7 @@
   .field-inline{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);flex:1 1 120px}
   select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;width:100%}
   .setup-desc{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:-2px}
+  .mode-desc{font-size:11.5px;color:var(--muted);line-height:1.45;margin:-2px 0 6px}
   .txt{
     background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
     padding:7px 9px;font:inherit;font-size:12.5px;flex:1 1 120px;min-width:0;
@@ -388,7 +389,7 @@
 <div class="app">
   <header class="top">
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
-    <span class="sub" id="subtitle">одиночная игра · фигуры соперника скрыты</span>
+    <span class="sub" id="subtitle">одиночная игра · режим «Закрытая»</span>
     <div class="top-actions">
       <select id="langSel" class="lang-select" aria-label="Язык интерфейса / Interface language" data-ru-title="Язык интерфейса" data-en-title="Interface language" data-zh-title="界面语言">
         <option value="ru" data-ru="Русский" data-en="Русский" data-zh="Русский">Русский</option>
@@ -435,17 +436,18 @@
           </label>
         </div>
         <div class="row">
-          <label class="field-inline"><span data-ru="Фигуры соперника" data-en="Opponent's pieces">Фигуры соперника</span>
+          <label class="field-inline"><span data-ru="Режим игры" data-en="Game mode" data-zh="游戏模式">Режим игры</span>
             <select id="visibility">
-              <option value="hidden" selected data-ru="скрыты" data-en="hidden">скрыты</option>
-              <option value="open" data-ru="открыты" data-en="open">открыты</option>
-              <option value="referee" data-ru="рефери" data-en="referee">рефери</option>
+              <option value="open" data-ru="Открытая" data-en="Open" data-zh="明棋">Открытая</option>
+              <option value="hidden" data-ru="Полуоткрытая" data-en="Semi-open" data-zh="暗棋（阵亡亮子）">Полуоткрытая</option>
+              <option value="referee" selected data-ru="Закрытая" data-en="Closed" data-zh="暗棋">Закрытая</option>
             </select>
           </label>
           <label class="field-inline"><span data-ru="Расстановка" data-en="Setup">Расстановка</span>
             <select id="setup"></select>
           </label>
         </div>
+        <div class="mode-desc" id="modeDesc"></div>
         <div class="setup-desc" id="setupDesc"></div>
         <div class="row">
           <label class="field-inline"><span data-ru="Скорость анимации" data-en="Animation speed">Скорость анимации</span>
@@ -552,12 +554,15 @@
           </ul>
           <h4 data-ru="Режимы" data-en="Modes">Режимы</h4>
           <ul>
-            <li data-ru="Скрыты — чужие фигуры закрыты; погибшие вскрываются."
-              data-en="Hidden — enemy pieces are closed; dead pieces are revealed.">Скрыты — чужие фигуры закрыты; погибшие вскрываются.</li>
-            <li data-ru="Открыты — все фигуры видны, как в шахматах."
-              data-en="Open — every piece is visible, like in chess.">Открыты — все фигуры видны, как в шахматах.</li>
-            <li data-ru="Рефери — даже погибшие не вскрываются: видно только, что фигура погибла. Мина и бомба при срабатывании себя выдают."
-              data-en="Referee — even dead pieces stay closed: you only see that a piece died. A mine or bomb reveals itself when it goes off.">Рефери — даже погибшие не вскрываются: видно только, что фигура погибла. Мина и бомба при срабатывании себя выдают.</li>
+            <li data-ru="Открытая — все фигуры соперника видны."
+              data-en="Open — all opponent pieces are visible."
+              data-zh="明棋——双方棋子的身份始终公开。">Открытая — все фигуры соперника видны.</li>
+            <li data-ru="Полуоткрытая — фигуры соперника скрыты, но погибшие фигуры и сработавшие мины вскрываются."
+              data-en="Semi-open — opponent pieces are hidden, but fallen pieces and triggered mines are revealed."
+              data-zh="暗棋（阵亡亮子）——仅公开阵亡棋子的身份，存活棋子保持隐藏。">Полуоткрытая — фигуры соперника скрыты, но погибшие фигуры и сработавшие мины вскрываются.</li>
+            <li data-ru="Закрытая — звания фигур соперника не раскрываются даже после столкновений."
+              data-en="Closed — opponent ranks are never revealed, even after clashes."
+              data-zh="暗棋——交战后仅公布胜负结果，不公开棋子身份。">Закрытая — звания фигур соперника не раскрываются даже после столкновений.</li>
           </ul>
           <h4 data-ru="Расстановки" data-en="Setups">Расстановки</h4>
           <ul>
@@ -1492,7 +1497,7 @@ const AI = (QI) => {
         if (nt && nt.mine) required.dilei = (required.dilei || 0) + 1;
       }
     }
-    // В режиме «рефери» состав неизвестен: лишние типы выбрасываем (флаг — последним).
+    // В «Закрытой» состав неизвестен: лишние типы выбрасываем (флаг — последним).
     if (total > slots) {
       const order = ORDER.slice();
       for (let i = order.length - 1; i > 0; i--) {
@@ -2794,7 +2799,7 @@ const AI = (QI) => {
         if (nt && nt.mine) required.dilei = (required.dilei || 0) + 1;
       }
     }
-    // В режиме «рефери» состав неизвестен: лишние типы выбрасываем (флаг — последним).
+    // В «Закрытой» состав неизвестен: лишние типы выбрасываем (флаг — последним).
     if (total > slots) {
       const order = ORDER.slice();
       for (let i = order.length - 1; i > 0; i--) {
@@ -3138,10 +3143,7 @@ const AI = (QI) => {
     'Новая расстановка': '新的布阵',
     'Новая расстановка. Можно поменять фигуры местами или выбрать готовую схему.': '新的布阵。可以交换棋子位置，或选择现成阵型。',
     'новичок': '新手',
-    'одиночная игра · фигуры соперника скрыты': '单人游戏 · 对手棋子为暗棋',
-    'открыты': '明棋',
     'Ошибка': '错误',
-    'партия вдвоём · фигуры соперника закрыты': '双人同屏 · 对手棋子为暗棋',
     'Партия окончена': '对局结束',
     'Передайте устройство': '请把设备交给对方',
     'Передайте устройство красному игроку — он расставит фигуры первым.': '请把设备交给红方玩家，由他先布阵。',
@@ -3159,7 +3161,6 @@ const AI = (QI) => {
     'Расстановка: щёлкните две свои фигуры, чтобы поменять местами': '布阵：点击两枚己方棋子交换位置',
     'Реванш': '再来一局',
     'Режимы': '模式',
-    'рефери': '裁判',
     'Сдаться? Партия закончится вашим поражением.': '认输？本局将判你失败。',
     'сдача': '认输',
     'Сейчас ход соперника': '现在是对手走棋',
@@ -3171,7 +3172,6 @@ const AI = (QI) => {
     'Синие расставили фигуры. Красные ходят первыми — передайте устройство красному игроку и нажмите «Готово».': '蓝方已布阵。红方先行——请把设备交给红方玩家并点击“完成”。',
     'синих': '蓝方',
     'Скопируйте ссылку вручную': '请手动复制链接',
-    'скрыты': '暗棋',
     'сложный': '高级',
     'эксперт': '专家',
     'Сначала расставьте все фигуры': '请先完成布阵',
@@ -3194,7 +3194,6 @@ const AI = (QI) => {
     'Удалить': '删除',
     'фигура': '棋子',
     'Фигуры поменялись местами': '棋子已交换',
-    'фигуры соперника закрыты': '对手棋子为暗棋',
     'флаг захвачен': '军旗被夺',
     'Ход отменён': '悔棋',
     'Ход отменён.': '已悔棋。',
@@ -3208,7 +3207,7 @@ const AI = (QI) => {
     // онлайн-клиент
     'Комната': '房间',
     'Соединение…': '连接中…',
-    'сетевая партия · фигуры соперника закрыты': '联网对局 · 对手棋子为暗棋',
+    'сетевая партия · полуоткрытая': '联网对局 · 暗棋（阵亡亮子）',
     'Партия по сети': '联网对局',
     'Создайте комнату и отправьте другу ссылку — он сядет за синих. Каждый видит только свои фигуры, чужие приходят закрытыми.': '创建房间并把链接发给朋友，对方执蓝方。每方只能看到自己的棋子，对手棋子为暗牌。',
     'Ваше имя': '你的名字',
@@ -3250,7 +3249,7 @@ const AI = (QI) => {
     'Выйти': '退出',
     'Готово': '完成',
     'Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).': '棋盘 5×12：每方 25 枚棋子、5 个营地（圆圈）和 2 个大本营（后排两角）。',
-    'Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда). Партия идёт в сети: у каждого свой экран, фигуры соперника закрыты рубашкой.': '棋盘 5×12：每方 25 枚棋子、5 个营地（圆圈）和 2 个大本营（后排两角）。联网对局：每方各有屏幕，对手棋子以暗牌显示。',
+    'Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда). Партия идёт в сети в режиме «Полуоткрытая»: у каждого свой экран, фигуры соперника скрыты, но погибшие вскрываются.': '棋盘 5×12：每方 25 枚棋子、5 个营地（圆圈）和 2 个大本营（后排两角）。联网对局使用“暗棋（阵亡亮子）”模式：每方各有屏幕，对手棋子保持隐藏，但阵亡棋子会公开身份。',
     'Закрыть': '关闭',
     'Захват флага — победа. Нет ходов — поражение.': '夺得军旗即胜。无棋可走即负。',
     'Код комнаты': '房间号',
@@ -3262,7 +3261,7 @@ const AI = (QI) => {
     'Новая комната': '新房间',
     'Новая партия': '新对局',
     'Обозначения': '棋子显示',
-    'Открыты — все фигуры видны, как в шахматах.': '明棋——所有棋子可见，如同国际象棋。',
+    'Открытая — все фигуры соперника видны.': '明棋——双方棋子的身份始终公开。',
     'Отменить ход': '悔棋',
     'Партия на сервере ждёт вас. Как только связь вернётся, вы окажетесь на своём месте.': '对局在服务器上等你。连接恢复后你会回到原位。',
     'Партия окончена': '对局结束',
@@ -3286,14 +3285,14 @@ const AI = (QI) => {
     'Расстановки': '布阵',
     'Реванш': '再来一局',
     'Режимы': '模式',
-    'Рефери — даже погибшие не вскрываются: видно только, что фигура погибла. Мина и бомба при срабатывании себя выдают.': '裁判——阵亡棋子也不揭示：只能看到棋子阵亡。地雷与炸弹触发时会暴露自己。',
+    'Полуоткрытая — фигуры соперника скрыты, но погибшие фигуры и сработавшие мины вскрываются.': '暗棋（阵亡亮子）——仅公开阵亡棋子的身份，存活棋子保持隐藏。',
     'Светлая или тёмная тема': '浅色或深色主题',
     'Свои расстановки и код обмена': '我的阵型与交换代码',
     'Сдаться': '认输',
     'Сдаться можно в любой момент кнопкой слева.': '随时可以点击左侧按钮认输。',
     'Сеть': '联网',
     'Скорость анимации': '动画速度',
-    'Скрыты — чужие фигуры закрыты; погибшие вскрываются.': '暗棋——对手棋子为暗牌；阵亡棋子会揭示。',
+    'Закрытая — звания фигур соперника не раскрываются даже после столкновений.': '暗棋——交战后仅公布胜负结果，不公开棋子身份。',
     'Следующий ход': '下一步',
     'Следующий ход — за красными.': '下一步由红方走。',
     'Соединение…': '连接中…',
@@ -3305,9 +3304,8 @@ const AI = (QI) => {
     'Старший съедает младшего, равные гибнут оба.': '大吃小，同级同归于尽。',
     'Уровень': '难度',
     'Фигуры': '棋子',
-    'Фигуры соперника': '对手棋子',
     'Флаг, мина и бомба — пиктограммы. Ваши фигуры всегда видны вам целиком.': '军旗、地雷、炸弹为图标。己方棋子始终完整可见。',
-    'Флаг, мина и бомба — пиктограммы. Щит — закрытая фигура соперника.': '军旗、地雷、炸弹为图标。盾牌表示对手的暗棋。',
+    'Флаг, мина и бомба — пиктограммы. Щит — закрытая фигура соперника.': '军旗、地雷、炸弹为图标。盾牌表示对手的暗子。',
     'Ход': '走棋',
     'Ход партии': '对局记录',
     'Ходы проверяет сервер, а не браузер: подсказки на доске — только удобство.': '由服务器校验走法，而非浏览器：棋盘提示只是辅助。',
@@ -3446,8 +3444,22 @@ const AI = (QI) => {
   const typeName = t => window.I18N.typeName(t, TYPE[t] ? TYPE[t].name : t);
   const sideNoun = s => (s === 'red' ? L('Красные', 'Red', '红方') : L('Синие', 'Blue', '蓝方'));
   const sideWord = s => (s === 'red' ? L('красные', 'red', '红方') : L('синие', 'blue', '蓝方'));
-  const modeWord = v => (v === 'hidden' ? L('скрыты', 'hidden', '暗棋')
-    : v === 'open' ? L('открыты', 'open', '明棋') : L('рефери', 'referee', '裁判'));
+  // статус: краткая форма («фигуры закрыты»), название режима и пояснение
+  const modeWord = v => (v === 'hidden' ? L('полуоткрыты', 'semi-open', '暗棋（阵亡亮子）')
+    : v === 'open' ? L('открыты', 'open', '明棋') : L('закрыты', 'closed', '暗棋'));
+  const modeName = v => (v === 'hidden' ? L('Полуоткрытая', 'Semi-open', '暗棋（阵亡亮子）')
+    : v === 'open' ? L('Открытая', 'Open', '明棋') : L('Закрытая', 'Closed', '暗棋'));
+  const modeDesc = v => (v === 'hidden'
+    ? L('Фигуры соперника скрыты, но погибшие фигуры и сработавшие мины вскрываются.',
+      'Opponent pieces are hidden, but fallen pieces and triggered mines are revealed.',
+      '仅公开阵亡棋子的身份，存活棋子保持隐藏。')
+    : v === 'open'
+      ? L('Все фигуры соперника видны.',
+        'All opponent pieces are visible.',
+        '双方棋子的身份始终公开。')
+      : L('Звания фигур соперника не раскрываются даже после столкновений.',
+        'Opponent ranks are never revealed, even after clashes.',
+        '交战后仅公布胜负结果，不公开棋子身份。'));
   const levelWord = l => (l === 'easy' ? L('новичок', 'beginner', '新手')
     : l === 'medium' ? L('средний', 'medium', '中级')
       : l === 'hard' ? L('сложный', 'hard', '高级') : L('эксперт', 'expert', '专家'));
@@ -3464,6 +3476,7 @@ const AI = (QI) => {
     mode: $('mode'), level: $('level'), visibility: $('visibility'), setup: $('setup'),
     speed: $('speed'), notation: $('notation'),
     setupDesc: $('setupDesc'),
+    modeDesc: $('modeDesc'),
     saveName: $('saveName'), btnSaveSetup: $('btn-save-setup'), savedList: $('savedList'),
     codeInput: $('codeInput'), btnMakeCode: $('btn-make-code'), btnApplyCode: $('btn-apply-code'),
     toolsHint: $('toolsHint'),
@@ -3486,7 +3499,7 @@ const AI = (QI) => {
     phase: 'setup',          // setup | play | over | review
     mode: 'ai',
     level: 'medium',
-    visibility: 'hidden',
+    visibility: 'referee',
     game: null,
     mover: 'red',
     sel: null,
@@ -3757,7 +3770,7 @@ const AI = (QI) => {
     const piece = game.pieces[i];
     const vt = piece ? typeVisible(piece) : null;
     const what = piece
-      ? (vt ? typeName(vt) : L('закрытая фигура', 'hidden piece', '暗棋'))
+      ? (vt ? typeName(vt) : L('закрытая фигура', 'hidden piece', '暗子'))
       : (QI.isHQ(i) ? L('ставка', 'HQ', '大本营') : '');
     d.setAttribute('aria-label', (what ? what + ', ' : '') + QI.cellName(i));
     d.addEventListener('keydown', ev => {
@@ -3807,7 +3820,8 @@ const AI = (QI) => {
           '布阵：点击两枚己方棋子交换位置');
       el.score.textContent = '';
       el.pills.innerHTML = duo
-        ? `<span class="pill you">${L('фигуры соперника закрыты', "opponent's pieces are hidden", '对手棋子为暗棋')}</span>`
+        ? `<span class="pill you">${L(`режим: ${modeName(el.visibility.value)}`,
+          `mode: ${modeName(el.visibility.value)}`, `模式：${modeName(el.visibility.value)}`)}</span>`
         : '';
       return;
     }
@@ -3827,6 +3841,7 @@ const AI = (QI) => {
     el.score.textContent = L(
       `Красные: ${counts.red} · Синие: ${counts.blue} · фигуры ${modeWord(S.visibility)}`,
       `Red: ${counts.red} · Blue: ${counts.blue} · pieces ${modeWord(S.visibility)}`,
+      `红方：${counts.red} · 蓝方：${counts.blue} · 棋子：${modeWord(S.visibility)}`,
     );
 
     const pills = [];
@@ -3835,9 +3850,9 @@ const AI = (QI) => {
         `you are red · ${levelWord(S.level)}`, `你是红方 · ${levelWord(S.level)}`)}</span>`);
       if (S.busy) pills.push(`<span class="pill think">${L('компьютер думает', 'computer is thinking', '电脑思考中')}</span>`);
     } else {
-      pills.push(`<span class="pill you">${L(`ход ${sideGen(t)} · фигуры соперника закрыты`,
-        `${sideNoun(t)} to move · opponent's pieces hidden`,
-        `${sideGen(t)}走棋 · 对手棋子为暗棋`)}</span>`);
+      pills.push(`<span class="pill you">${L(`ход ${sideGen(t)} · режим: ${modeName(S.visibility)}`,
+        `${sideNoun(t)} to move · mode: ${modeName(S.visibility)}`,
+        `${sideGen(t)}走棋 · 模式：${modeName(S.visibility)}`)}</span>`);
     }
     el.pills.innerHTML = pills.join('');
   }
@@ -3867,9 +3882,15 @@ const AI = (QI) => {
   }
 
   function render() {
+    const modeNow = S.phase === 'setup' ? el.visibility.value : S.visibility;
     el.subtitle.textContent = el.mode.value === 'duo'
-      ? L('партия вдвоём · фигуры соперника закрыты', "two players · opponent's pieces hidden")
-      : L('одиночная игра · фигуры соперника скрыты', "solo game · opponent's pieces hidden");
+      ? L(`партия вдвоём · режим «${modeName(modeNow)}»`,
+        `two players · “${modeName(modeNow)}” mode`,
+        `双人同屏 · ${modeName(modeNow)}`)
+      : L(`одиночная игра · режим «${modeName(modeNow)}»`,
+        `solo game · “${modeName(modeNow)}” mode`,
+        `单人游戏 · ${modeName(modeNow)}`);
+    updateModeDesc();
     renderBoard();
     renderStatus();
     renderLog();
@@ -4224,6 +4245,12 @@ const AI = (QI) => {
     el.setupDesc.textContent = tplDesc(el.setup.value);
   }
 
+  function updateModeDesc() {
+    const v = S.phase === 'setup' ? el.visibility.value : S.visibility;
+    const sep = getLang() === 'zh' ? '——' : ' — ';
+    el.modeDesc.textContent = modeName(v) + sep + modeDesc(v);
+  }
+
   function buildTemplateSelect() {
     const current = el.setup.value;
     const groups = [[L('Схемы', 'Schemes'), REAL_TEMPLATES], [L('Режимы', 'Modes'), ['varied', 'memory']]];
@@ -4537,9 +4564,9 @@ const AI = (QI) => {
     S.moves = [];
     el.over.classList.remove('show');
     el.reviewCard.hidden = true;
-    addLog(() => L(`Партия началась. Фигуры соперника: ${modeWord(S.visibility)}. Красные ходят первыми.`,
-      `Game started. Opponent's pieces: ${modeWord(S.visibility)}. Red moves first.`,
-      `对局开始。对手棋子：${modeWord(S.visibility)}。红方先行。`), 'info');
+    addLog(() => L(`Партия началась. Режим игры: «${modeName(S.visibility)}». Красные ходят первыми.`,
+      `Game started. Mode: “${modeName(S.visibility)}”. Red moves first.`,
+      `对局开始。游戏模式：${modeName(S.visibility)}。红方先行。`), 'info');
     if (S.mode === 'ai') addLog(() => L(`Соперник — компьютер, уровень «${levelWord(S.level)}».`,
       `Opponent: computer, level “${levelWord(S.level)}”.`,
       `对手是电脑，难度“${levelWord(S.level)}”。`), 'info');
@@ -4572,7 +4599,7 @@ const AI = (QI) => {
   function replayPieceType(info) {
     if (S.visibility === 'open') return info.piece;
     if (S.visibility === 'referee') {
-      // бомба выдаёт себя взрывом, остальные погибшие в «рефери» не вскрываются
+      // бомба выдаёт себя взрывом, остальные погибшие в «Закрытой» не вскрываются
       return info.piece === 'zhadan' && info.result === 'both' ? info.piece : null;
     }
     // скрытый режим: погибшая фигура вскрыта, выжившая и просто ходившая — тайна
@@ -5136,6 +5163,10 @@ const AI = (QI) => {
     S.mode = el.mode.value;
     S.arranger = 'red';
     if (S.phase === 'setup') render();
+  });
+  el.visibility.addEventListener('change', () => {
+    if (S.phase === 'setup') render();
+    else updateModeDesc();
   });
   el.speed.addEventListener('change', () => applySpeed(el.speed.value));
   el.notation.addEventListener('change', () => {

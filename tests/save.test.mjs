@@ -70,12 +70,13 @@ try {
     const raw = localStorage.getItem('junqi.save');
     if (!raw) return null;
     const d = JSON.parse(raw);
-    return { v: d.v, pieces: Object.keys(d.game.pieces).length, turn: d.game.turn, log: d.log.length, states: (d.states || []).length };
+    return { v: d.v, pieces: Object.keys(d.game.pieces).length, turn: d.game.turn, visibility: d.visibility, log: d.log.length, states: (d.states || []).length };
   })()`);
   ok(!!saved, 'партия сохранена в localStorage');
   eq(saved.v, 1, 'версия сохранения');
   eq(saved.pieces, 50, 'в сохранении 50 фигур');
   eq(saved.turn, before.turn, 'сохранён тот же ход');
+  eq(saved.visibility, 'referee', 'по умолчанию сохраняется закрытый режим');
   ok(saved.log > 0, 'сохранён журнал: ' + saved.log);
   ok(saved.states > 0, 'сохранена история для разбора: ' + saved.states);
 
@@ -86,6 +87,7 @@ try {
   const after = await evaluate(`({ position: ${POSITION}, turn: window.__junqi.S.game.turn, phase: window.__junqi.S.phase })`);
   eq(after.position, before.position, 'позиция восстановлена полностью');
   eq(after.turn, before.turn, 'очередь хода восстановлена');
+  eq(await evaluate(`document.getElementById('visibility').value`), 'referee', 'режим восстановлен в селекте');
   const logText = await evaluate(`document.getElementById('log').textContent`);
   ok(/восстановлена/i.test(logText), 'в журнале есть сообщение о восстановлении');
 

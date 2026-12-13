@@ -24,7 +24,7 @@
 
 一个项目，三种模式：
 
-- **单机**——单个 `junqi.html`，双击即玩：三档电脑难度、暗棋、明棋与裁判模式、动画、复盘。
+- **单机**——单个 `junqi.html`，双击即玩：四档电脑难度、三种显示模式（明棋、暗棋（阵亡亮子）、暗棋）、动画、复盘。
 - **双人同屏**——同一文件：分步布阵、交接设备时的不透明遮挡、对手走棋回放。
 - **联网**——`server.js`（Node.js，零依赖）：房间号与链接、服务器仲裁、断线重连、走棋计时、再来一局、SQLite 存档。
 
@@ -66,10 +66,10 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 | | |
 |---|---|
 | **规则** | 5×12 棋盘、25 枚棋子、营地、大本营、铁路，只有工兵能转弯，按等级吃子 |
-| **暗棋** | 对手棋子为盾牌；阵亡棋子会揭示，触发的地雷同样；`≥N` 标记记录战斗推断 |
-| **显示模式** | 暗棋（默认）、明棋（学习用）、裁判（连阵亡也不揭示） |
+| **隐藏信息** | 对手棋子为盾牌；「暗棋（阵亡亮子）」会揭示阵亡棋子与触发的地雷，「暗棋」则不揭示；`≥N` 标记记录战斗推断 |
+| **游戏模式** | 明棋、暗棋（阵亡亮子）（会揭示损失）与暗棋（默认：交战后也不公开身份） |
 | **电脑** | 四档难度（最多 8 个半步），诚实搜索（不偷看），在 Web Worker 中计算 |
-| **提示** | AI 只根据公开局面给出走法建议，不泄露暗棋 |
+| **提示** | AI 只根据公开局面给出走法建议，不泄露对手棋子身份 |
 | **续玩** | 未完成的对局会保存，刷新后自动恢复 |
 | **更新** | PWA 发现新版本会提示更新，不丢失当前对局 |
 | **阵型** | 16 种：14 种固定阵型，加「多样布阵」和「沿用上局」；可保存自己的阵型并交换代码 |
@@ -139,7 +139,7 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
    蓝方布阵 → 遮挡 → 开局。
 2. 每步之后出现**不透明遮挡**，游戏画面完全隐藏。点击「完成」后才重新绘制棋盘，
    并直接以该走棋方的视角显示。请**先**把设备交给对方，再由对方点击。
-3. 点击「完成」后会**回放对手的走法**：棋子沿路线移动（暗棋时为暗牌），棋盘下方显示
+3. 点击「完成」后会**回放对手的走法**：棋子沿路线移动（棋子为暗牌时显示背面），棋盘下方显示
    坐标说明，回放期间禁止操作。
 
 ## 联网对局
@@ -195,11 +195,11 @@ node tests/browser.test.mjs      # 20 项：联网对局（真实浏览器）
 node tests/online-ui.test.mjs    # 115 项：二维码、语言、手机布局与可访问性
 node tests/mobile.test.mjs       # 100 项：6 种分辨率下棋盘完整显示、触摸、棋子显示
 node tests/pwa.test.mjs          # 35 项：network-first、更新提示、真实离线刷新
-node tests/i18n.test.mjs         # 29 项：俄语与英语界面
-node tests/zh.test.mjs           # 28 项：简体中文、三种棋子显示、手机适配
+node tests/i18n.test.mjs         # 37 项：俄语与英语界面及游戏模式
+node tests/zh.test.mjs           # 36 项：简体中文、游戏模式、三种棋子显示、手机适配
 node tests/ai-worker.test.mjs    # 20 项：Web Worker 中的电脑，取消过期任务
-node tests/save.test.mjs         # 24 项：未完成对局的保存与恢复
-node tests/hint.test.mjs         # 20 项：不泄露暗棋的提示
+node tests/save.test.mjs         # 26 项：未完成对局及其模式的保存与恢复
+node tests/hint.test.mjs         # 20 项：不泄露对手棋子身份的提示
 node tests/a11y.test.mjs         # 18 项：角色、标签、键盘
 node tests/security.test.mjs     # 38 项：服务器限流、Origin、HSTS
 ```
@@ -217,7 +217,7 @@ CI 在每次推送和 PR 时运行无头套件；徽章在页面顶部。
 | [junqi.html](junqi.html) | 单文件单机游戏（由构建脚本生成） |
 | [server.js](server.js) | HTTP 静态服务 + WebSocket：房间、仲裁、计时、重连 |
 | [store.js](store.js) | SQLite 存档：进行中房间与历史 |
-| [app.html](app.html)、[app.js](app.js) | 联网客户端：大厅、棋盘、暗棋、记录、再来一局、二维码 |
+| [app.html](app.html)、[app.js](app.js) | 联网客户端：大厅、棋盘、暗牌、记录、再来一局、二维码 |
 | [qr.js](qr.js) | 轻量二维码生成器（邀请链接） |
 | [docs/](docs/) | 服务器安装、AI 原理、规则（俄文） |
 | [deploy/](deploy/)、[Dockerfile](Dockerfile) | systemd 单元、nginx 配置、容器 |

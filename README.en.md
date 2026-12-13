@@ -20,13 +20,13 @@
 ## What it is
 
 Junqi (军棋) is a Chinese board game: a 5×12 board, 25 pieces per side — from field marshal down to
-engineer, plus flag, mines and bombs. You never see the opponent's ranks until a piece dies or a mine
-goes off.
+engineer, plus flag, mines and bombs. In the default Closed mode you never learn the opponent's ranks —
+only that a piece is gone.
 
 Three modes in one project:
 
-- **Offline** — a single `junqi.html`, opens with a double click: three computer levels, hidden pieces,
-  open and referee visibility modes, animations, game review.
+- **Offline** — a single `junqi.html`, opens with a double click: four computer levels, hidden pieces,
+  three game modes (Open, Semi-open, Closed), animations, game review.
 - **Two players, one device** — the same file: step-by-step setup, an opaque curtain when the device
   changes hands, and a replay of the opponent's last move.
 - **Online** — `server.js` on Node.js with zero dependencies: rooms by code and link, authoritative
@@ -55,8 +55,8 @@ Full guide — [docs/server.en.md](docs/server.en.md): systemd, nginx, HTTPS, Do
 | | |
 |---|---|
 | **Rules** | 5×12 board, 25 pieces, camps, HQs, railways, only engineers may turn, rank-based combat |
-| **Hidden information** | enemy pieces are shields; dead pieces are revealed, so are triggered mines; `≥N` badges as battle memory |
-| **Visibility** | hidden (default), open for learning, referee — even dead pieces stay closed |
+| **Hidden information** | enemy pieces are shields; Semi-open reveals dead pieces and triggered mines, Closed reveals nothing; `≥N` badges as battle memory |
+| **Game mode** | Open, Semi-open (losses revealed) and Closed (default: ranks stay hidden even after clashes) |
 | **Computer** | four levels (up to 8 plies), honest search without peeking, runs in a Web Worker |
 | **Hint** | a suggested move from the AI using only your public view — no hidden pieces revealed |
 | **Resume** | an unfinished game is saved and restored after a reload |
@@ -126,11 +126,11 @@ node tests/solo.test.mjs         # 88 checks: solo and hotseat game in a real br
 node tests/browser.test.mjs      # 20 checks: online game in a browser
 node tests/mobile.test.mjs       # 100 checks: board fits at 6 resolutions, touch, notations
 node tests/pwa.test.mjs          # 35 checks: network-first, update banner, real offline reload
-node tests/i18n.test.mjs         # 29 checks: Russian and English UI
+node tests/i18n.test.mjs         # 37 checks: Russian and English UI and game modes
 node tests/online-ui.test.mjs    # 115 checks: QR, languages, mobile layout and accessibility
-node tests/zh.test.mjs           # 28 checks: Simplified Chinese, three piece notations, mobile layout
+node tests/zh.test.mjs           # 36 checks: Chinese UI, game modes, three notations, mobile layout
 node tests/ai-worker.test.mjs    # 20 checks: AI in a Web Worker, stale tasks cancelled
-node tests/save.test.mjs         # 24 checks: saving and restoring an unfinished game
+node tests/save.test.mjs         # 26 checks: saving and restoring an unfinished game and its mode
 node tests/hint.test.mjs         # 20 checks: hints without revealing hidden pieces
 node tests/a11y.test.mjs         # 18 checks: roles, labels, keyboard
 node tests/security.test.mjs     # 38 checks: server limits, Origin, HSTS

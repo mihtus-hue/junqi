@@ -505,7 +505,7 @@ export const AI = (QI) => {
         if (nt && nt.mine) required.dilei = (required.dilei || 0) + 1;
       }
     }
-    // В режиме «рефери» состав неизвестен: лишние типы выбрасываем (флаг — последним).
+    // В «Закрытой» состав неизвестен: лишние типы выбрасываем (флаг — последним).
     if (total > slots) {
       const order = ORDER.slice();
       for (let i = order.length - 1; i > 0; i--) {

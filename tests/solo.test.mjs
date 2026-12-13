@@ -301,7 +301,7 @@ const duelDead = await fightLog('hidden', 'siling', 'paizhang');
 ok(duelDead.includes('Лейтенант'), 'погибший защитник вскрывается: ' + duelDead);
 
 const duelReferee = await fightLog('referee', 'siling', 'paizhang');
-ok(!duelReferee.includes('Лейтенант'), 'в режиме рефери погибший не вскрывается: ' + duelReferee);
+ok(!duelReferee.includes('Лейтенант'), 'в закрытом режиме погибший не вскрывается: ' + duelReferee);
 
 /* ---------- каталог расстановок ---------- */
 {
