@@ -69,6 +69,12 @@ const server = http.createServer((req, res) => {
     res.end(fs.readFileSync(SW_TEST_VARIANT, 'utf8'));
     return;
   }
+  // имитация сбоя GitHub Pages: сжатый HTML приходит с 200 и пустым телом
+  if (rel === '/junqi.html' && /[?&]poison=1/.test(req.url)) {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('');
+    return;
+  }
   const file = path.join(ROOT, rel === '/' ? 'junqi.html' : rel.slice(1));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404); res.end('not found'); return;
@@ -87,7 +93,7 @@ if (!findBrowser()) {
 
 const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/junqi.html?lang=ru` });
 try {
-  const { evaluate, waitFor, send } = page;
+  const { evaluate, waitFor, send, sleep } = page;
   ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 10000), 'страница открылась по http');
 
   const sw = await evaluate(`(async () => {
@@ -127,6 +133,26 @@ try {
     offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
   });
 
+  // пустой 200 от сети не должен затирать рабочую копию: отдаём её из кэша
+  await send('Page.navigate', { url: `http://127.0.0.1:${port}/junqi.html?poison=1` });
+  await sleep(900);
+  ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 10000),
+    'пустой HTML из сети заменён кэшированной страницей');
+  const poisoned = await evaluate(`({
+    pieces: document.querySelectorAll('.cell .piece').length,
+    bodyLen: document.body.innerText.trim().length,
+    title: document.title,
+  })`);
+  eq(poisoned.pieces, 50, 'страница из кэша нарисовала 50 фигур');
+  ok(poisoned.bodyLen > 100, 'страница не пустая: ' + poisoned.bodyLen);
+  ok(poisoned.title.length > 3, 'заголовок игры на месте: ' + poisoned.title);
+  const shellLen = await evaluate(`(async () => {
+    const c = await caches.open((await caches.keys()).find(k => k.startsWith('junqi-')));
+    const r = await c.match('./junqi.html', { ignoreSearch: true });
+    return r ? (await r.text()).length : 0;
+  })()`);
+  ok(shellLen > 10000, 'в кэше осталась рабочая копия: ' + shellLen + ' символов');
+
   // обновление: изменённый sw.js -> баннер -> «Обновить» -> перезагрузка
   fs.writeFileSync(SW_TEST_VARIANT, fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8') + '\n// test update\n');
   await evaluate(`navigator.serviceWorker.getRegistration().then(r => r && r.update())`);
@@ -136,6 +162,34 @@ try {
   await send('Page.enable');
   await evaluate(`document.getElementById('btn-update').click(), true`);
   ok(await waitFor(`!!document.querySelector('.board .cell .piece')`, 15000), 'после обновления страница перезагрузилась');
+  fs.rmSync(SW_TEST_VARIANT, { force: true });
+
+  // восстановление пользователя, у которого в кэше уже лежит пустой HTML
+  await sleep(1500); // даём предыдущей навигации закончить запись кэша
+  const token = await evaluate(`window.__recoveryToken = String(Math.random()), window.__recoveryToken`);
+  eq(await evaluate(`(async () => {
+    const key = (await caches.keys()).find(k => k.startsWith('junqi-'));
+    const cache = await caches.open(key);
+    await cache.put('./junqi.html', new Response('', { headers: { 'content-type': 'text/html' } }));
+    const hit = await cache.match('./junqi.html');
+    return (await hit.text()).length;
+  })()`), 0, 'кэш искусственно испорчен пустым HTML');
+  fs.writeFileSync(SW_TEST_VARIANT, fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')
+    + '\n// recovery test ' + Date.now() + '\n');
+  await evaluate(`(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    await reg.update();
+    return true;
+  })()`);
+  ok(await waitFor(`window.__recoveryToken !== ${JSON.stringify(token)} && !!document.querySelector('.board .cell .piece')`, 20000),
+    'новый SW сам активировался и восстановил страницу из пустого кэша');
+  const restoredLen = await evaluate(`(async () => {
+    const key = (await caches.keys()).find(k => k.startsWith('junqi-'));
+    const cache = await caches.open(key);
+    const hit = await cache.match('./junqi.html', { ignoreSearch: true });
+    return hit ? (await hit.text()).length : 0;
+  })()`);
+  ok(restoredLen > 10000, 'рабочая копия вернулась в кэш: ' + restoredLen + ' символов');
   fs.rmSync(SW_TEST_VARIANT, { force: true });
 
   eq(page.errors.length, 0, 'ошибок в консоли нет: ' + page.errors.join(' | '));

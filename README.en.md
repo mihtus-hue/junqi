@@ -127,7 +127,7 @@ node tests/run-all.mjs           # headless suite: build, rules, AI, properties,
 node tests/solo.test.mjs         # 88 checks: solo and hotseat game in a real browser
 node tests/browser.test.mjs      # 20 checks: online game in a browser
 node tests/mobile.test.mjs       # 100 checks: board fits at 6 resolutions, touch, notations
-node tests/pwa.test.mjs          # 35 checks: network-first, update banner, real offline reload
+node tests/pwa.test.mjs          # 46 checks: network-first, update banner, offline reload, empty HTML recovery
 node tests/i18n.test.mjs         # 37 checks: Russian and English UI and game modes
 node tests/online-ui.test.mjs    # 115 checks: QR, languages, mobile layout and accessibility
 node tests/zh.test.mjs           # 36 checks: Chinese UI, game modes, three notations, mobile layout

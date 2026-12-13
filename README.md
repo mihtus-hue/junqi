@@ -227,7 +227,7 @@ node tests/solo.test.mjs         # 88 проверок одиночной и п�
 node tests/browser.test.mjs      # 20 проверок сетевой игры в браузере
 node tests/online-ui.test.mjs    # 115 проверок онлайн-клиента: QR, языки, мобильная вёрстка
 node tests/mobile.test.mjs       # 100 проверок: доска в экране на 6 разрешениях, касание, обозначения
-node tests/pwa.test.mjs          # 35 проверок PWA: network-first, обновление, работа офлайн
+node tests/pwa.test.mjs          # 46 проверок PWA: network-first, обновление, офлайн, пустой HTML и восстановление
 node tests/i18n.test.mjs         # 37 проверок русского и английского интерфейса и режимов игры
 node tests/zh.test.mjs           # 36 проверок китайского интерфейса, режимов, обозначений и мобильной вёрстки
 node tests/ai-worker.test.mjs    # 20 проверок: ИИ в Web Worker, отмена устаревших задач
