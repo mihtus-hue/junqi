@@ -17,6 +17,7 @@ const STEPS = [
   ['сервер', ['tests/server.test.mjs']],
   ['HTTP-обвязка', ['tests/server-http.test.mjs']],
   ['хранилище', ['tests/store.test.mjs']],
+  ['безопасность', ['tests/security.test.mjs']],
 ];
 
 let failed = 0;

@@ -52,7 +52,14 @@ const newCode = () => {
   return s;
 };
 const newToken = () => crypto.randomBytes(16).toString('hex');
-const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) || 'Игрок';
+// имя — только текст: без управляющих символов, угловых скобок и bidi/zero-width подмен
+const cleanName = n => String(n || '')
+  .replace(/[\u0000-\u001f\u007f<>]/g, '')
+  .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+  .trim().slice(0, 16) || 'Игрок';
+
+const MAX_FRAME = 64 * 1024;          // один кадр WebSocket
+const MAX_BUFFER = 128 * 1024;        // недочитанные данные соединения
 
 /* ================= WebSocket ================= */
 
@@ -113,6 +120,7 @@ class WsConn {
   _feed(chunk) {
     this.lastSeen = Date.now();
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
+    if (this.buf.length > MAX_BUFFER) { this._close(); return; }
     for (;;) {
       const frame = this._parse();
       if (!frame) break;
@@ -138,6 +146,8 @@ class WsConn {
     const fin = (b[0] & 0x80) !== 0;
     const opcode = b[0] & 0x0f;
     const masked = (b[1] & 0x80) !== 0;
+    // клиент обязан маскировать кадры; фрагментацию не поддерживаем
+    if (!masked || !fin || opcode === 0) { this._close(); return null; }
     let len = b[1] & 0x7f;
     let off = 2;
     if (len === 126) {
@@ -147,10 +157,11 @@ class WsConn {
     } else if (len === 127) {
       if (b.length < 10) return null;
       const big = b.readBigUInt64BE(2);
-      if (big > 1_000_000n) { this._close(); return null; }
+      if (big > BigInt(MAX_FRAME)) { this._close(); return null; }
       len = Number(big);
       off = 10;
     }
+    if (len > MAX_FRAME) { this._close(); return null; }
     const maskLen = masked ? 4 : 0;
     if (b.length < off + maskLen + len) return null;
     let payload = b.subarray(off + maskLen, off + maskLen + len);
@@ -160,7 +171,6 @@ class WsConn {
       for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
     }
     this.buf = b.subarray(off + maskLen + len);
-    if (!fin || opcode === 0) return { opcode: -1, payload: Buffer.alloc(0) }; // фрагментацию не ждём
     return { opcode, payload };
   }
 }
@@ -197,9 +207,31 @@ export function createApp(opts = {}) {
   function ipBucket(ip) {
     const now = Date.now();
     let b = ipStats.get(ip);
-    if (!b) { b = { conns: 0, rooms: 0, reset: now + 60 * 60 * 1000 }; ipStats.set(ip, b); }
+    if (!b) { b = { conns: 0, rooms: 0, joins: [], api: [], reset: now + 60 * 60 * 1000 }; ipStats.set(ip, b); }
     if (now > b.reset) { b.rooms = 0; b.reset = now + 60 * 60 * 1000; }
     return b;
+  }
+
+  // перебор кодов комнат: не больше 20 неудачных попыток в минуту с адреса
+  function joinAllowed(bucket) {
+    if (!bucket) return true;
+    const now = Date.now();
+    bucket.joins = (bucket.joins || []).filter(t => now - t < 60000);
+    return bucket.joins.length < 20;
+  }
+
+  function joinFailed(bucket) {
+    if (bucket) bucket.joins.push(Date.now());
+  }
+
+  // защита архива от перегрузки: не больше 120 запросов в минуту с адреса
+  function apiAllowed(bucket) {
+    if (!bucket) return true;
+    const now = Date.now();
+    bucket.api = (bucket.api || []).filter(t => now - t < 60000);
+    if (bucket.api.length >= 120) return false;
+    bucket.api.push(now);
+    return true;
   }
 
   /* ---------- журнал комнаты ---------- */
@@ -455,9 +487,12 @@ export function createApp(opts = {}) {
   }
 
   function doJoin(client, msg) {
-    const code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const bucket = client.ip ? ipBucket(client.ip) : null;
+    if (!joinAllowed(bucket)) return error(client.conn, 'limit', 'Слишком много попыток, попробуйте позже');
+    const code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) { joinFailed(bucket); return error(client.conn, 'bad-code', 'Код комнаты — шесть символов'); }
     const room = rooms.get(code);
-    if (!room) return error(client.conn, 'no-room', 'Комната не найдена — проверьте код');
+    if (!room) { joinFailed(bucket); return error(client.conn, 'no-room', 'Комната не найдена — проверьте код'); }
     const token = typeof msg.token === 'string' ? msg.token : '';
 
     // возврат на своё место
@@ -477,7 +512,7 @@ export function createApp(opts = {}) {
 
     // новая посадка
     const side = !room.players.blue ? 'blue' : (!room.players.red ? 'red' : null);
-    if (!side) return error(client.conn, 'full', 'В комнате уже двое');
+    if (!side) { joinFailed(bucket); return error(client.conn, 'full', 'В комнате уже двое'); }
     const p = newPlayer(side, msg.name, client.conn);
     room.players[side] = p;
     attach(client, room, p);
@@ -495,7 +530,7 @@ export function createApp(opts = {}) {
     if (room.state.turn !== player.side) return error(client.conn, 'not-your-turn', 'Сейчас ход соперника');
     if (Number(msg.seq) !== room.seq) { sendSnap(room, player); return; }
 
-    const from = Number(msg.from), to = Number(msg.to);
+    const from = msg.from, to = msg.to;
     if (!Number.isInteger(from) || !Number.isInteger(to)) return error(client.conn, 'bad-move', 'Некорректный ход');
     if (from < 0 || from >= QI.N || to < 0 || to >= QI.N) return error(client.conn, 'bad-move', 'Некорректный ход');
     const src = room.state.pieces[from];
@@ -638,13 +673,44 @@ export function createApp(opts = {}) {
     return hit;
   }
 
+  // HSTS только когда соединение действительно https (напрямую или через доверенный прокси)
+  function httpHeaders(req) {
+    const https = Boolean(req.socket && req.socket.encrypted)
+      || (trustProxy && String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https');
+    return https
+      ? { ...SECURITY_HEADERS, 'strict-transport-security': 'max-age=31536000' }
+      : SECURITY_HEADERS;
+  }
+
   const server = http.createServer((req, res) => {
-    const url = new URL(req.url || '/', 'http://localhost');
+    try {
+      handleHttp(req, res);
+    } catch (err) {
+      console.error('http error', err && err.message);
+      try {
+        if (!res.headersSent) {
+          res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+        }
+        res.end('500');
+      } catch { /* соединение уже закрыто */ }
+    }
+  });
+
+  function handleHttp(req, res) {
+    let url;
+    try {
+      url = new URL(req.url || '/', 'http://localhost');
+    } catch {
+      res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+      res.end('400');
+      return;
+    }
+    const SEC = httpHeaders(req);
     const sendJson = (status, body) => {
       res.writeHead(status, {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': 'no-store',
-        ...SECURITY_HEADERS,
+        ...SEC,
       });
       res.end(JSON.stringify(body));
     };
@@ -662,7 +728,7 @@ export function createApp(opts = {}) {
         persisted: persistRooms,
         uptimeSec: Math.round((Date.now() - startedAt) / 1000),
       });
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SECURITY_HEADERS });
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SEC });
       res.end(body);
       return;
     }
@@ -670,12 +736,22 @@ export function createApp(opts = {}) {
     // Архив завершённых партий (только если включено хранилище).
     if (url.pathname === '/api/games') {
       if (!store) return sendJson(503, { error: 'archives-disabled' });
-      const limit = Number(url.searchParams.get('limit') || 20);
+      if (!apiAllowed(ipBucket(ipOf(req)))) return sendJson(429, { error: 'rate-limited' });
+      const rawLimit = Number(url.searchParams.get('limit'));
+      const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.trunc(rawLimit))) : 20;
       return sendJson(200, { games: store.listGames(limit) });
     }
     if (url.pathname.startsWith('/api/games/')) {
       if (!store) return sendJson(503, { error: 'archives-disabled' });
-      const code = decodeURIComponent(url.pathname.slice('/api/games/'.length)).toUpperCase().slice(0, 12);
+      if (!apiAllowed(ipBucket(ipOf(req)))) return sendJson(429, { error: 'rate-limited' });
+      let code = '';
+      try {
+        code = decodeURIComponent(url.pathname.slice('/api/games/'.length))
+          .toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      } catch {
+        return sendJson(400, { error: 'bad-code' });
+      }
+      if (!code) return sendJson(400, { error: 'bad-code' });
       const game = store.getGame(code);
       if (!game) return sendJson(404, { error: 'not-found' });
       return sendJson(200, game);
@@ -683,14 +759,14 @@ export function createApp(opts = {}) {
 
     const entry = STATIC[url.pathname];
     if (!entry) {
-      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', ...SEC });
       res.end('404');
       return;
     }
 
     let file;
     try { file = loadFile(entry[0]); } catch {
-      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', ...SEC });
       res.end('500');
       return;
     }
@@ -700,7 +776,7 @@ export function createApp(opts = {}) {
       'cache-control': 'no-cache',
       etag: file.etag,
       vary: 'accept-encoding',
-      ...SECURITY_HEADERS,
+      ...SEC,
     };
     if (req.headers['if-none-match'] === file.etag) {
       res.writeHead(304, headers);
@@ -716,11 +792,24 @@ export function createApp(opts = {}) {
     }
     res.writeHead(200, headers);
     res.end(file.data);
-  });
+  }
 
   server.on('upgrade', (req, socket) => {
     const key = req.headers['sec-websocket-key'];
     if (!key || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') { socket.destroy(); return; }
+    // чужой Origin не пускаем: иначе любой сайт может открывать соединения от имени игрока
+    const origin = req.headers.origin;
+    if (origin) {
+      let sameHost = false;
+      try { sameHost = new URL(origin).host === String(req.headers.host || ''); } catch { sameHost = false; }
+      const allowed = String(process.env.ALLOWED_ORIGINS || '')
+        .split(',').map(s => s.trim()).filter(Boolean);
+      if (!sameHost && !allowed.includes(origin)) {
+        try { socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); } catch { /* уже закрыт */ }
+        socket.destroy();
+        return;
+      }
+    }
     const ip = ipOf(req);
     const bucket = ipBucket(ip);
     if (bucket.conns >= connsPerIp) {
@@ -756,6 +845,15 @@ export function createApp(opts = {}) {
         rooms.delete(code);
         if (store) { try { store.deleteRoom(code); } catch (err) { console.error('store delete error', err.message); } }
       }
+    }
+    // чистим статистику адресов, иначе карта растёт от разовых подключений
+    for (const [ip, b] of ipStats) {
+      if (b.conns > 0 || b.rooms > 0) continue;
+      if (now <= b.reset) continue;
+      b.api = (b.api || []).filter(t => now - t < 60000);
+      b.joins = (b.joins || []).filter(t => now - t < 60000);
+      if (b.api.length || b.joins.length) continue;
+      ipStats.delete(ip);
     }
   }, 60000);
   if (sweep.unref) sweep.unref();
