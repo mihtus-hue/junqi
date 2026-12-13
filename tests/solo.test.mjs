@@ -299,6 +299,134 @@ ok(duelDead.includes('Лейтенант'), 'погибший защитник �
 const duelReferee = await fightLog('referee', 'siling', 'paizhang');
 ok(!duelReferee.includes('Лейтенант'), 'в режиме рефери погибший не вскрывается: ' + duelReferee);
 
+/* ---------- каталог расстановок ---------- */
+{
+  // начинаем с чистой расстановки, чтобы предыдущие сценарии не влияли на позицию
+  await evaluate(`window.__junqi.newRound(), true`);
+  const catalog = await evaluate(`(() => {
+    const sel = document.getElementById('setup');
+    const opts = [...sel.querySelectorAll('option')].map(o => o.value);
+    const groups = [...sel.querySelectorAll('optgroup')].map(g => g.label);
+    return { count: opts.length, groups, hasVaried: opts.includes('varied'), hasMemory: opts.includes('memory') };
+  })()`);
+  eq(catalog.count, 16, 'в каталоге 16 вариантов расстановки');
+  ok(catalog.groups.includes('Схемы') && catalog.groups.includes('Режимы'), 'варианты сгруппированы');
+  ok(catalog.hasVaried && catalog.hasMemory, 'есть режимы «разнообразная» и «как в прошлой»');
+
+  const validity = await evaluate(`(() => {
+    const q = window.__junqi;
+    const bad = [];
+    for (const kind of q.REAL_TEMPLATES) {
+      for (const side of ['red', 'blue']) {
+        for (let k = 0; k < 10; k++) {
+          let seed = k * 7919 + kind.length * 131 + (side === 'red' ? 1 : 2);
+          const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+          const p = q.buildSetup(kind, side, rng);
+          if (!q.isValidSetup(p, side)) { bad.push(kind + ':' + side); break; }
+        }
+      }
+    }
+    return bad;
+  })()`);
+  eq(validity, [], 'все схемы дают легальную расстановку: ' + JSON.stringify(validity));
+
+  const desc = await evaluate(`(() => {
+    const sel = document.getElementById('setup');
+    sel.value = 'rail';
+    sel.dispatchEvent(new Event('change'));
+    return {
+      text: document.getElementById('setupDesc').textContent,
+      saved: localStorage.getItem('junqi.template'),
+    };
+  })()`);
+  ok(/рельс/i.test(desc.text), 'описание схемы показывается: ' + desc.text);
+  eq(desc.saved, 'rail', 'выбранная схема запоминается');
+
+  await evaluate(`(() => {
+    const sel = document.getElementById('setup');
+    sel.value = 'random';
+    sel.dispatchEvent(new Event('change'));
+    return true;
+  })()`);
+}
+
+/* ---------- код обмена ---------- */
+{
+  const roundtrip = await evaluate(`(() => {
+    const q = window.__junqi;
+    const p = q.placementOf('red');
+    const code = q.setupCode(p, 'red');
+    const parsed = q.parseSetupCode(code);
+    const same = parsed && Object.keys(p).every(k => parsed.placement[k] === p[k]);
+    return {
+      code,
+      len: code.length,
+      same,
+      parsedOk: !!parsed,
+      count: Object.keys(p).length,
+      types: [...new Set(Object.values(p))].sort(),
+      short: q.parseSetupCode('ZQ1R000'),
+      wrongSide: q.parseSetupCode(code.replace('ZQ1R', 'ZQ1B')),
+    };
+  })()`);
+  eq(roundtrip.len, 29, 'длина кода');
+  ok(/^ZQ1R[0-9ab]{25}$/.test(roundtrip.code), 'формат кода: ' + roundtrip.code);
+  eq(roundtrip.same, true, 'код разбирается обратно в ту же расстановку: ' + JSON.stringify({ parsedOk: roundtrip.parsedOk, count: roundtrip.count, types: roundtrip.types, code: roundtrip.code }));
+  eq(roundtrip.short, null, 'некорректный код отклоняется');
+  eq(roundtrip.wrongSide, null, 'код с чужой стороной или битыми данными отклоняется');
+}
+
+/* ---------- свои расстановки ---------- */
+{
+  const saved = await evaluate(`(() => {
+    const q = window.__junqi;
+    document.getElementById('saveName').value = 'Тест-схема';
+    document.getElementById('btn-save-setup').click();
+    const list = JSON.parse(localStorage.getItem('junqi.saved') || '[]');
+    const snapshot = JSON.stringify(q.placementOf('red'));
+    q.applySetupToGame('mirror', 'red');
+    const changed = JSON.stringify(q.placementOf('red')) !== snapshot;
+    document.querySelector('#savedList button[data-apply="0"]').click();
+    const after = JSON.stringify(q.placementOf('red'));
+    return {
+      count: list.length, name: list[0] && list[0].name, side: list[0] && list[0].side,
+      changed, same: after === snapshot,
+    };
+  })()`);
+  ok(saved.count >= 1, 'расстановка сохранена');
+  eq(saved.name, 'Тест-схема', 'сохранена с именем');
+  eq(saved.side, 'red', 'сохранена сторона');
+  eq(saved.changed, true, 'схема сменила расстановку');
+  eq(saved.same, true, 'сохранённая расстановка восстановлена точно');
+}
+
+/* ---------- режимы «разнообразная» и «как в прошлой», схемы ИИ ---------- */
+{
+  const memory = await evaluate(`(() => {
+    const q = window.__junqi;
+    q.newRound();
+    q.startPlay();
+    const first = q.placementOf('red');
+    const sel = document.getElementById('setup');
+    sel.value = 'memory';
+    sel.dispatchEvent(new Event('change'));
+    q.newRound();
+    const again = q.placementOf('red');
+    const same = Object.keys(first).every(k => again[k] === first[k]);
+    return { same };
+  })()`);
+  eq(memory.same, true, 'режим «как в прошлой» повторяет расстановку');
+
+  const ai = await evaluate(`(() => {
+    const q = window.__junqi;
+    const seen = new Set();
+    for (let i = 0; i < 10; i++) { q.newRound(); seen.add(q.S.aiTemplate); }
+    return [...seen];
+  })()`);
+  ok(ai.length >= 2, 'компьютер использует разные схемы: ' + ai.join(', '));
+  ok(ai.every(t => t && t !== 'varied' && t !== 'memory'), 'схемы ИИ — реальные');
+}
+
 /* игра вдвоём за одним экраном: непрозрачная ширма, двухшаговая расстановка, смена перспективы */
 {
   await evaluate(`(() => {

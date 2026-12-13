@@ -151,6 +151,19 @@
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .field-inline{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);flex:1 1 120px}
   select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;width:100%}
+  .setup-desc{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:-2px}
+  .txt{
+    background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+    padding:7px 9px;font:inherit;font-size:12.5px;flex:1 1 120px;min-width:0;
+  }
+  .txt.code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em}
+  .saved-list{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+  .saved-item{display:flex;align-items:center;gap:6px;font-size:12px;background:rgba(127,127,127,.07);border-radius:8px;padding:4px 6px}
+  .saved-name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .saved-side{color:var(--muted);font-size:11px;flex:0 0 auto}
+  .saved-item button{padding:3px 7px;font-size:11.5px;flex:0 0 auto}
+  .saved-empty{font-size:11.5px;color:var(--muted)}
+  .tools-hint{font-size:11.5px;color:var(--muted);min-height:15px;margin-top:6px}
   .btns{display:flex;flex-wrap:wrap;gap:8px}
   button{
     background:var(--panel2);color:var(--text);border:1px solid rgba(201,162,39,.25);border-radius:9px;
@@ -281,14 +294,10 @@
             </select>
           </label>
           <label class="field-inline">Расстановка
-            <select id="setup">
-              <option value="random">случайная</option>
-              <option value="mine">мины у ставки</option>
-              <option value="flank">фланговая</option>
-              <option value="fortress">глухая защита</option>
-            </select>
+            <select id="setup"></select>
           </label>
         </div>
+        <div class="setup-desc" id="setupDesc"></div>
         <div class="row">
           <label class="field-inline">Скорость анимации
             <select id="speed">
@@ -307,6 +316,23 @@
           <button id="btn-new">Новая партия</button>
         </div>
       </div>
+
+      <details class="card" id="setupTools">
+        <summary>Свои расстановки и код обмена</summary>
+        <div class="body">
+          <div class="row">
+            <input id="saveName" class="txt" maxlength="24" placeholder="название расстановки">
+            <button id="btn-save-setup">Сохранить</button>
+          </div>
+          <div id="savedList" class="saved-list"></div>
+          <div class="row">
+            <input id="codeInput" class="txt code" maxlength="32" placeholder="ZQ1R…" spellcheck="false">
+            <button id="btn-make-code">Мой код</button>
+            <button id="btn-apply-code">Применить</button>
+          </div>
+          <div class="tools-hint" id="toolsHint"></div>
+        </div>
+      </details>
 
       <div class="card" id="reviewCard" hidden>
         <h3>Разбор партии</h3>
@@ -1327,6 +1353,10 @@ const AI = (QI) => {
     log: $('log'), legend: $('legend'), fallen: $('fallen'), hint: $('hint'),
     mode: $('mode'), level: $('level'), visibility: $('visibility'), setup: $('setup'),
     speed: $('speed'),
+    setupDesc: $('setupDesc'),
+    saveName: $('saveName'), btnSaveSetup: $('btn-save-setup'), savedList: $('savedList'),
+    codeInput: $('codeInput'), btnMakeCode: $('btn-make-code'), btnApplyCode: $('btn-apply-code'),
+    toolsHint: $('toolsHint'),
     btnStart: $('btn-start'), btnShuffle: $('btn-reshuffle'), btnUndo: $('btn-undo'), btnNew: $('btn-new'),
     btnResign: $('btn-resign'),
     btnTheme: $('btn-theme'), curtain: $('curtain'), curtainTitle: $('curtainTitle'),
@@ -1667,71 +1697,394 @@ const AI = (QI) => {
   }
 
   /* ---------- расстановки ---------- */
-  function makeSetup(kind, side = 'red', rng = Math.random) {
-    const squares = QI.sideSquares(side);
-    const hqs = squares.filter(QI.isHQ);
-    const flagSq = hqs[Math.floor(rng() * hqs.length)];
-    const otherHQ = hqs.find(h => h !== flagSq);
-    const used = new Set([flagSq]);
+  // Каталог схем: каждая — предпочтения «что куда», остальное добирается случайно,
+  // поэтому две партии по одной схеме не выглядят копией.
+  const SETUP_TEMPLATES = {
+    random:   { name: 'Случайная',         desc: 'Жеребьёвка: ни одна идея не выражена сильнее других.' },
+    mine:     { name: 'Мины у ставки',     desc: 'Мины прикрывают ставку с флагом, бомбы — за передним рядом.' },
+    flank:    { name: 'Фланговая',         desc: 'Сильные фигуры и бомбы на одном фланге; другой — тонкий.' },
+    fortress: { name: 'Глухая защита',     desc: 'Флаг глубоко, вокруг мины и бомбы, сильные в тылу и центре.' },
+    fists:    { name: 'Два кулака',        desc: 'Две группы сильных фигур по флангам, центр намеренно слабый.' },
+    rail:     { name: 'Рельсовый узел',    desc: 'Сапёры на рельсах и у перевалов, средние чины рядом для переброски.' },
+    trap:     { name: 'Ловушка',           desc: 'Флаг под минами, вторая ставка и её окрестности забиты сильными как приманка.' },
+    bombwall: { name: 'Бомбовый заслон',   desc: 'Бомбы на подходах к ставке — против главкомов и генералов.' },
+    camps:    { name: 'Лагерная оборона',  desc: 'Фигуры в лагерях и рядом с ними: медленно, но пробить трудно.' },
+    center:   { name: 'Открытый центр',    desc: 'Центр пуст, сильные в тылу и на флангах — контрудар по вошедшему.' },
+    rush:     { name: 'Агрессивный выпад', desc: 'Сильнейшие впереди, тыл на сапёрах и минах: быстрая атака.' },
+    sappers:  { name: 'Сапёрная сетка',    desc: 'Три сапёра на разных рельсах: быстро снимать мины и делать развороты.' },
+    mirror:   { name: 'Симметрия',         desc: 'Зеркальная расстановка: одинаковые звания слева и справа.' },
+    tricky:   { name: 'Хитрый флаг',       desc: 'Флаг в неожиданной ставке, рядом сапёр и бомба; вторая ставка — приманка.' },
+    varied:   { name: 'Разнообразная',     desc: 'Каждый раз случайная из схем — партии не похожи друг на друга.' },
+    memory:   { name: 'Как в прошлой',     desc: 'Повторить вашу прошлую расстановку этой стороны.' },
+  };
+  const TEMPLATE_ORDER = Object.keys(SETUP_TEMPLATES);
+  const REAL_TEMPLATES = TEMPLATE_ORDER.filter(t => t !== 'varied' && t !== 'memory');
+
+  const RANKED_TYPES = ['siling', 'junzhang', 'shizhang', 'shizhang', 'lvzhang', 'lvzhang',
+    'tuanzhang', 'tuanzhang', 'yingzhang', 'yingzhang', 'lianzhang', 'lianzhang', 'lianzhang',
+    'paizhang', 'paizhang', 'paizhang', 'gongbing', 'gongbing', 'gongbing'];
+
+  const CODE_PREFIX = 'ZQ1';
+  const CODE_ORDER = '0123456789ab';
+  const SAVED_KEY = 'junqi.saved';
+
+  function shuffleInPlace(a, rng) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function isValidSetup(placement, side) {
+    const counts = {};
+    let n = 0;
+    for (const s of QI.sideSquares(side)) {
+      const t = placement[s];
+      if (!t) return false;
+      counts[t] = (counts[t] || 0) + 1;
+      n++;
+      if (t === 'junqi' && !QI.isHQ(Number(s))) return false;
+      if (t === 'dilei' && !QI.BACK_ROWS[side].includes(QI.rowOf(Number(s)))) return false;
+      if (t === 'zhadan' && QI.rowOf(Number(s)) === QI.FRONT_ROW[side]) return false;
+    }
+    if (n !== 25) return false;
+    for (const t of QI.ORDER) if ((counts[t] || 0) !== QI.TYPE[t].n) return false;
+    return true;
+  }
+
+  function placementOf(side) {
     const out = {};
-    out[flagSq] = 'junqi';
-
-    const backRows = QI.BACK_ROWS[side];
-    const frontRow = QI.FRONT_ROW[side];
-    const depth = s => (side === 'red' ? 12 - QI.rowOf(s) : QI.rowOf(s) - 1);   // 0 — свой тыл
-
-    const backStations = squares.filter(s => !QI.isHQ(s) && backRows.includes(QI.rowOf(s)));
-    const near = side === 'red' ? 11 : 2;
-    const farthest = side === 'red' ? 12 : 1;
-    const aroundHQ = [QI.idx(near, 1), QI.idx(near, 2), QI.idx(near, 3), QI.idx(farthest, 1), QI.idx(farthest, 3), otherHQ];
-
-    const place = (type, sq) => { out[sq] = type; used.add(sq); };
-    const free = list => list.filter(s => !used.has(s));
-
-    // мины: 3 штуки, только в двух задних рядах
-    let mineCand = [...backStations];
-    if (kind === 'fortress') mineCand = [...aroundHQ, ...mineCand];
-    for (let i = mineCand.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [mineCand[i], mineCand[j]] = [mineCand[j], mineCand[i]]; }
-    for (const sq of mineCand.slice(0, 3)) place('dilei', sq);
-
-    // бомбы: 2 штуки, не в переднем ряду
-    let bombCand = squares.filter(s => !used.has(s) && QI.rowOf(s) !== frontRow);
-    if (kind === 'flank') bombCand.sort((a, b) => (QI.colOf(a) - QI.colOf(b)));
-    else if (kind === 'fortress') bombCand.sort((a, b) => depth(a) - depth(b));
-    else for (let i = bombCand.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [bombCand[i], bombCand[j]] = [bombCand[j], bombCand[i]]; }
-    for (const sq of bombCand.slice(0, 2)) place('zhadan', sq);
-
-    // остальные фигуры: сильные — по вкусу расстановки
-    const ranked = ['siling', 'junzhang', 'shizhang', 'shizhang', 'lvzhang', 'lvzhang',
-      'tuanzhang', 'tuanzhang', 'yingzhang', 'yingzhang', 'lianzhang', 'lianzhang', 'lianzhang',
-      'paizhang', 'paizhang', 'paizhang', 'gongbing', 'gongbing', 'gongbing'];
-
-    const rest = free(squares);
-    const key = s => {
-      const c = QI.colOf(s);
-      if (kind === 'flank') return (c <= 2 ? 0 : 100) + depth(s);            // левый фланг
-      if (kind === 'fortress') return depth(s) * 2 + Math.abs(c - 3) * 6;    // ближе к центру и тылу
-      return rng() * 100;                                                    // случайно
-    };
-    if (kind !== 'random') rest.sort((a, b) => key(a) - key(b));
-
-    const order = ranked.slice();
-    if (kind === 'fortress') order.sort((a, b) => TYPE[b].v - TYPE[a].v);
-    else if (kind === 'flank') order.sort((a, b) => TYPE[b].v - TYPE[a].v);
-    else for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-
-    rest.forEach((sq, i) => { out[sq] = order[i]; });
+    for (const k in S.game.pieces) {
+      const p = S.game.pieces[k];
+      if (p.side === side) out[Number(k)] = p.type;
+    }
     return out;
   }
 
-  function applySetupToGame(kind, side = S.arranger || 'red') {
-    const placed = makeSetup(kind, side);
+  function setupCode(placement, side) {
+    const squares = QI.sideSquares(side);
+    let code = CODE_PREFIX + (side === 'red' ? 'R' : 'B');
+    for (const sq of squares) {
+      const idx = QI.ORDER.indexOf(placement[sq]);
+      code += idx < 0 ? '0' : CODE_ORDER[idx];
+    }
+    return code;
+  }
+
+  function parseSetupCode(raw) {
+    const m = /^ZQ1([RB])([0-9ab]{25})$/i.exec(String(raw || '').trim().replace(/\s+/g, ''));
+    if (!m) return null;
+    const side = m[1].toUpperCase() === 'R' ? 'red' : 'blue';
+    const squares = QI.sideSquares(side);
+    const placement = {};
+    for (let i = 0; i < squares.length; i++) {
+      const idx = CODE_ORDER.indexOf(m[2][i].toLowerCase());
+      if (idx < 0) return null;
+      placement[squares[i]] = QI.ORDER[idx];
+    }
+    return isValidSetup(placement, side) ? { side, placement } : null;
+  }
+
+  function resolveTemplate(kind) {
+    if (kind === 'varied') return REAL_TEMPLATES[Math.floor(Math.random() * REAL_TEMPLATES.length)];
+    return SETUP_TEMPLATES[kind] ? kind : 'random';
+  }
+
+  function lastPlacement(side) {
+    try {
+      const parsed = parseSetupCode(localStorage.getItem('junqi.last.' + side));
+      return parsed && parsed.side === side ? parsed.placement : null;
+    } catch { return null; }
+  }
+
+  function rememberPlacement(side) {
+    try { localStorage.setItem('junqi.last.' + side, setupCode(placementOf(side), side)); } catch { /* приватный режим */ }
+  }
+
+  // Собирает легальную расстановку по схеме: флаг в ставке, мины в двух задних рядах,
+  // бомбы не в переднем, остальные звания — по ключу схемы.
+  function buildSetup(kind, side = 'red', rng = Math.random) {
+    const squares = QI.sideSquares(side);
+    const hqs = squares.filter(s => QI.isHQ(s)).sort((a, b) => QI.colOf(a) - QI.colOf(b));
+    const backRows = QI.BACK_ROWS[side];
+    const frontRow = QI.FRONT_ROW[side];
+    const depth = s => (side === 'red' ? 12 - QI.rowOf(s) : QI.rowOf(s) - 1);   // 0 — свой тыл
+    const col = s => QI.colOf(s);
+    const isBack = s => backRows.includes(QI.rowOf(s));
+    const isFront = s => QI.rowOf(s) === frontRow;
+    const isRail = s => QI.RAIL_NODE_FLAG[s] === 1;
+    const isCamp = s => QI.CAMP_FLAG[s] === 1;
+    const dist = (a, b) => Math.abs(QI.rowOf(a) - QI.rowOf(b)) + Math.abs(QI.colOf(a) - QI.colOf(b));
+
+    const out = {};
+    const used = new Set();
+    const put = (type, sq) => { out[sq] = type; used.add(sq); };
+    const freeAll = () => squares.filter(s => !used.has(s));
+    const legalMine = s => !QI.isHQ(s) && isBack(s);
+    const legalBomb = s => !QI.isHQ(s) && !isFront(s);
+    const legalSapper = s => !QI.isHQ(s);
+    const takeN = (cands, n, legal) => {
+      const picked = [];
+      for (const s of shuffleInPlace(cands.filter(x => !used.has(x) && legal(x)), rng)) {
+        if (picked.length >= n) break;
+        picked.push(s); used.add(s);
+      }
+      while (picked.length < n) {
+        const rest = shuffleInPlace(freeAll().filter(legal), rng);
+        if (!rest.length) break;
+        picked.push(rest[0]); used.add(rest[0]);
+      }
+      return picked;
+    };
+    const sortedBy = (list, key) => list.slice().sort((a, b) => key(a) - key(b));
+
+    // 1. флаг: у «хитрого» и «ловушки» — намеренно правая ставка
+    const flagSq = (kind === 'tricky' || kind === 'trap')
+      ? hqs[1]
+      : hqs[Math.floor(rng() * hqs.length)];
+    put('junqi', flagSq);
+    const otherHQ = hqs.find(h => h !== flagSq);
+
+    // 2. предпочтения схемы
+    let mineC = squares.filter(isBack);
+    let bombC = squares.filter(s => !isFront(s));
+    let sapperC = null;
+    let rankKey = () => rng() * 100;
+    let mirrorMode = false;
+    const nearFlag = s => dist(s, flagSq) <= 2;
+    const nearOther = s => dist(s, otherHQ) <= 3;
+
+    switch (kind) {
+      case 'mine':
+        mineC = sortedBy(squares.filter(isBack), s => (nearFlag(s) ? 0 : 100) + depth(s));
+        bombC = sortedBy(squares.filter(s => !isFront(s)), s => depth(s));
+        break;
+      case 'flank':
+        bombC = sortedBy(squares.filter(s => !isFront(s) && col(s) <= 2), s => depth(s));
+        rankKey = s => (col(s) <= 2 ? 0 : 60) + depth(s) + rng() * 2;
+        break;
+      case 'fortress':
+        mineC = sortedBy(squares.filter(isBack), s => (nearFlag(s) ? 0 : 100) + depth(s));
+        bombC = sortedBy(squares.filter(s => !isFront(s)), s => depth(s) + Math.abs(col(s) - 3) * 2);
+        rankKey = s => depth(s) * 2 + Math.abs(col(s) - 3) * 5 + rng() * 2;
+        break;
+      case 'fists':
+        bombC = sortedBy(squares.filter(s => !isFront(s)), s => (col(s) === 3 ? 50 : 0) + depth(s));
+        rankKey = s => (col(s) === 3 ? 60 : 0) + (col(s) === 1 || col(s) === 5 ? 0 : 20) + depth(s) + rng() * 2;
+        break;
+      case 'rail':
+        sapperC = sortedBy(squares.filter(s => !QI.isHQ(s)), s => (isRail(s) ? 0 : 60) + depth(s));
+        bombC = sortedBy(squares.filter(s => !isFront(s)), s => (isRail(s) ? 0 : 40) + depth(s));
+        rankKey = s => (isRail(s) ? 0 : 40) + depth(s) + rng() * 3;
+        break;
+      case 'trap':
+        mineC = sortedBy(squares.filter(isBack), s => (nearFlag(s) ? 0 : 100) + depth(s));
+        bombC = sortedBy(squares.filter(s => !isFront(s)), s => (nearFlag(s) ? 0 : 40));
+        rankKey = s => (nearOther(s) ? 0 : 50) + depth(s);
+        break;
+      case 'bombwall':
+        bombC = sortedBy(squares.filter(s => !isFront(s)), s => (nearFlag(s) ? 0 : 60) + depth(s));
+        rankKey = s => Math.abs(depth(s) - 4) + rng() * 3;
+        break;
+      case 'camps':
+        rankKey = s => Math.min(...squares.filter(isCamp).map(c => dist(s, c))) + rng() * 2;
+        break;
+      case 'center':
+        rankKey = s => (col(s) === 3 ? 100 : 0) + Math.abs(col(s) - 3) + depth(s) + rng() * 2;
+        break;
+      case 'rush':
+        sapperC = sortedBy(squares.filter(s => !QI.isHQ(s)), s => -depth(s));
+        rankKey = s => -depth(s) * 2 + Math.abs(col(s) - 3) + rng() * 2;
+        break;
+      case 'sappers':
+        sapperC = sortedBy(squares.filter(s => !QI.isHQ(s) && isRail(s)), s => depth(s));
+        rankKey = s => (isRail(s) ? -20 : 0) + depth(s);
+        break;
+      case 'mirror':
+        mirrorMode = true;
+        break;
+      case 'tricky':
+        mineC = sortedBy(squares.filter(isBack), s => (nearFlag(s) ? 0 : 50) + depth(s));
+        bombC = sortedBy(squares.filter(s => !isFront(s)), s => (nearFlag(s) ? 0 : 30));
+        sapperC = sortedBy(squares.filter(s => !QI.isHQ(s)), s => (nearFlag(s) ? 0 : 50) + depth(s));
+        rankKey = s => (nearOther(s) ? 0 : 50) + rng() * 3;
+        break;
+      default:
+        break;
+    }
+
+    // 3. мины и бомбы
+    for (const sq of takeN(mineC, 3, legalMine)) put('dilei', sq);
+    for (const sq of takeN(bombC, 2, legalBomb)) put('zhadan', sq);
+
+    // 4. сапёры, если схема задаёт их места
+    let sapperCount = 0;
+    if (sapperC) {
+      for (const sq of takeN(sapperC, 3, legalSapper)) { put('gongbing', sq); sapperCount += 1; }
+    }
+
+    // 5. остальные звания
+    const pool = RANKED_TYPES.slice();
+    for (let i = 0; i < sapperCount; i++) pool.splice(pool.lastIndexOf('gongbing'), 1);
+    const rest = freeAll();
+
+    if (mirrorMode) {
+      // зеркальность: одинаковые звания слева и справа, одиночки — по центру.
+      // Если геометрия не даёт ровных пар (мина заняла зеркальную клетку), остаток
+      // раскладывается по свободным местам — расстановка всё равно остаётся легальной.
+      const taken = new Set();
+      const pairs = [];
+      for (const s of rest) {
+        if (taken.has(s) || col(s) === 3) continue;
+        const m = QI.idx(QI.rowOf(s), 6 - col(s));
+        if (m === s || taken.has(m) || !rest.includes(m)) continue;
+        taken.add(s); taken.add(m);
+        pairs.push([s, m]);
+      }
+      pairs.sort((a, b) => depth(a[0]) - depth(b[0]));
+      const centers = rest.filter(s => col(s) === 3 && !taken.has(s)).sort((a, b) => depth(a) - depth(b));
+      const pairTypes = ['shizhang', 'lvzhang', 'tuanzhang', 'yingzhang', 'lianzhang', 'paizhang', 'gongbing'];
+      const singles = ['siling', 'junzhang', 'lianzhang', 'paizhang', 'gongbing'];
+      const pending = [];
+      for (const t of pairTypes) pending.push(t, t);
+      for (const t of singles) pending.push(t);
+
+      for (const [a, b] of pairs) {
+        const t = pending.find(x => pending.filter(y => y === x).length >= 2);
+        if (!t) break;
+        pending.splice(pending.indexOf(t), 1);
+        pending.splice(pending.indexOf(t), 1);
+        out[a] = t; out[b] = t;
+      }
+      for (const c of centers) {
+        const t = pending.shift();
+        if (t) out[c] = t;
+      }
+      const leftSlots = rest.filter(s => out[s] === undefined).sort((a, b) => depth(a) - depth(b));
+      const leftTypes = pending.sort((a, b) => TYPE[b].v - TYPE[a].v);
+      leftSlots.forEach((s, i) => { if (leftTypes[i]) out[s] = leftTypes[i]; });
+      return out;
+    }
+
+    const strongFirst = pool.slice().sort((a, b) => TYPE[b].v - TYPE[a].v);
+    sortedBy(rest, rankKey).forEach((sq, i) => { out[sq] = strongFirst[i]; });
+    return out;
+  }
+
+  function placeSetup(side, placed) {
     for (const k in S.game.pieces) if (S.game.pieces[k].side === side) delete S.game.pieces[k];
     let id = 0;
     const base = side === 'red' ? 100000 : 200000;
     for (const k in placed) S.game.pieces[k] = { id: base + (++id), side, type: placed[k] };
     QI.assignIds(S.game.pieces);
     S.sel = null; S.moves = [];
+  }
+
+  function applySetupToGame(kind, side = S.arranger || 'red') {
+    if (kind === 'memory') {
+      const saved = lastPlacement(side);
+      if (saved) { placeSetup(side, saved); return; }
+    }
+    placeSetup(side, buildSetup(resolveTemplate(kind), side));
+  }
+
+  /* ---------- каталог схем и свои расстановки ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function toolsHint(text) { el.toolsHint.textContent = text || ''; }
+
+  function updateSetupDesc() {
+    const t = SETUP_TEMPLATES[el.setup.value] || SETUP_TEMPLATES.random;
+    el.setupDesc.textContent = t.desc;
+  }
+
+  function buildTemplateSelect() {
+    const groups = [['Схемы', REAL_TEMPLATES], ['Режимы', ['varied', 'memory']]];
+    el.setup.innerHTML = groups.map(([label, ids]) =>
+      `<optgroup label="${label}">`
+      + ids.map(id => `<option value="${id}">${esc(SETUP_TEMPLATES[id].name)}</option>`).join('')
+      + '</optgroup>').join('');
+    try {
+      const saved = localStorage.getItem('junqi.template');
+      if (saved && SETUP_TEMPLATES[saved]) el.setup.value = saved;
+    } catch { /* приватный режим */ }
+    updateSetupDesc();
+  }
+
+  function loadSaved() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch { return []; }
+  }
+
+  function storeSaved(list) {
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch { /* приватный режим */ }
+  }
+
+  function renderSaved() {
+    const list = loadSaved();
+    if (!list.length) {
+      el.savedList.innerHTML = '<div class="saved-empty">Пока ничего не сохранено</div>';
+      return;
+    }
+    el.savedList.innerHTML = list.map((it, i) =>
+      `<div class="saved-item"><span class="saved-name">${esc(it.name)}</span>`
+      + `<span class="saved-side">${it.side === 'red' ? 'красные' : 'синие'}</span>`
+      + `<button data-apply="${i}">Поставить</button><button data-del="${i}" title="Удалить">✕</button></div>`).join('');
+
+    el.savedList.querySelectorAll('button[data-apply]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = loadSaved()[Number(btn.dataset.apply)];
+        const parsed = item && parseSetupCode(item.code);
+        if (!parsed) { toolsHint('Не удалось прочитать сохранённую расстановку'); return; }
+        if (parsed.side !== (S.arranger || 'red')) { toolsHint('Эта расстановка сохранена для другой стороны'); return; }
+        placeSetup(parsed.side, parsed.placement);
+        render();
+        toolsHint(`Поставлена расстановка «${item.name}»`);
+      });
+    });
+    el.savedList.querySelectorAll('button[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const list2 = loadSaved();
+        list2.splice(Number(btn.dataset.del), 1);
+        storeSaved(list2);
+        renderSaved();
+      });
+    });
+  }
+
+  function saveCurrentSetup() {
+    if (S.phase !== 'setup') { toolsHint('Сохранять можно только в фазе расстановки'); return; }
+    const side = S.arranger || 'red';
+    const placement = placementOf(side);
+    if (!isValidSetup(placement, side)) { toolsHint('Расстановка неполная или нарушает правила'); return; }
+    const name = (el.saveName.value || '').trim().slice(0, 24) || `Моя схема ${loadSaved().length + 1}`;
+    const code = setupCode(placement, side);
+    const list = loadSaved().filter(it => !(it.name === name && it.side === side));
+    list.unshift({ name, side, code });
+    storeSaved(list.slice(0, 8));
+    el.saveName.value = '';
+    renderSaved();
+    toolsHint(`Сохранено: «${name}» (${side === 'red' ? 'красные' : 'синие'})`);
+  }
+
+  function makeCode() {
+    const side = S.arranger || 'red';
+    const placement = placementOf(side);
+    if (!isValidSetup(placement, side)) { toolsHint('Сначала расставьте все фигуры'); return; }
+    el.codeInput.value = setupCode(placement, side);
+    toolsHint('Код готов — скопируйте и передайте');
+  }
+
+  function applyCode() {
+    const parsed = parseSetupCode(el.codeInput.value);
+    if (!parsed) { toolsHint('Код не подходит: нужен ZQ1R или ZQ1B и 25 символов 0–b'); return; }
+    if (parsed.side !== (S.arranger || 'red')) { toolsHint('Код предназначен для другой стороны'); return; }
+    placeSetup(parsed.side, parsed.placement);
+    render();
+    toolsHint('Расстановка применена');
   }
 
   function setupValid(side) {
@@ -1750,11 +2103,15 @@ const AI = (QI) => {
   function newRound() {
     el.hint.textContent = '';
     el.hint.classList.remove('replay');
-    S.game = QI.createGame();
     S.phase = 'setup';
     S.mode = el.mode.value;
     S.arranger = 'red';
-    applySetupToGame(el.setup.value, 'red');
+    // красные — по выбранной схеме, синие — по случайной: компьютер играет разнообразно
+    const redPlacement = (el.setup.value === 'memory' && lastPlacement('red'))
+      || buildSetup(resolveTemplate(el.setup.value), 'red');
+    const blueTemplate = REAL_TEMPLATES[Math.floor(Math.random() * REAL_TEMPLATES.length)];
+    S.aiTemplate = blueTemplate;
+    S.game = gameFrom(redPlacement, buildSetup(blueTemplate, 'blue'));
     S.hist = []; S.log = []; S.notes = new Map(); S.revealed = new Set();
     S.fallen = { red: [], blue: [] };
     S.sel = null; S.moves = []; S.busy = false;
@@ -1775,6 +2132,15 @@ const AI = (QI) => {
   function addLog(html, cls, moveIdx) {
     S.log.push({ html, cls: cls || 'move', moveIdx: moveIdx === undefined ? null : moveIdx });
     if (S.log.length > 200) S.log.shift();
+  }
+
+  function gameFrom(redPlacement, bluePlacement) {
+    const pieces = {};
+    let id = 0;
+    for (const [side, placement] of [['red', redPlacement], ['blue', bluePlacement]]) {
+      for (const sq in placement) pieces[sq] = { id: ++id, side, type: placement[sq] };
+    }
+    return { pieces, turn: 'red' };
   }
 
   // Кнопка «Начать партию»: в игре с компьютером — сразу, вдвоём — по шагам расстановки.
@@ -1808,6 +2174,8 @@ const AI = (QI) => {
   function startPlaying() {
     el.hint.textContent = '';
     el.hint.classList.remove('replay');
+    rememberPlacement('red');
+    rememberPlacement('blue');
     S.phase = 'play';
     S.sel = null; S.moves = []; S.hist = [];
     S.states = [];
@@ -2211,9 +2579,12 @@ const AI = (QI) => {
     applyReviewPosition();
   });
   el.setup.addEventListener('change', () => {
-    if (S.phase !== 'setup') return;
-    applySetupToGame(el.setup.value, S.arranger || 'red');
-    render();
+    updateSetupDesc();
+    try { localStorage.setItem('junqi.template', el.setup.value); } catch { /* приватный режим */ }
+    if (S.phase === 'setup') {
+      applySetupToGame(el.setup.value, S.arranger || 'red');
+      render();
+    }
   });
   el.mode.addEventListener('change', () => {
     S.mode = el.mode.value;
@@ -2221,6 +2592,9 @@ const AI = (QI) => {
     if (S.phase === 'setup') render();
   });
   el.speed.addEventListener('change', () => applySpeed(el.speed.value));
+  el.btnSaveSetup.addEventListener('click', saveCurrentSetup);
+  el.btnMakeCode.addEventListener('click', makeCode);
+  el.btnApplyCode.addEventListener('click', applyCode);
 
   window.addEventListener('resize', setUnit);
   if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
@@ -2229,6 +2603,8 @@ const AI = (QI) => {
   drawLines();
   setUnit();
   renderLegend();
+  buildTemplateSelect();
+  renderSaved();
   newRound();
   setUnit();
 
@@ -2236,6 +2612,8 @@ const AI = (QI) => {
   window.__junqi = {
     S, render, startPlay: startPlaying, onStartButton, newRound, applySetupToGame,
     scheduleAi, showCurtain, dismissCurtain, applySpeed, moveDuration, maybeReplayLastMove,
+    buildSetup, resolveTemplate, setupCode, parseSetupCode, isValidSetup, placementOf, placeSetup,
+    REAL_TEMPLATES, SETUP_TEMPLATES,
   };
 })();
 // ===== UI END =====
