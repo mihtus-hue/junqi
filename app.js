@@ -27,6 +27,7 @@ const el = {
   langSel: $('langSel'), btnQr: $('btn-qr'), qrOverlay: $('qrOverlay'), qrCanvas: $('qrCanvas'),
   qrLink: $('qrLink'), btnQrClose: $('btn-qr-close'),
   notation: $('notation'),
+  boardViewBar: $('boardViewBar'), boardViewNote: $('boardViewNote'), btnBoardView: $('btn-board-view'),
   connTitle: $('connTitle'), connText: $('connText'),
   overTitle: $('overTitle'), overText: $('overText'), toast: $('toast'),
 };
@@ -36,7 +37,7 @@ const S = {
   code: null, token: null, you: null,
   sel: null, moves: [], pending: false,
   retry: 0, reconnectTimer: null, autoJoin: null, toastTimer: null, fatal: false,
-  notation: 'numeric',
+  notation: 'numeric', boardView: 'own',
 };
 
 const sideWord = s => (s === 'red' ? L('красные', 'red', '红方') : L('синие', 'blue', '蓝方'));
@@ -214,23 +215,38 @@ function lobbyButtons(on) {
 }
 
 /* ---------- доска ---------- */
+// Синий по умолчанию видит доску развёрнутой на 180°; красный — как раньше.
+function boardFlipped() {
+  return S.boardView === 'own' && S.you === 'blue';
+}
+
+function boardXY(i) {
+  let x = (QI.colOf(i) - 0.5) * 100;
+  let y = (QI.rowOf(i) - 0.5) * (800 / 12);
+  if (boardFlipped()) { x = 500 - x; y = 800 - y; }
+  return { x, y };
+}
+
 function drawLines() {
-  const cx = c => (c - 0.5) * 100;
-  const cy = r => (r - 0.5) * (800 / 12);
   let roads = '', rails = '';
   for (const [a, b, isRail] of QI.EDGES) {
-    const seg = `x1="${cx(QI.colOf(a))}" y1="${cy(QI.rowOf(a))}" x2="${cx(QI.colOf(b))}" y2="${cy(QI.rowOf(b))}"`;
+    const p = boardXY(a), q = boardXY(b);
+    const seg = `x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"`;
     if (isRail) rails += `<line class="rail" ${seg}/><line class="rail-gap" ${seg}/>`;
     else roads += `<line class="road" ${seg}/>`;
   }
-  const passes = '<line class="pass" x1="100" y1="400" x2="200" y2="400"/>'
-    + '<line class="pass" x1="300" y1="400" x2="400" y2="400"/>';
+  const pt = (x, y) => boardFlipped() ? { x: 500 - x, y: 800 - y } : { x, y };
+  const passes = [[100, 400, 200, 400], [300, 400, 400, 400]].map(([x1, y1, x2, y2]) => {
+    const p = pt(x1, y1), q = pt(x2, y2);
+    return `<line class="pass" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;
+  }).join('');
   el.lines.innerHTML = roads + rails + passes;
 }
 
 function renderCoords() {
   const letters = ['A', 'B', 'C', 'D', 'E'];
   const numbers = Array.from({ length: 12 }, (_, i) => String(i + 1));
+  if (boardFlipped()) { letters.reverse(); numbers.reverse(); }
   const fill = (id, items) => {
     const n = document.getElementById(id);
     if (n) n.innerHTML = items.map(v => `<span>${v}</span>`).join('');
@@ -352,8 +368,36 @@ function makeCell(i) {
 
 function renderBoard() {
   const frag = document.createDocumentFragment();
-  for (let i = 0; i < QI.N; i++) frag.appendChild(makeCell(i));
+  for (let pos = 0; pos < QI.N; pos++) {
+    const i = boardFlipped() ? QI.N - 1 - pos : pos;
+    frag.appendChild(makeCell(i));
+  }
   el.cells.replaceChildren(frag);
+}
+
+function renderBoardViewBar() {
+  const show = S.you === 'blue' && !!S.snap;
+  el.boardViewBar.hidden = !show;
+  if (!show) return;
+  const flipped = boardFlipped();
+  el.boardViewNote.hidden = !flipped;
+  el.boardViewNote.textContent = flipped
+    ? L('Доска развёрнута на 180° · ваши фигуры внизу',
+      'Board rotated 180° · your pieces are at the bottom',
+      '棋盘已旋转 180° · 你的棋子在下方')
+    : '';
+  el.btnBoardView.textContent = flipped
+    ? L('Красные внизу', 'Red at the bottom', '红方在下方')
+    : L('Мои фигуры снизу', 'My pieces at the bottom', '我的棋子在下方');
+}
+
+function setBoardView(mode) {
+  S.boardView = mode === 'fixed' ? 'fixed' : 'own';
+  store('junqi.boardView', S.boardView);
+  S.sel = null;
+  S.moves = [];
+  setHint('');
+  if (S.snap) render();
 }
 
 /* ---------- панель ---------- */
@@ -431,11 +475,14 @@ function renderOver() {
 
 function render() {
   if (!S.snap) return;
+  drawLines();
+  renderCoords();
   renderBoard();
   renderStatus();
   renderLog();
   renderLegend();
   renderOver();
+  renderBoardViewBar();
   tick();
   fitBoard();
 }
@@ -605,6 +652,10 @@ el.notation.addEventListener('change', () => {
   if (S.snap) render();
 });
 
+el.btnBoardView.addEventListener('click', () => {
+  setBoardView(boardFlipped() ? 'fixed' : 'own');
+});
+
 const fitSoon = () => {
   requestAnimationFrame(() => { fitBoard(); setUnit(); });
   setTimeout(() => { fitBoard(); setUnit(); }, 80);
@@ -621,6 +672,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- старт ---------- */
 function boot() {
+  S.boardView = store('junqi.boardView') === 'fixed' ? 'fixed' : 'own';
   drawLines();
   renderCoords();
   setUnit();

@@ -48,3 +48,4 @@ jobs:
           node tests/trail.test.mjs
           node tests/online-ui.test.mjs
           node tests/browser.test.mjs
+          node tests/orientation.test.mjs

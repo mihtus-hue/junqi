@@ -49,7 +49,7 @@
 | Правила, ходы, бой, флаги | `engine.js` (тесты `tests/engine.test.mjs`), `docs/rules.md` |
 | ИИ, уровни, оценка | `ai.js`, `tests/ai.test.mjs`, `tests/bench/*`, `docs/ai.md` |
 | Интерфейс одиночной игры | `junqi.html` (UI-скрипт), `styles.css` (сборка), `tests/solo.test.mjs`, `tests/mobile.test.mjs` |
-| Сетевой клиент | `app.html`, `app.js`, `app-extra.css`, `tests/browser.test.mjs`, `tests/online-ui.test.mjs` |
+| Сетевой клиент | `app.html`, `app.js`, `app-extra.css`, `tests/browser.test.mjs`, `tests/online-ui.test.mjs`, `tests/orientation.test.mjs` |
 | Сервер, комнаты, хранилище | `server.js`, `store.js`, `tests/server*.test.mjs`, `tests/store.test.mjs` |
 | Локализация, обозначения | `i18n.js`, `glyphs.js`, `data-*` в HTML, `tests/i18n.test.mjs`, `tests/zh.test.mjs` |
 | PWA, Pages | `sw.js`, `manifest.webmanifest`, `index.html`, `tests/pwa.test.mjs` |
@@ -67,6 +67,7 @@ node tests/pwa.test.mjs        # браузер: PWA и офлайн
 node tests/i18n.test.mjs       # браузер: ru/en
 node tests/zh.test.mjs         # браузер: zh-CN и три системы обозначений
 node tests/online-ui.test.mjs  # браузер: QR и языки в сети
+node tests/orientation.test.mjs # браузер: разворот доски синего, клики, координаты
 node tests/ai-worker.test.mjs  # браузер: ИИ в Web Worker, интерфейс не замирает
 node tests/save.test.mjs       # браузер: сохранение и восстановление партии
 node tests/hint.test.mjs       # браузер: подсказка без вскрытия скрытых фигур
@@ -149,6 +150,10 @@ node tests/bench/levels.mjs            # эффективная глубина, 
     запасными. Рубашка B5 — тот же материал, что у лица; поле щита прозрачное (не затемнено),
     обводка и звезда тиснёные, сторона — красным/синим кантом. Материалы, тушь и канты заданы
     CSS-переменными темы, тест — `tests/theme.test.mjs`.
+18. **Ориентация сетевой доски.** Синий по умолчанию видит доску, повёрнутую на 180°;
+    красный — фиксированно, красные снизу. Глобальные имена клеток A–E / 1–12 не меняются;
+    ориентация — только `app.js`, в одиночной игре и hotseat не применяется. Выбор хранится
+    в `junqi.boardView`; тест — `tests/orientation.test.mjs`.
 
 ## Проверка изменений
 
@@ -224,3 +229,5 @@ node tests/bench/levels.mjs            # эффективная глубина, 
   тёмная на металле; координаты — Georgia с lining/tabular, тонкая линия под цифрой.
 - Рубашка B5: материал лица, щит B1 с прозрачным полем и тиснёной обводкой; сторона —
   красный/синий кант. Тёмная заливка щита и тёмный фон рубашки отклонены.
+- Сетевая доска: синий по умолчанию видит свои фигуры снизу (поворот на 180°), красный —
+  фиксированно; кнопка «Красные внизу» возвращает фиксированный вид, выбор хранится в браузере.

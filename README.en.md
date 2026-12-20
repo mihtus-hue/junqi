@@ -64,11 +64,15 @@ Full guide — [docs/server.en.md](docs/server.en.md): systemd, nginx, HTTPS, Do
 | **Updates** | the PWA notices a new version and offers to update without losing the game |
 | **Setups** | 16 options: 14 schemes plus "varied" and "like last time"; save your own and share codes |
 | **Hotseat** | step-by-step setup, opaque curtain, replay of the opponent's move after the hand-off |
-| **Online** | rooms by code and link, server-side validation, move timer, reconnect, resign, rematch, SQLite archive |
+| **Online** | rooms by code and link, server-side validation, move timer, reconnect, resign, rematch, SQLite archive, board rotation for blue |
 | **Interface** | light theme (light bamboo, paper and wood) and dark theme (matte brass, green felt), A–E / 1–12 coordinates around the board, piece backs in the same material with an embossed shield, game review, animation speed, Russian, English and Chinese |
 | **Piece marks** | numbers, symbols or Chinese characters 司令 — independent of the interface language |
 | **Invitation** | link and QR code of the room — a friend opens it on a phone and takes blue |
 | **Offline** | one file, no installation; over http(s) it is a PWA with manifest and cache |
+
+In an online game blue sees their own pieces at the bottom by default: the board is rotated
+180°, while A–E / 1–12 stay global coordinates. The "Red at the bottom" button restores the
+fixed view; the choice is stored in the browser. Solo and hotseat orientation is unchanged.
 
 ## Rules in brief
 
@@ -130,6 +134,7 @@ node tests/mobile.test.mjs       # 100 checks: board fits at 6 resolutions, touc
 node tests/pwa.test.mjs          # 46 checks: network-first, update banner, offline reload, empty HTML recovery
 node tests/i18n.test.mjs         # 37 checks: Russian and English UI and game modes
 node tests/online-ui.test.mjs    # 118 checks: QR, languages, coordinates, mobile layout and accessibility
+node tests/orientation.test.mjs  # 40 checks: blue board rotation, clicks, coordinates, persistence
 node tests/theme.test.mjs        # 34 checks: coordinate frame, B5 backs, theme materials, numerals with the thin line
 node tests/trail.test.mjs        # 10 checks: last-move trail and clearing on undo
 node tests/zh.test.mjs           # 36 checks: Chinese UI, game modes, three notations, mobile layout

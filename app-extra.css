@@ -42,6 +42,16 @@
 .timer > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#67c587,#c4ad84);transition:width .3s linear}
 .timer.low > i{background:linear-gradient(90deg,#e0a13f,#e0573f)}
 
+/* Ориентация доски в сетевой игре. */
+.board-view{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:8px;padding-top:8px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:11px;line-height:1.35;
+}
+.board-view[hidden],.board-view-note[hidden]{display:none}
+.board-view-note{flex:1;min-width:0}
+.board-view button{flex:none;padding:4px 8px;min-height:0;font-size:11px;line-height:1.2;border-radius:7px}
+
 /* Закрытые фигуры: оформление общее, из styles.css. */
 
 /* ---------- оверлеи ---------- */
