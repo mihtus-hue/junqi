@@ -38,6 +38,7 @@ function choose(name, st, side = 'red', level = 'hard', opts = {}) {
   const mv = ai.chooseMove({
     view: opts.view || viewOf(st, side), side, level, rng,
     notes: opts.notes || null, deadKnown,
+    cfg: { ...(opts.cfg || {}), blunder: 0 },
   });
   console.log(`${name}: ${QI.cellName(mv.from)}→${QI.cellName(mv.to)}  (${Date.now() - t0} ms)`);
   return mv;
@@ -130,8 +131,8 @@ const mineBoard = [
   clone.pieces[a[0]] = { ...clone.pieces[a[0]], type: clone.pieces[b[0]].type };
   clone.pieces[b[0]] = { ...clone.pieces[b[0]], type: t };
   const v2 = viewOf(clone, 'red', false);
-  const m1 = ai.chooseMove({ view: v1, side: 'red', level: 'medium', rng: () => 0.42 });
-  const m2 = ai.chooseMove({ view: v2, side: 'red', level: 'medium', rng: () => 0.42 });
+  const m1 = ai.chooseMove({ view: v1, side: 'red', level: 'medium', rng: () => 0.42, cfg: { blunder: 0 } });
+  const m2 = ai.chooseMove({ view: v2, side: 'red', level: 'medium', rng: () => 0.42, cfg: { blunder: 0 } });
   check(m1.from === m2.from && m1.to === m2.to, 'закрытая информация не влияет на выбор');
 }
 
@@ -145,7 +146,7 @@ const mineBoard = [
   }
   const view = QI.publicView(st, 'red', new Set());
   const t0 = Date.now();
-  const mv = ai.chooseMove({ view, side: 'red', level: 'hard', rng });
+  const mv = ai.chooseMove({ view, side: 'red', level: 'hard', rng, cfg: { blunder: 0 } });
   const dt = Date.now() - t0;
   check(QI.movesFrom(view, mv.from).some(m => m.to === mv.to), 'ход на полной доске легален');
   check(dt < 3000, `сложный уровень укладывается в бюджет (${dt} мс)`);
@@ -291,7 +292,7 @@ const mineBoard = [
   st.flagReveal = true;
   const view = QI.publicView(st, 'red', new Set());
   const t0 = Date.now();
-  const mv = ai.chooseMove({ view, side: 'red', level: 'hard', rng });
+  const mv = ai.chooseMove({ view, side: 'red', level: 'hard', rng, cfg: { blunder: 0 } });
   check(mv.from === QI.idx(2, 2) && mv.to === QI.idx(1, 2),
     'ИИ забирает раскрытый флаг сапёром (' + QI.cellName(mv.from) + '→' + QI.cellName(mv.to) + ')');
   check(Date.now() - t0 < 3000, 'решение по известному флагу быстрое');
