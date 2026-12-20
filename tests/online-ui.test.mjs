@@ -75,6 +75,13 @@ try {
     await page2.close();
   }
   ok(await waitFor(`document.querySelectorAll('.piece').length >= 40`, 5000), 'фигуры видны и у первого игрока');
+  const coords = await evaluate(`(() => {
+    const text = sel => [...document.querySelectorAll(sel + ' span')].map(s => s.textContent).join('');
+    return { top: text('#coordsTop'), bottom: text('#coordsBottom'), left: text('#coordsLeft'), right: text('#coordsRight') };
+  })()`);
+  eq(coords.top, 'ABCDE', 'координаты сверху в онлайне');
+  eq(coords.bottom, 'ABCDE', 'координаты снизу в онлайне');
+  eq(coords.left + coords.right, '123456789101112123456789101112', 'координаты рядов в онлайне');
 
   // переключение языка
   const before = await evaluate(`({

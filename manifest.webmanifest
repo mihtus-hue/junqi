@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0e1218",
-  "theme_color": "#0e1218",
+  "background_color": "#101714",
+  "theme_color": "#101714",
   "categories": ["games", "board"],
   "icons": [
     {

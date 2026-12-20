@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1218">
+<meta name="theme-color" content="#101714">
 <title data-ru="军棋 · Цзюньци — партия по сети" data-en="Junqi · online game" data-zh="军棋 · 中国军棋 — 联网对局">军棋 · Цзюньци — партия по сети</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
@@ -25,9 +25,17 @@
 
   <div class="wrap">
     <div class="board-col">
-      <div class="board" id="board">
-        <svg id="lines" viewBox="0 0 500 800" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="cells" id="cells"></div>
+      <div class="board-shell" id="boardShell">
+        <div class="board-mat">
+          <div class="board" id="board">
+            <svg id="lines" viewBox="0 0 500 800" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="cells" id="cells"></div>
+          </div>
+          <div class="coords coords-top" id="coordsTop" aria-hidden="true"></div>
+          <div class="coords coords-left" id="coordsLeft" aria-hidden="true"></div>
+          <div class="coords coords-right" id="coordsRight" aria-hidden="true"></div>
+          <div class="coords coords-bottom" id="coordsBottom" aria-hidden="true"></div>
+        </div>
       </div>
       <div class="hint" id="hint"></div>
     </div>

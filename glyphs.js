@@ -29,7 +29,7 @@ export const GLYPHS = (TYPE, ZH_NAMES) => {
       for (let i = 0; i < ins.n; i++) {
         const x = span * (i + 0.5);
         body += `<path d="M${(x - 7).toFixed(1)} ${cy + 6} L${x.toFixed(1)} ${cy - 6} L${(x + 7).toFixed(1)} ${cy + 6}"`
-          + ' fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+          + ' fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>';
       }
     } else {
       const R = ins.big ? 11 : 7.2;
@@ -51,9 +51,11 @@ export const GLYPHS = (TYPE, ZH_NAMES) => {
   function rankSVG(type) {
     const meta = TYPE[type];
     return '<svg viewBox="0 0 150 100" aria-hidden="true">'
-      + `<text x="75" y="43" text-anchor="middle" dominant-baseline="central" font-size="64" font-weight="700"`
-      + ' font-family="Segoe UI,Arial,sans-serif" fill="currentColor">' + meta.v + '</text>'
-      + '<g transform="translate(15 -12) scale(1.2)">' + insigniaGroup(meta.ins, 84) + '</g>'
+      + `<text x="75" y="37" text-anchor="middle" dominant-baseline="central" font-size="58" font-weight="600"`
+      + ' font-family="Georgia,\'Times New Roman\',serif" fill="currentColor"'
+      + ' style="font-variant-numeric:lining-nums tabular-nums;font-feature-settings:\'lnum\' 1,\'tnum\' 1">' + meta.v + '</text>'
+      + '<line x1="48" y1="58" x2="102" y2="58" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>'
+      + '<g transform="translate(15 -15) scale(1.15)">' + insigniaGroup(meta.ins, 84) + '</g>'
       + '</svg>';
   }
 

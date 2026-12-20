@@ -228,6 +228,19 @@ function drawLines() {
   el.lines.innerHTML = roads + rails + passes;
 }
 
+function renderCoords() {
+  const letters = ['A', 'B', 'C', 'D', 'E'];
+  const numbers = Array.from({ length: 12 }, (_, i) => String(i + 1));
+  const fill = (id, items) => {
+    const n = document.getElementById(id);
+    if (n) n.innerHTML = items.map(v => `<span>${v}</span>`).join('');
+  };
+  fill('coordsTop', letters);
+  fill('coordsBottom', letters);
+  fill('coordsLeft', numbers);
+  fill('coordsRight', numbers);
+}
+
 function setUnit() {
   const w = el.board.clientWidth;
   if (w) el.board.style.setProperty('--u', (w / 100).toFixed(3) + 'px');
@@ -238,6 +251,9 @@ function setUnit() {
 function fitBoard() {
   const b = el.board;
   if (!b) return;
+  const shell = b.closest('.board-shell');
+  const overheadW = shell ? shell.offsetWidth - b.offsetWidth : 0;
+  const overheadH = shell ? shell.offsetHeight - b.offsetHeight : 0;
   const portrait = matchMedia('(max-width:860px) and (orientation:portrait)').matches;
   const landscape = matchMedia('(max-width:1100px) and (orientation:landscape)').matches;
   if (!portrait && !landscape) {
@@ -250,20 +266,21 @@ function fitBoard() {
     const n = document.querySelector(sel);
     return n ? n.getBoundingClientRect().height : 0;
   };
-  const top = b.getBoundingClientRect().top + (window.scrollY || 0);
+  const top = (shell || b).getBoundingClientRect().top + (window.scrollY || 0);
   const vars = getComputedStyle(document.querySelector('.app'));
   const minW = parseFloat(vars.getPropertyValue('--board-min')) || 200;
   if (portrait) {
     const reserve = h('#hint') + 6 + 8 + h('.status-card') + 8 + h('.card.controls .btns') + 6 + 16;
     const avail = window.innerHeight - top - reserve;
-    const maxW = b.parentElement.clientWidth;
-    const width = Math.max(minW, Math.min(maxW, (avail * 5) / 8));
+    const host = (shell && shell.parentElement) || b.parentElement;
+    const maxW = host.clientWidth - overheadW;
+    const width = Math.max(minW, Math.min(maxW, ((avail - overheadH) * 5) / 8));
     b.style.width = Math.round(width) + 'px';
     b.style.height = Math.round((width * 8) / 5) + 'px';
   } else {
     const avail = window.innerHeight - top - 6;
-    const maxW = window.innerWidth - 380 - 10 - 20;
-    const height = Math.max(300, Math.min(avail, (maxW * 8) / 5));
+    const maxW = window.innerWidth - 380 - 10 - 20 - overheadW;
+    const height = Math.max(300, Math.min(avail - overheadH, (maxW * 8) / 5));
     b.style.width = Math.round((height * 5) / 8) + 'px';
     b.style.height = Math.round(height) + 'px';
   }
@@ -588,8 +605,12 @@ el.notation.addEventListener('change', () => {
   if (S.snap) render();
 });
 
-window.addEventListener('resize', () => { fitBoard(); setUnit(); });
-window.addEventListener('orientationchange', () => { fitBoard(); setUnit(); });
+const fitSoon = () => {
+  requestAnimationFrame(() => { fitBoard(); setUnit(); });
+  setTimeout(() => { fitBoard(); setUnit(); }, 80);
+};
+window.addEventListener('resize', fitSoon);
+window.addEventListener('orientationchange', fitSoon);
 if (window.ResizeObserver) new ResizeObserver(setUnit).observe(el.board);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !S.open) {
@@ -601,6 +622,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- старт ---------- */
 function boot() {
   drawLines();
+  renderCoords();
   setUnit();
   updateLangSelect();
   el.name.value = store('junqi.name') || '';
