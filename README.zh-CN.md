@@ -196,6 +196,7 @@ node tests/solo.test.mjs         # 88 项：单机与同屏（真实浏览器）
 node tests/browser.test.mjs      # 20 项：联网对局（真实浏览器）
 node tests/online-ui.test.mjs    # 118 项：二维码、语言、坐标、手机布局与可访问性
 node tests/theme.test.mjs        # 34 项：坐标框、B5 背面、主题材质、带细线的数字
+node tests/trail.test.mjs        # 10 项：最后一步路径与悔棋清除
 node tests/mobile.test.mjs       # 100 项：6 种分辨率下棋盘完整显示、触摸、棋子显示
 node tests/pwa.test.mjs          # 46 项：network-first、更新提示、离线刷新、空 HTML 与恢复
 node tests/i18n.test.mjs         # 37 项：俄语与英语界面及游戏模式

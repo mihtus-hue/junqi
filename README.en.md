@@ -131,6 +131,7 @@ node tests/pwa.test.mjs          # 46 checks: network-first, update banner, offl
 node tests/i18n.test.mjs         # 37 checks: Russian and English UI and game modes
 node tests/online-ui.test.mjs    # 118 checks: QR, languages, coordinates, mobile layout and accessibility
 node tests/theme.test.mjs        # 34 checks: coordinate frame, B5 backs, theme materials, numerals with the thin line
+node tests/trail.test.mjs        # 10 checks: last-move trail and clearing on undo
 node tests/zh.test.mjs           # 36 checks: Chinese UI, game modes, three notations, mobile layout
 node tests/ai-worker.test.mjs    # 20 checks: AI in a Web Worker, stale tasks cancelled
 node tests/save.test.mjs         # 32 checks: saving the game, its mode and flag reveal

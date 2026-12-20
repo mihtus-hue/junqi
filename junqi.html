@@ -3824,10 +3824,19 @@ const AI = (QI) => {
     return { x: (QI.colOf(i) - 0.5) * (w / 5), y: (QI.rowOf(i) - 0.5) * (h / 12), w: w / 5, h: h / 12 };
   }
 
+  // Точка в системе координат SVG-доски (viewBox 0 0 500 800).
+  function cellSvgCenter(i) {
+    return { x: (QI.colOf(i) - 0.5) * 100, y: (QI.rowOf(i) - 0.5) * (800 / 12) };
+  }
+
+  function clearTrail() {
+    el.trail.innerHTML = '';
+  }
+
   function drawTrail(path) {
-    if (!path || path.length < 2) { el.trail.innerHTML = ''; return; }
+    if (!path || path.length < 2) { clearTrail(); return; }
     const pts = path.map(i => {
-      const c = cellCenter(i);
+      const c = cellSvgCenter(i);
       return `${c.x.toFixed(1)},${c.y.toFixed(1)}`;
     }).join(' ');
     el.trail.innerHTML = `<polyline class="trail-line" points="${pts}"/>`;
@@ -4579,7 +4588,7 @@ const AI = (QI) => {
     S.lastMoveInfo = null; S.replayHide = null;
     S.flashCell = null;
     S.curtainAction = null;
-    el.trail.innerHTML = '';
+    clearTrail();
     el.over.classList.remove('show');
     el.curtain.classList.remove('show');
     document.body.classList.remove('shielded');
@@ -4655,6 +4664,7 @@ const AI = (QI) => {
     if (!turnOk) { clearSave(); return false; }
 
     S.gameId += 1;
+    clearTrail();
     // сохранения версии 1 сделаны до правила раскрытия флага — доигрываем по старым правилам
     const reveal = data.v >= 2;
     const normalize = st => ({
@@ -4747,6 +4757,7 @@ const AI = (QI) => {
     el.hint.textContent = '';
     el.hint.classList.remove('replay');
     clearHint();
+    clearTrail();
     rememberPlacement('red');
     rememberPlacement('blue');
     S.phase = 'play';
@@ -4904,7 +4915,7 @@ const AI = (QI) => {
     const moverVisible = typeVisible(mover);
 
     S.sel = null; S.moves = [];
-    el.trail.innerHTML = '';
+    clearTrail();
     drawTrail(path);
 
     const snapshot = {
@@ -5282,6 +5293,7 @@ const AI = (QI) => {
   }
 
   function applyReviewPosition() {
+    clearTrail();
     S.reviewState = stateAt(S.reviewIndex);
     render();
   }
@@ -5334,6 +5346,7 @@ const AI = (QI) => {
     S.phase = 'play';
     S.sel = null; S.moves = []; S.lastMove = null;
     S.lastMoveInfo = null; S.replayHide = null;
+    clearTrail();
     el.over.classList.remove('show');
     addLog(() => L('Ход отменён.', 'Move undone.', '已悔棋。'), 'info');
     saveGame();

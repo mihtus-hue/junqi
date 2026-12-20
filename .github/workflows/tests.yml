@@ -45,5 +45,6 @@ jobs:
           node tests/a11y.test.mjs
           node tests/flag.test.mjs
           node tests/theme.test.mjs
+          node tests/trail.test.mjs
           node tests/online-ui.test.mjs
           node tests/browser.test.mjs
