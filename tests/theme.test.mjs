@@ -57,6 +57,8 @@ try {
     const p = document.querySelector('.piece.red');
     const t = p.querySelector('.face svg text');
     const l = p.querySelector('.face svg line');
+    const back = document.querySelector('.piece.back');
+    const backMark = back ? back.querySelector('.back-mark') : null;
     const cs = getComputedStyle(p);
     return {
       bg: cs.backgroundColor, color: cs.color, image: cs.backgroundImage,
@@ -64,6 +66,13 @@ try {
       family: t ? t.getAttribute('font-family') : null,
       variant: t ? getComputedStyle(t).fontVariantNumeric : null,
       line: l ? l.getAttribute('stroke-width') : null,
+      backBg: back ? getComputedStyle(back).backgroundColor : null,
+      backBorder: back ? getComputedStyle(back).borderColor : null,
+      backBorderWidth: back ? getComputedStyle(back).borderWidth : null,
+      backMark: backMark ? getComputedStyle(backMark).color : null,
+      backFilter: backMark ? getComputedStyle(backMark).filter : null,
+      backFill: back ? back.querySelector('.back-mark svg path')?.getAttribute('fill') : null,
+      backImage: back ? getComputedStyle(back).backgroundImage : null,
       theme: document.documentElement.dataset.theme || 'dark',
     };
   })()`);
@@ -74,18 +83,30 @@ try {
   eq(dark.weight, '600', 'вес цифр 600');
   ok(/lining-nums/.test(dark.variant || ''), 'цифры на фишках lining-nums: ' + dark.variant);
   eq(dark.line, '1.6', 'под цифрой тонкая линия');
+  eq(dark.backBg, 'rgb(201, 164, 92)', 'рубашка: тот же материал, что у фишки');
+  eq(dark.backBorder, 'rgb(108, 155, 192)', 'тёмная тема: синий кант рубашки');
+  eq(dark.backBorderWidth, '1px', 'кант рубашки тонкий');
+  eq(dark.backMark, 'rgb(216, 191, 144)', 'щит рубашки цвета B1');
+  eq(dark.backFill, 'none', 'поле щита не затемнено');
+  ok(/drop-shadow/.test(dark.backFilter || ''), 'щит выглядит тиснёным');
 
   await evaluate(`document.getElementById('btn-theme').click(), true`);
   await sleep(300);
   const light = await evaluate(`(() => {
     const p = document.querySelector('.piece.red');
     const l = p.querySelector('.face svg line');
+    const back = document.querySelector('.piece.back');
+    const backMark = back ? back.querySelector('.back-mark') : null;
     return {
       theme: document.documentElement.dataset.theme,
       bg: getComputedStyle(p).backgroundColor,
       color: getComputedStyle(p).color,
       line: l ? l.getAttribute('stroke-width') : null,
       hasTop: document.querySelectorAll('#coordsTop span').length,
+      backBg: back ? getComputedStyle(back).backgroundColor : null,
+      backBorder: back ? getComputedStyle(back).borderColor : null,
+      backMark: backMark ? getComputedStyle(backMark).color : null,
+      backFill: back ? back.querySelector('.back-mark svg path')?.getAttribute('fill') : null,
     };
   })()`);
   eq(light.theme, 'light', 'тема переключилась');
@@ -93,6 +114,10 @@ try {
   ok(light.color !== dark.color, 'тушь меняется вместе с темой');
   eq(light.line, '1.6', 'линия сохраняется в светлой теме');
   eq(light.hasTop, 5, 'координаты остаются после переключения темы');
+  eq(light.backBg, 'rgb(251, 245, 230)', 'светлая рубашка: тот же бамбук');
+  eq(light.backBorder, 'rgb(51, 87, 127)', 'светлая тема: синий кант рубашки');
+  eq(light.backMark, 'rgb(231, 220, 194)', 'светлый щит цвета B1');
+  eq(light.backFill, 'none', 'поле щита не затемнено и в светлой теме');
 
   eq(page.errors.length, 0, 'ошибок в консоли нет: ' + page.errors.join(' | '));
 } finally {

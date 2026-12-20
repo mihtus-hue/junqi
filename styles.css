@@ -15,10 +15,7 @@
       linear-gradient(180deg,#c9a45c,#b7934f);
     --piece-border:#6e5428; --piece-ink-red:#5f1612; --piece-ink-blue:#122a45;
     --piece-shadow:0 1px 2px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,245,215,.32), inset 0 -1px 0 rgba(80,50,15,.30);
-    --back-bg:linear-gradient(180deg,#4a3d2e,#2a2118); --back-border:#6f5c45;
-    --back-red:linear-gradient(180deg,#5a2b24,#2c1713); --back-red-border:#7b3d32;
-    --back-blue:linear-gradient(180deg,#233b55,#132233); --back-blue-border:#3d5f80;
-    --back-mark:#e7dcc2;
+    --back-line:#d8bf90; --back-red-edge:#b56a53; --back-blue-edge:#6c9bc0;
   }
   [data-theme="light"]{
     --bg:#f1eadc; --panel:#fbf5e8; --panel2:#f6f0e3; --line:#e0d3bb;
@@ -36,10 +33,7 @@
       linear-gradient(180deg,#fbf5e6,#f1e7d2);
     --piece-border:#d8c7a8; --piece-ink-red:#a43b30; --piece-ink-blue:#33577f;
     --piece-shadow:0 1px 2px rgba(80,55,25,.22), inset 0 1px 0 rgba(255,255,255,.58);
-    --back-bg:linear-gradient(180deg,#4a3d2e,#2a2118); --back-border:#6f5c45;
-    --back-red:linear-gradient(180deg,#5a2b24,#2c1713); --back-red-border:#7b3d32;
-    --back-blue:linear-gradient(180deg,#233b55,#132233); --back-blue-border:#3d5f80;
-    --back-mark:#e7dcc2;
+    --back-line:#e7dcc2; --back-red-edge:#a43b30; --back-blue-edge:#33577f;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
@@ -175,10 +169,14 @@
     font-family:"KaiTi","STKaiti","Noto Serif SC","SimSun",serif;letter-spacing:.03em;
   }
   .piece .hanzi b{font-weight:600}
-  .piece.back{background:var(--back-bg);border:1px solid var(--back-border)}
-  .piece.back.red-tint{background:var(--back-red);border-color:var(--back-red-border)}
-  .piece.back.blue-tint{background:var(--back-blue);border-color:var(--back-blue-border)}
-  .piece .back-mark{position:absolute;inset:9% 0;display:flex;align-items:center;justify-content:center;color:var(--back-mark);opacity:.78}
+  .piece.back{background-color:var(--piece-bg-color);background-image:var(--piece-bg-image);border-color:var(--piece-border)}
+  .piece.back.red-tint{border-color:var(--back-red-edge)}
+  .piece.back.blue-tint{border-color:var(--back-blue-edge)}
+  .piece .back-mark{
+    position:absolute;inset:9% 0;display:flex;align-items:center;justify-content:center;
+    color:var(--back-line);opacity:.94;
+    filter:drop-shadow(0 1px 0 rgba(255,255,255,.22)) drop-shadow(0 1px 1px rgba(0,0,0,.34));
+  }
   .piece .back-mark svg{display:block;height:100%;width:auto}
   .piece.revealed{box-shadow:0 0 0 2px var(--accent), 0 2px 6px var(--shade)}
   .cell.sel .piece{box-shadow:0 0 0 3px #ffd766, 0 0 20px rgba(255,215,102,.6)}

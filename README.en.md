@@ -65,7 +65,7 @@ Full guide — [docs/server.en.md](docs/server.en.md): systemd, nginx, HTTPS, Do
 | **Setups** | 16 options: 14 schemes plus "varied" and "like last time"; save your own and share codes |
 | **Hotseat** | step-by-step setup, opaque curtain, replay of the opponent's move after the hand-off |
 | **Online** | rooms by code and link, server-side validation, move timer, reconnect, resign, rematch, SQLite archive |
-| **Interface** | light theme (light bamboo, paper and wood) and dark theme (matte brass, green felt), A–E / 1–12 coordinates around the board, game review, animation speed, Russian, English and Chinese |
+| **Interface** | light theme (light bamboo, paper and wood) and dark theme (matte brass, green felt), A–E / 1–12 coordinates around the board, piece backs in the same material with an embossed shield, game review, animation speed, Russian, English and Chinese |
 | **Piece marks** | numbers, symbols or Chinese characters 司令 — independent of the interface language |
 | **Invitation** | link and QR code of the room — a friend opens it on a phone and takes blue |
 | **Offline** | one file, no installation; over http(s) it is a PWA with manifest and cache |
@@ -130,7 +130,7 @@ node tests/mobile.test.mjs       # 100 checks: board fits at 6 resolutions, touc
 node tests/pwa.test.mjs          # 46 checks: network-first, update banner, offline reload, empty HTML recovery
 node tests/i18n.test.mjs         # 37 checks: Russian and English UI and game modes
 node tests/online-ui.test.mjs    # 118 checks: QR, languages, coordinates, mobile layout and accessibility
-node tests/theme.test.mjs        # 24 checks: coordinate frame, theme materials, numerals with the thin line
+node tests/theme.test.mjs        # 34 checks: coordinate frame, B5 backs, theme materials, numerals with the thin line
 node tests/zh.test.mjs           # 36 checks: Chinese UI, game modes, three notations, mobile layout
 node tests/ai-worker.test.mjs    # 20 checks: AI in a Web Worker, stale tasks cancelled
 node tests/save.test.mjs         # 32 checks: saving the game, its mode and flag reveal
