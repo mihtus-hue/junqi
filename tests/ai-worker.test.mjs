@@ -39,6 +39,7 @@ try {
     return true;
   })()`);
   ok(await waitFor(`window.__junqi.S.phase === 'play'`, 8000), 'партия началась');
+  ok(await evaluate(`document.getElementById('level').disabled`), 'уровень нельзя менять во время партии');
 
   const moved = await evaluate(`(async () => {
     const cells = [...document.querySelectorAll('.cell')];

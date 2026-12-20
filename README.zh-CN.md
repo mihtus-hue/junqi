@@ -69,7 +69,7 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 | **隐藏信息** | 对手棋子为盾牌；「暗棋（阵亡亮子）」会揭示阵亡棋子与触发的地雷，「暗棋」则不揭示；`≥N` 标记记录战斗推断 |
 | **游戏模式** | 明棋、暗棋（阵亡亮子）（会揭示损失）与暗棋（默认：交战后也不公开身份） |
 | **司令阵亡** | 公开该方军旗：对手看到大本营和军旗本身；双方司令同时阵亡则两面军旗都公开 |
-| **电脑** | 四档难度（最多 8 个半步），诚实搜索（不偷看），在 Web Worker 中计算 |
+| **电脑** | 四档难度（最多 6 个半步外加 quiescence），诚实搜索（不偷看），在 Web Worker 中计算 |
 | **提示** | AI 只根据公开局面给出走法建议，不泄露对手棋子身份 |
 | **续玩** | 未完成的对局会保存，刷新后自动恢复 |
 | **更新** | PWA 发现新版本会提示更新，不丢失当前对局 |
@@ -127,10 +127,10 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 
 | 难度 | 说明 | 每步时间 |
 |---|---|---|
-| 新手 | 深度 1，一个局面，会故意犯错 | 最多 60 毫秒 |
-| 中级 | 深度 2，三个局面，quiescence | 最多 120 毫秒 |
-| 高级 | 最多 5 个半步，六个局面，考虑风险 | 最多 250 毫秒 |
-| 专家 | 最多 8 个半步，六个局面，更长预算与更深 quiescence | 最多 600 毫秒 |
+| 新手 | 深度 1，一个局面，30% 故意犯错 | 最多 60 毫秒 |
+| 中级 | 深度 2，三个局面，quiescence 1，12% 失误 | 最多 120 毫秒 |
+| 高级 | 最多 3 个半步，三个局面，quiescence 1，考虑风险，3% 失误 | 最多 350 毫秒 |
+| 专家 | 最多 6 个半步，四个局面，quiescence 1，更长预算，无故意失误 | 最多 600 毫秒 |
 
 搜索在 Web Worker 中运行，专家难度也不会卡住界面。棋力用与 3.6.0 版本的自动对局衡量
 （`tests/bench/match.mjs`）。方法与结果详见 [docs/ai.md](docs/ai.md)（俄文）。
@@ -201,7 +201,7 @@ node tests/mobile.test.mjs       # 100 项：6 种分辨率下棋盘完整显示
 node tests/pwa.test.mjs          # 46 项：network-first、更新提示、离线刷新、空 HTML 与恢复
 node tests/i18n.test.mjs         # 37 项：俄语与英语界面及游戏模式
 node tests/zh.test.mjs           # 36 项：简体中文、游戏模式、三种棋子显示、手机适配
-node tests/ai-worker.test.mjs    # 20 项：Web Worker 中的电脑，取消过期任务
+node tests/ai-worker.test.mjs    # 21 项：Web Worker 中的电脑、难度锁定、取消过期任务
 node tests/save.test.mjs         # 32 项：对局、模式与军旗公开的保存与恢复
 node tests/flag.test.mjs         # 15 项：司令阵亡后界面公开军旗
 node tests/hint.test.mjs         # 20 项：不泄露对手棋子身份的提示

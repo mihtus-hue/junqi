@@ -64,10 +64,10 @@ export const AI = (QI) => {
 
   // 4 уровня: не только глубина, но и бюджет, выборки и отношение к риску
   const LEVELS = {
-    easy:   { maxDepth: 1, samples: 1,  noise: 70, budgetMs: 60,  q: 0, risk: 0,    info: 0,  openPlies: 2, openMargin: 40 },
-    medium: { maxDepth: 2, samples: 3,  noise: 12, budgetMs: 120, q: 2, risk: 0,    info: 4,  openPlies: 3, openMargin: 25 },
-    hard:   { maxDepth: 5, samples: 6,  noise: 0,  budgetMs: 250, q: 3, risk: 0.25, info: 8,  openPlies: 4, openMargin: 15 },
-    expert: { maxDepth: 8, samples: 6,  noise: 0,  budgetMs: 600, q: 4, risk: 0.25, info: 10, openPlies: 5, openMargin: 10 },
+    easy:   { maxDepth: 1, samples: 1, blunder: 0.30, budgetMs: 60,  q: 0, risk: 0,    info: 0,  openPlies: 2, openMargin: 40 },
+    medium: { maxDepth: 2, samples: 3, blunder: 0.12, budgetMs: 120, q: 1, risk: 0,    info: 4,  openPlies: 3, openMargin: 25 },
+    hard:   { maxDepth: 3, samples: 3, blunder: 0.03, budgetMs: 350, q: 1, risk: 0.25, info: 8,  openPlies: 4, openMargin: 15 },
+    expert: { maxDepth: 6, samples: 4, blunder: 0,    budgetMs: 600, q: 1, risk: 0.25, info: 10, openPlies: 5, openMargin: 10 },
   };
 
   /* ---------- Zobrist ---------- */
@@ -714,7 +714,9 @@ export const AI = (QI) => {
       // больше выборок уменьшает разброс, не теряя достигнутую глубину
       if (results.size && roundsDone > 0) {
         while (now() < deadline - 6) {
-          const st = makeState(cfg, Math.min(deadline, now() + 30), flags);
+          // Дополнительный расклад не должен обрывать весь добор из-за
+          // фиксированного короткого среза: используем остаток бюджета.
+          const st = makeState(cfg, deadline, flags);
           const b = belief.sample();
           const r = rootDepth(b, side, roundsDone, st);
           if (!r || st.timeout) break;
@@ -725,6 +727,11 @@ export const AI = (QI) => {
     }
 
     lastRun = {
+      level,
+      maxDepth: cfg.maxDepth,
+      q: cfg.q,
+      budgetMs: budget,
+      blunder: cfg.blunder,
       rounds: roundsDone,
       samples: samplesUsed,
       exact: belief.exact,
@@ -765,12 +772,11 @@ export const AI = (QI) => {
       if (pool.length > 1) chosen = pool[Math.floor(rng() * pool.length)];
     }
 
-    if (cfg.noise) {
-      // новичок иногда выбирает не лучший ход: сглаживание для человека
-      const noise = (rng() - 0.5) * cfg.noise;
-      if (noise < -cfg.noise * 0.25 && candidates.length > 2) {
-        chosen = candidates[1 + Math.floor(rng() * Math.min(3, candidates.length - 1))];
-      }
+    if (cfg.blunder && candidates.length > 1 && rng() < cfg.blunder) {
+      // Намеренная ошибка слабого уровня: выбираем один из ближайших
+      // альтернативных ходов, но не лучший.
+      const pool = candidates.slice(1, 1 + Math.min(3, candidates.length - 1));
+      chosen = pool[Math.floor(rng() * pool.length)];
     }
 
     return { from: chosen.from, to: chosen.to };

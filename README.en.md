@@ -58,7 +58,7 @@ Full guide — [docs/server.en.md](docs/server.en.md): systemd, nginx, HTTPS, Do
 | **Hidden information** | enemy pieces are shields; Semi-open reveals dead pieces and triggered mines, Closed reveals nothing; `≥N` badges as battle memory |
 | **Game mode** | Open, Semi-open (losses revealed) and Closed (default: ranks stay hidden even after clashes) |
 | **Commander loss** | reveals that side's flag: the opponent sees the HQ and the flag itself; mutual commander deaths reveal both |
-| **Computer** | four levels (up to 8 plies), honest search without peeking, runs in a Web Worker |
+| **Computer** | four levels (up to 6 plies plus quiescence), honest search without peeking, runs in a Web Worker |
 | **Hint** | a suggested move from the AI using only your public view — no hidden pieces revealed |
 | **Resume** | an unfinished game is saved and restored after a reload |
 | **Updates** | the PWA notices a new version and offers to update without losing the game |
@@ -91,10 +91,10 @@ chosen with a risk adjustment (CVaR), not only by the mean.
 
 | Level | What it does | Time per move |
 |---|---|---|
-| beginner | depth 1, one world, deliberate mistakes | up to 60 ms |
-| medium | depth 2, three worlds, quiescence | up to 120 ms |
-| hard | up to 5 plies, six worlds, risk-aware | up to 250 ms |
-| expert | up to 8 plies, six worlds, larger budget and deeper quiescence | up to 600 ms |
+| beginner | depth 1, one world, 30% deliberate mistakes | up to 60 ms |
+| medium | depth 2, three worlds, quiescence 1, 12% mistakes | up to 120 ms |
+| hard | up to 3 plies, three worlds, quiescence 1, risk-aware, 3% mistakes | up to 350 ms |
+| expert | up to 6 plies, four worlds, quiescence 1, larger budget, no deliberate mistakes | up to 600 ms |
 
 The search runs in a Web Worker, so the interface stays responsive even on expert. Strength is
 measured by matches against the frozen 3.6.0 version (`tests/bench/match.mjs`); results are in
@@ -133,7 +133,7 @@ node tests/online-ui.test.mjs    # 118 checks: QR, languages, coordinates, mobil
 node tests/theme.test.mjs        # 34 checks: coordinate frame, B5 backs, theme materials, numerals with the thin line
 node tests/trail.test.mjs        # 10 checks: last-move trail and clearing on undo
 node tests/zh.test.mjs           # 36 checks: Chinese UI, game modes, three notations, mobile layout
-node tests/ai-worker.test.mjs    # 20 checks: AI in a Web Worker, stale tasks cancelled
+node tests/ai-worker.test.mjs    # 21 checks: AI in a Web Worker, level locked, stale tasks cancelled
 node tests/save.test.mjs         # 32 checks: saving the game, its mode and flag reveal
 node tests/flag.test.mjs         # 15 checks: commander death reveals the flag in the UI
 node tests/hint.test.mjs         # 20 checks: hints without revealing hidden pieces

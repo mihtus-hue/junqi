@@ -165,6 +165,9 @@ const mineBoard = [
   check(cfg('easy').maxDepth <= cfg('medium').maxDepth
     && cfg('medium').maxDepth < cfg('hard').maxDepth
     && cfg('hard').maxDepth < cfg('expert').maxDepth, 'глубина растёт от новичка к эксперту');
+  check(cfg('easy').blunder > cfg('medium').blunder
+    && cfg('medium').blunder > cfg('hard').blunder
+    && cfg('hard').blunder > cfg('expert').blunder, 'частота намеренных ошибок падает от новичка к эксперту');
 }
 
 /* 11. История движения: ходившая фигура не может быть миной или флагом */
@@ -248,7 +251,7 @@ const mineBoard = [
   const st = state(mineBoard);
   const view = viewOf(st, 'red', false);
   // фиксированная глубина и один расклад: результат не зависит от скорости машины
-  const cfg = { maxDepth: 2, samples: 1, q: 0, budgetMs: 5000, noise: 0 };
+  const cfg = { maxDepth: 2, samples: 1, q: 0, budgetMs: 5000, blunder: 0 };
   const m1 = ai.chooseMove({ view, side: 'red', level: 'medium', rng: seed(4242), cfg });
   const m2 = ai.chooseMove({ view, side: 'red', level: 'medium', rng: seed(4242), cfg });
   check(m1.from === m2.from && m1.to === m2.to, 'одинаковый сид даёт одинаковый ход');
