@@ -35,7 +35,7 @@ for (let i = 0; i < 100 && !up; i++) {
 }
 ok(up, 'сервер поднялся');
 
-const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/?lang=ru` });
+const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/app.html?lang=ru` });
 try {
   const { evaluate, waitFor, sleep } = page;
   ok(await waitFor(`!!document.getElementById('lobby')`, 8000), 'лобби открылось');

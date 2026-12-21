@@ -61,7 +61,7 @@ const makeMove = `(() => {
   return { from: null };
 })()`;
 
-const page1 = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/?lang=ru` });
+const page1 = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${port}/app.html?lang=ru` });
 let page2 = null;
 try {
   await page1.evaluate(`(() => {

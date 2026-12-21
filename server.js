@@ -21,17 +21,31 @@ const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 // Версия протокола — растёт при несовместимых изменениях формата сообщений.
 const PROTOCOL = 3;
-const VERSION = '4.4.0';
+const VERSION = '4.5.0';
 
 const STATIC = {
-  '/': ['app.html', 'text/html; charset=utf-8'],
-  '/index.html': ['app.html', 'text/html; charset=utf-8'],
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/app.html': ['app.html', 'text/html; charset=utf-8'],
+  '/junqi.html': ['junqi.html', 'text/html; charset=utf-8'],
+  '/hub.css': ['hub.css', 'text/css; charset=utf-8'],
+  '/hub.js': ['hub.js', 'text/javascript; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/engine.js': ['engine.js', 'text/javascript; charset=utf-8'],
   '/glyphs.js': ['glyphs.js', 'text/javascript; charset=utf-8'],
   '/i18n.js': ['i18n.js', 'text/javascript; charset=utf-8'],
   '/qr.js': ['qr.js', 'text/javascript; charset=utf-8'],
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
+  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
+  '/icons/icon-192.png': ['icons/icon-192.png', 'image/png'],
+  '/icons/icon-512.png': ['icons/icon-512.png', 'image/png'],
+  '/icons/maskable-512.png': ['icons/maskable-512.png', 'image/png'],
+  '/icons/apple-touch-icon.png': ['icons/apple-touch-icon.png', 'image/png'],
+  '/preview.png': ['preview.png', 'image/png'],
+  '/preview-light.png': ['preview-light.png', 'image/png'],
+  '/hub-board-bamboo.png': ['hub-board-bamboo.png', 'image/png'],
+  '/hub-board-brass.png': ['hub-board-brass.png', 'image/png'],
 };
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -662,6 +676,11 @@ export function createApp(opts = {}) {
     'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
       + "script-src 'self'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   };
+  // Одиночная игра — автономный файл со встроенным скриптом и ИИ в Blob-Worker.
+  // Она доверенная и статическая, поэтому только для неё ослабляем script-src/worker-src.
+  const SOLO_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+    + "script-src 'self' 'unsafe-inline' blob:; connect-src 'self' ws: wss:; worker-src blob:; "
+    + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
   // Сжатая и несжатая версии статики кешируются по имени+mtime.
   const fileCache = new Map();
@@ -683,12 +702,15 @@ export function createApp(opts = {}) {
   }
 
   // HSTS только когда соединение действительно https (напрямую или через доверенный прокси)
-  function httpHeaders(req) {
+  function httpHeaders(req, pathname) {
     const https = Boolean(req.socket && req.socket.encrypted)
       || (trustProxy && String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https');
-    return https
-      ? { ...SECURITY_HEADERS, 'strict-transport-security': 'max-age=31536000' }
+    const base = pathname === '/junqi.html'
+      ? { ...SECURITY_HEADERS, 'content-security-policy': SOLO_CSP }
       : SECURITY_HEADERS;
+    return https
+      ? { ...base, 'strict-transport-security': 'max-age=31536000' }
+      : base;
   }
 
   const server = http.createServer((req, res) => {
@@ -714,7 +736,7 @@ export function createApp(opts = {}) {
       res.end('400');
       return;
     }
-    const SEC = httpHeaders(req);
+    const SEC = httpHeaders(req, url.pathname);
     const sendJson = (status, body) => {
       res.writeHead(status, {
         'content-type': 'application/json; charset=utf-8',
@@ -766,7 +788,12 @@ export function createApp(opts = {}) {
       return sendJson(200, game);
     }
 
-    const entry = STATIC[url.pathname];
+    // Старые ссылки-приглашения /?room=… сразу открывают сетевой клиент.
+    const roomEntry = url.searchParams.has('room')
+      && (url.pathname === '/' || url.pathname === '/index.html')
+      ? STATIC['/app.html']
+      : null;
+    const entry = roomEntry || STATIC[url.pathname];
     if (!entry) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', ...SEC });
       res.end('404');

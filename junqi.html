@@ -5450,6 +5450,11 @@ const AI = (QI) => {
   /* ---------- старт ---------- */
   window.I18N.initLang();
   updateLangSelect();
+  // Ссылки с главной страницы могут сразу выбрать режим: ?mode=ai или ?mode=duo.
+  try {
+    const preset = new URLSearchParams(location.search).get('mode');
+    if (preset === 'ai' || preset === 'duo') el.mode.value = preset;
+  } catch { /* старый браузер или file:// без URLSearchParams */ }
   drawLines();
   renderCoords();
   setUnit();

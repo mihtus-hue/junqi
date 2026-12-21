@@ -7,6 +7,9 @@ WORKDIR /app
 
 # npm install не нужен: зависимостей нет, копируем только файлы, которые раздаёт сервер.
 COPY package.json server.js store.js engine.js app.html app.js glyphs.js i18n.js qr.js styles.css ./
+COPY index.html junqi.html hub.css hub.js manifest.webmanifest sw.js ./
+COPY hub-board-bamboo.png hub-board-brass.png preview.png preview-light.png ./
+COPY icons ./icons/
 
 # база партий живёт в томе, чтобы пережить пересоздание контейнера
 RUN mkdir -p /data && chown node:node /data

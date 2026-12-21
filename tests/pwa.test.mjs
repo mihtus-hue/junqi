@@ -48,7 +48,8 @@ ok(/display-mode:standalone/.test(html), 'учтён полноэкранный 
 
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ok(!/http-equiv="refresh"/.test(indexHtml), 'нет meta-refresh, теряющего ?lang=');
-ok(/location\.search/.test(indexHtml) && /junqi\.html/.test(indexHtml), 'редирект сохраняет параметры языка');
+ok(/junqi\.html/.test(indexHtml) && /app\.html/.test(indexHtml), 'главная ведёт в одиночную и сетевую игру');
+ok(/id="collection"/.test(indexHtml) && /game-slot/.test(indexHtml), 'на главной есть полка для будущих игр');
 
 /* 2. настоящий http-сервер и браузер */
 const MIME = {

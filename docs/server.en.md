@@ -98,7 +98,7 @@ players receive a "server is restarting" notice, so games are not dropped silent
 
 ## 7. Post-install checklist
 
-1. Open the site by domain — the lobby page should load.
+1. Open the site by domain — the home page should load; click “Online game”.
 2. Create a room and copy the `?room=…` link.
 3. Open the link on a phone: you take blue and the game starts.
 4. Make a couple of moves, reload the page — you return to the same game.

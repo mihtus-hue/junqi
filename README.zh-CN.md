@@ -28,12 +28,16 @@
 - **双人同屏**——同一文件：分步布阵、交接设备时的不透明遮挡、对手走棋回放。
 - **联网**——`server.js`（Node.js，零依赖）：房间号与链接、服务器仲裁、断线重连、走棋计时、再来一局、SQLite 存档。
 
+网站主页是「桌游馆」大厅（`index.html`）：军棋卡片提供单机、联网与双人同屏入口，
+下方还留有放置后续桌游的架子。
+
 ## 快速开始
 
 ### 免安装对局
 
 下载 [junqi.html](../../releases/latest)，双击打开即可离线游玩；也可以
-[直接在浏览器中对局](https://mihtus-hue.github.io/junqi/?lang=zh-CN)（GitHub Pages）。
+直接在浏览器中[从桌游馆主页进入对局](https://mihtus-hue.github.io/junqi/?lang=zh-CN)（GitHub Pages）。
+单机与双人同屏在那里即可游玩；联网对局需要运行 `server.js`。
 
 ### 启动服务器
 
@@ -99,6 +103,10 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 
 ## 截图
 
+「桌游馆」主页：
+
+<img src="preview-hub.png" width="760" alt="主页：军棋卡片、单机与联网按钮，以及留给后续桌游的架子">
+
 | 深色主题 | 浅色主题 | 联网对局 |
 |---|---|---|
 | ![深色主题](preview.png) | ![浅色主题](preview-light.png) | ![联网对局](preview-online.png) |
@@ -153,7 +161,8 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 node server.js
 ```
 
-1. 打开 `http://localhost:8080`，输入名字，点击**「创建房间」**。
+1. 打开 `http://localhost:8080`，点击**「联网对局」**（或直接打开 `http://localhost:8080/app.html`），
+   输入名字，点击**「创建房间」**。
 2. 复制形如 `http://.../?room=AB12CD` 的链接，或直接展示**二维码**——朋友用手机打开即执蓝方。
 
 服务器是仲裁者：真实状态只存在于服务器，浏览器只发送走棋意图。发给客户端的消息中
@@ -197,12 +206,14 @@ node server.js
 node tests/run-all.mjs           # 无头套件：构建、规则、AI、属性、QR、服务器、存储
 node tests/solo.test.mjs         # 88 项：单机与同屏（真实浏览器）
 node tests/browser.test.mjs      # 20 项：联网对局（真实浏览器）
+node tests/hub.test.mjs          # 43 项：主页与 /、/app.html、/junqi.html 路由
+node tests/hub.browser.test.mjs  # 38 项：语言、主题、链接、按链接选模式、手机布局
 node tests/online-ui.test.mjs    # 118 项：二维码、语言、坐标、手机布局与可访问性
 node tests/orientation.test.mjs  # 40 项：蓝方棋盘旋转、点击、坐标与保存
 node tests/theme.test.mjs        # 34 项：坐标框、B5 背面、主题材质、带细线的数字
 node tests/trail.test.mjs        # 10 项：最后一步路径与悔棋清除
 node tests/mobile.test.mjs       # 100 项：6 种分辨率下棋盘完整显示、触摸、棋子显示
-node tests/pwa.test.mjs          # 46 项：network-first、更新提示、离线刷新、空 HTML 与恢复
+node tests/pwa.test.mjs          # 47 项：network-first、更新提示、离线刷新、空 HTML 与恢复
 node tests/i18n.test.mjs         # 37 项：俄语与英语界面及游戏模式
 node tests/zh.test.mjs           # 36 项：简体中文、游戏模式、三种棋子显示、手机适配
 node tests/ai-worker.test.mjs    # 21 项：Web Worker 中的电脑、难度锁定、取消过期任务
@@ -213,7 +224,7 @@ node tests/a11y.test.mjs         # 18 项：角色、标签、键盘
 node tests/security.test.mjs     # 38 项：服务器限流、Origin、HSTS
 ```
 
-CI 在每次推送和 PR 时运行无头套件；徽章在页面顶部。
+CI 在每次推送和 PR 时运行无头套件与浏览器套件；徽章在页面顶部。
 
 ## 文件
 
@@ -228,6 +239,9 @@ CI 在每次推送和 PR 时运行无头套件；徽章在页面顶部。
 | [store.js](store.js) | SQLite 存档：进行中房间与历史 |
 | [app.html](app.html)、[app.js](app.js) | 联网客户端：大厅、棋盘、暗牌、记录、再来一局、二维码 |
 | [qr.js](qr.js) | 轻量二维码生成器（邀请链接） |
+| [index.html](index.html) | 「桌游馆」主页：军棋的各模式入口与后续游戏展位 |
+| [hub.css](hub.css)、[hub.js](hub.js) | 主页样式、主题、语言与跳转 |
+| [hub-board-bamboo.png](hub-board-bamboo.png)、[hub-board-brass.png](hub-board-brass.png) | 深色与浅色主题的棋盘封面 |
 | [docs/](docs/) | 服务器安装、AI 原理、规则（俄文） |
 | [deploy/](deploy/)、[Dockerfile](Dockerfile) | systemd 单元、nginx 配置、容器 |
 

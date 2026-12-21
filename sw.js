@@ -8,15 +8,21 @@
 //  - новая версия не активируется сама, кроме случая, когда в кэше уже лежит пустой HTML
 //    (такой пользователь иначе не увидит ни игру, ни баннер обновления).
 
-const VERSION = '4.4.0'; // подставляется build.mjs из package.json
+const VERSION = '4.5.0'; // подставляется build.mjs из package.json
 const CACHE = 'junqi-v' + VERSION;
 const SHELL = './junqi.html';
 const MIN_HTML = 200;
 const ASSETS = [
   './',
+  './index.html',
   SHELL,
+  './hub.css',
+  './hub.js',
   './styles.css',
+  './i18n.js',
   './manifest.webmanifest',
+  './hub-board-bamboo.png',
+  './hub-board-brass.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
@@ -36,11 +42,22 @@ async function htmlOk(res) {
   }
 }
 
-async function putShell(res) {
+async function putHtml(key, res) {
   try {
     const cache = await caches.open(CACHE);
-    await cache.put(SHELL, res.clone());
+    await cache.put(key, res.clone());
   } catch { /* квота или приватный режим */ }
+}
+
+async function putShell(res) {
+  return putHtml(SHELL, res);
+}
+
+// Главная тоже полноценная HTML-страница, но она не должна затирать игру.
+function pageKey(pathname) {
+  if (/\/index\.html$/.test(pathname)) return './index.html';
+  if (/\/$/.test(pathname)) return './';
+  return null;
 }
 
 // Ищем пустой HTML в любом кэше — след прошлой версии service worker.
@@ -99,9 +116,18 @@ async function navigationResponse(req) {
   } catch { /* сети нет */ }
 
   if (network && await htmlOk(network)) {
-    putShell(network);
+    const pathname = new URL(req.url).pathname;
+    if (/\/junqi\.html$/.test(pathname)) putShell(network);
+    else {
+      const key = pageKey(pathname);
+      if (key) putHtml(key, network);
+    }
     return network;
   }
+
+  // Сначала отдаём сохранённую копию именно этой страницы: главная — не игра.
+  const own = await caches.match(req, { ignoreSearch: true });
+  if (own && await htmlOk(own)) return own;
 
   const cached = await caches.match(SHELL, { ignoreSearch: true });
   if (cached && await htmlOk(cached)) return cached;

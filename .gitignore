@@ -5,6 +5,8 @@ node_modules/
 
 # служебные файлы браузера и тестов
 .edge-tmp/
+.tmp/
+mockups/
 check.html
 *-check.png
 *.log
