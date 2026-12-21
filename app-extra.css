@@ -13,6 +13,9 @@
 }
 .lobby-card h2{margin:0;font-size:20px;font-weight:650}
 .lobby-card p.note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
+.lobby-home{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;color:var(--muted);font:600 13px/1.2 Georgia,serif;letter-spacing:.02em;text-decoration:none}
+.lobby-home:hover{color:var(--text)}
+.lobby-home img{display:block;width:28px;height:28px}
 .field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);letter-spacing:.03em}
 .field input{
   background:#0f1a15;border:1px solid var(--line);border-radius:9px;padding:9px 11px;
@@ -98,6 +101,15 @@
   transition:opacity .2s;pointer-events:none;max-width:90vw;
 }
 .toast.show{opacity:1}
+
+[data-theme="light"] .lobby{background:radial-gradient(900px 520px at 50% -5%, #f8f0e1 0%, #e7dcc7 65%) fixed}
+[data-theme="light"] .field input,
+[data-theme="light"] .link-row input,
+[data-theme="light"] .notation-select,
+[data-theme="light"] .lang-select{background:var(--panel)}
+[data-theme="light"] .overlay{background:rgba(48,41,31,.36)}
+[data-theme="light"] .timer{background:rgba(48,41,31,.12)}
+[data-theme="light"] .toast{background:var(--panel);box-shadow:0 12px 40px rgba(64,48,25,.18)}
 
 /* ---------- телефоны и планшеты ---------- */
 @media (max-width:860px) and (orientation:portrait){

@@ -42,14 +42,15 @@ const S = {
 
 const HUB_ORIGIN = 'https://funboard.site/';
 function updateBrandHome() {
-  const a = document.getElementById('brand-home');
-  if (!a) return;
   const url = new URL(HUB_ORIGIN);
   const current = getLang();
   url.searchParams.set('lang', current === 'zh' ? 'zh-CN' : current);
   url.searchParams.set('theme', S.theme);
-  a.href = url.href;
-  a.setAttribute('aria-label', current === 'zh' ? '桌游馆' : current === 'en' ? 'Game Shelf' : 'Игротека');
+  const label = current === 'zh' ? '桌游馆' : current === 'en' ? 'Game Shelf' : 'Игротека';
+  for (const a of document.querySelectorAll('#brand-home, #brand-home-lobby')) {
+    a.href = url.href;
+    a.setAttribute('aria-label', label);
+  }
 }
 function applyTheme(theme) {
   if (theme !== 'light' && theme !== 'dark') return;
