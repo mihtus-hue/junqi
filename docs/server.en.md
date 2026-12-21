@@ -109,8 +109,7 @@ players receive a "server is restarting" notice, so games are not dropped silent
 | Variable | Default | What it does |
 |---|---|---|
 | `PORT` | `8080` | HTTP/WebSocket port |
-| `MOVE_MS` | `60000` | move time limit |
-| `GRACE_MS` | `60000` | how long to wait for a disconnected player |
+| `ROOM_TTL_MS` | `604800000` | room lifetime since its last activity (7 days) |
 | `DB_FILE` | `junqi.db` | SQLite file; `:memory:` disables disk storage |
 | `TRUST_PROXY` | — | `1` — trust `X-Forwarded-For`/`X-Forwarded-Proto` (required behind nginx) |
 | `ALLOWED_ORIGINS` | — | comma-separated extra origins allowed for WebSocket (same host is always allowed) |

@@ -470,6 +470,11 @@
 .lobby-home{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;color:var(--muted);font:600 13px/1.2 Georgia,serif;letter-spacing:.02em;text-decoration:none}
 .lobby-home:hover{color:var(--text)}
 .lobby-home img{display:block;width:28px;height:28px}
+.resume-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid rgba(201,162,39,.35);border-radius:11px;background:rgba(201,162,39,.08);font-size:12.5px;line-height:1.35}
+.resume-card[hidden]{display:none}
+.resume-card strong{display:block;font-size:13px}
+.resume-card #resumeCode{color:var(--muted);font-size:11.5px;letter-spacing:.08em}
+.resume-card button{flex:none;padding:7px 10px;font-size:12px}
 .field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);letter-spacing:.03em}
 .field input{
   background:#0f1a15;border:1px solid var(--line);border-radius:9px;padding:9px 11px;
@@ -495,9 +500,6 @@
 .pill::before{content:'';width:7px;height:7px;border-radius:50%;background:#8b98a8}
 .pill.online::before{background:#67c587;box-shadow:0 0 7px rgba(103,197,135,.8)}
 .pill.offline::before{background:#e0573f;box-shadow:0 0 7px rgba(224,87,63,.8)}
-.timer{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:9px}
-.timer > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#67c587,#c4ad84);transition:width .3s linear}
-.timer.low > i{background:linear-gradient(90deg,#e0a13f,#e0573f)}
 
 /* Ориентация доски в сетевой игре. */
 .board-view{
@@ -564,7 +566,6 @@
 [data-theme="light"] .notation-select,
 [data-theme="light"] .lang-select{background:var(--panel)}
 [data-theme="light"] .overlay{background:rgba(48,41,31,.36)}
-[data-theme="light"] .timer{background:rgba(48,41,31,.12)}
 [data-theme="light"] .toast{background:var(--panel);box-shadow:0 12px 40px rgba(64,48,25,.18)}
 
 /* ---------- телефоны и планшеты ---------- */
@@ -577,7 +578,6 @@
   .status-card{gap:4px}
   .pills{gap:4px;margin-top:0}
   .pill{font-size:11px;padding:2px 8px}
-  .timer{margin-top:6px}
   .controls{gap:6px}
   .controls .link-row{gap:6px}
   .link-row input{min-width:0}
@@ -596,7 +596,6 @@
   .status-card{gap:4px}
   .pills{gap:4px;margin-top:0}
   .pill{font-size:11px;padding:2px 8px}
-  .timer{margin-top:6px}
   .panel .log{max-height:96px}
   .lobby{padding:12px}
   .lobby-card{padding:16px;gap:11px}

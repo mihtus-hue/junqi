@@ -1,4 +1,5 @@
-// Интеграционные тесты сетевого сервера: комнаты, скрытые фигуры, ходы, реконнект, таймер.
+// Интеграционные тесты сетевого сервера: комнаты, скрытые фигуры, ходы, реконнект
+// и неторопливое ожидание без таймеров.
 // Запуск:  node tests/server.test.mjs
 
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
 
-const app = createApp({ moveMs: 5000, graceMs: 1200, roomTtlMs: 60000 });
+const app = createApp({ roomTtlMs: 60000, sweepMs: 20 });
 const addr = await app.listen(0, '127.0.0.1');
 const WS_URL = `ws://127.0.0.1:${addr.port}/ws`;
 
@@ -145,7 +146,6 @@ function stage(pieces, turn = 'red') {
   room.reason = null;
   room.seq = seq;
   room.lastMove = null;
-  if (room.moveTimer) { clearTimeout(room.moveTimer); room.moveTimer = null; }
   return seq;
 }
 
@@ -244,16 +244,26 @@ function stage(pieces, turn = 'red') {
   const redSeesBack = await red.next(m => isSnap(m) && m.opponent && m.opponent.connected === true);
   ok(!!redSeesBack, 'соперник видит возвращение');
 
-  /* ---------- невозврат: победа по неявке ---------- */
+  /* ---------- отсутствие не наказывается ---------- */
   blue2.close();
-  const abandon = await red.next(m => isSnap(m) && m.status === 'over', 4000);
-  eq(abandon.reason, 'abandon', 'победа по неявке');
-  eq(abandon.winner, abandon.you, 'победил тот, кто остался');
+  const offline = await red.next(m => isSnap(m) && m.opponent && m.opponent.connected === false);
+  eq(offline.status, 'playing', 'после отключения партия продолжается');
+  await sleep(1400);
+  eq(app.rooms.get(code).status, 'playing', 'после старого grace-времени всё ещё ждём');
+  eq(app.rooms.get(code).seq, seqBefore, 'за игрока не сделано случайных ходов');
+
+  const blue3 = await connectClient();
+  blue3.send({ t: 'join', code, token: blueRoom.token, name: 'Борис' });
+  await blue3.next(isRoom);
+  const afterReturn = await blue3.next(isSnap);
+  eq(afterReturn.seq, seqBefore, 'ожидание сохранило партию');
+  await red.next(m => isSnap(m) && m.opponent && m.opponent.connected === true);
+  blue3.close();
 }
 
-/* ---------- таймер хода ---------- */
+/* ---------- таймера хода нет ---------- */
 {
-  const timerApp = createApp({ moveMs: 250, graceMs: 1200 });
+  const timerApp = createApp({ roomTtlMs: 60000, sweepMs: 20 });
   const timerAddr = await timerApp.listen(0, '127.0.0.1');
   const timerUrl = `ws://127.0.0.1:${timerAddr.port}/ws`;
 
@@ -264,12 +274,58 @@ function stage(pieces, turn = 'red') {
   b2.send({ t: 'join', code: room2.code, name: 'Таймер-2' });
   const s0 = await r2.next(m => isSnap(m) && m.status === 'playing');
   eq(s0.seq, 0, 'партия начинается с нулевого хода');
-  ok(s0.deadline > Date.now(), 'дедлайн хода выставлен');
-  const s1 = await r2.next(m => isSnap(m) && m.seq >= 1, 4000);
-  ok(s1.log.some(e => e.text.includes('время вышло')), 'по таймеру сделан случайный ход');
+  ok(!('deadline' in s0), 'снимок не содержит дедлайна хода');
+  ok(!('moveMs' in s0), 'снимок не содержит длительности хода');
+  await sleep(600);
+  eq(timerApp.rooms.get(room2.code).seq, 0, 'за паузу не сделан случайный ход');
   r2.close();
   b2.close();
   await timerApp.close();
+}
+
+/* ---------- выход в лобби сохраняет место ---------- */
+{
+  const leaveApp = createApp({ roomTtlMs: 60000, sweepMs: 20 });
+  const leaveAddr = await leaveApp.listen(0, '127.0.0.1');
+  const leaveUrl = `ws://127.0.0.1:${leaveAddr.port}/ws`;
+  const r3 = await connectClient(leaveUrl);
+  r3.send({ t: 'create', name: 'Лобби-1' });
+  const room3 = await r3.next(isRoom);
+  const b3 = await connectClient(leaveUrl);
+  b3.send({ t: 'join', code: room3.code, name: 'Лобби-2' });
+  await r3.next(m => isSnap(m) && m.status === 'playing');
+  r3.send({ t: 'leave' });
+  const gone = await b3.next(m => isSnap(m) && m.opponent && m.opponent.connected === false);
+  eq(gone.status, 'playing', 'выход в лобби не считается сдачей');
+  const kept = leaveApp.rooms.get(room3.code);
+  ok(!!kept.players.red && !!kept.players.blue, 'оба места в комнате сохранены');
+  const r4 = await connectClient(leaveUrl);
+  r4.send({ t: 'join', code: room3.code, token: room3.token, name: 'Лобби-1' });
+  const returned = await r4.next(isSnap);
+  eq(returned.status, 'playing', 'в комнату можно вернуться по токену');
+  r4.close();
+  b3.close();
+  await leaveApp.close();
+}
+
+/* ---------- TTL: комната истекает без победителя ---------- */
+{
+  const expApp = createApp({ roomTtlMs: 60000, sweepMs: 20 });
+  const expAddr = await expApp.listen(0, '127.0.0.1');
+  const expUrl = `ws://127.0.0.1:${expAddr.port}/ws`;
+  const r5 = await connectClient(expUrl);
+  r5.send({ t: 'create', name: 'Срок-1' });
+  const room5 = await r5.next(isRoom);
+  const b5 = await connectClient(expUrl);
+  b5.send({ t: 'join', code: room5.code, name: 'Срок-2' });
+  await r5.next(m => isSnap(m) && m.status === 'playing');
+  expApp.rooms.get(room5.code).lastActivity = Date.now() - 70000;
+  const expired = await r5.next(m => isSnap(m) && m.status === 'expired', 3000);
+  eq(expired.winner, null, 'истёкшая комната не присуждает победу');
+  ok(!expApp.rooms.has(room5.code), 'истёкшая комната удалена из памяти');
+  r5.close();
+  b5.close();
+  await expApp.close();
 }
 
 /* ---------- мусор не ломает сервер ---------- */

@@ -56,7 +56,7 @@ const isSnap = m => m.t === 'snap';
 
 /* ---------- первая «жизнь» сервера ---------- */
 const store1 = openStore(dbFile);
-const app1 = createApp({ store: store1, moveMs: 5000, graceMs: 5000 });
+const app1 = createApp({ store: store1, roomTtlMs: 60000, sweepMs: 20 });
 const addr1 = await app1.listen(0, '127.0.0.1');
 const ws1 = `ws://127.0.0.1:${addr1.port}/ws`;
 
@@ -102,6 +102,7 @@ const before = {
   pieces: Object.keys(room.state.pieces).length,
   revealed: room.revealed.size,
   log: room.log.length,
+  lastActivity: room.lastActivity,
 };
 ok(before.pieces >= 48, 'на доске есть фигуры');
 ok(before.log >= 2, 'журнал заполнен');
@@ -110,7 +111,7 @@ await app1.close();
 
 /* ---------- вторая «жизнь»: состояние восстановлено ---------- */
 const store2 = openStore(dbFile);
-const app2 = createApp({ store: store2, moveMs: 5000, graceMs: 5000 });
+const app2 = createApp({ store: store2, roomTtlMs: 60000, sweepMs: 20 });
 const addr2 = await app2.listen(0, '127.0.0.1');
 const restored = app2.rooms.get(code);
 ok(!!restored, 'комната восстановлена из SQLite');
@@ -123,7 +124,8 @@ eq(restored.log.length, before.log, 'журнал сохранён');
 eq(restored.players.red.token, tokenRed, 'токен красных сохранён');
 eq(restored.players.blue.token, tokenBlue, 'токен синих сохранён');
 eq(restored.players.red.connected, false, 'после рестарта никто не подключён');
-eq(restored.deadline, 0, 'часы хода стоят, пока никто не вернулся');
+ok(Math.abs(restored.lastActivity - before.lastActivity) < 1000, 'время последней активности восстановлено');
+ok(!('deadline' in restored), 'таймера хода у комнаты больше нет');
 
 // игрок возвращается по токену — попадает в ту же партию
 const a2 = await connect(`ws://127.0.0.1:${addr2.port}/ws`);
@@ -133,7 +135,7 @@ eq(back.reconnected, true, 'сервер узнал игрока после пе
 const snap2 = await a2.next(isSnap);
 eq(snap2.seq, before.seq, 'клиент получил ту же позицию');
 eq(Object.keys(snap2.view.pieces).length, before.pieces, 'срез содержит всю позицию');
-ok(snap2.deadline > Date.now(), 'часы снова идут после возвращения игрока');
+ok(!('deadline' in snap2), 'в снимке нет часов хода');
 
 /* ---------- завершение партии уходит в архив ---------- */
 // второй игрок возвращается, чтобы партия была полноценной

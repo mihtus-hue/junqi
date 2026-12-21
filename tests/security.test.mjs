@@ -12,7 +12,7 @@ const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const store = sqliteAvailable() ? openStore(':memory:') : null;
-const app = createApp({ moveMs: 5000, graceMs: 800, trustProxy: true, store });
+const app = createApp({ roomTtlMs: 7 * 24 * 60 * 60 * 1000, trustProxy: true, store });
 const addr = await app.listen(0, '127.0.0.1');
 const PORT = addr.port;
 const BASE = `http://127.0.0.1:${PORT}`;

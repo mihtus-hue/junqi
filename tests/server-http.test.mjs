@@ -13,7 +13,7 @@ const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const app = createApp({ moveMs: 5000, graceMs: 2000 });
+const app = createApp({ roomTtlMs: 7 * 24 * 60 * 60 * 1000 });
 const addr = await app.listen(0, '127.0.0.1');
 const base = `http://127.0.0.1:${addr.port}`;
 const wsBase = `ws://127.0.0.1:${addr.port}/ws`;
@@ -25,8 +25,8 @@ const wsBase = `ws://127.0.0.1:${addr.port}/ws`;
   eq(res.headers.get('cache-control'), 'no-store', 'healthz не кешируется');
   const body = await res.json();
   eq(body.ok, true, 'healthz: ok');
-  eq(body.version, '4.6.0', 'healthz: версия');
-  eq(body.protocol, 3, 'healthz: протокол');
+  eq(body.version, '4.7.0', 'healthz: версия');
+  eq(body.protocol, 4, 'healthz: протокол');
   ok(body.rooms === 0 && body.conns === 0, 'healthz: комната и соединения считаются');
   ok(body.uptimeSec >= 0, 'healthz: uptime есть');
 }
@@ -79,7 +79,7 @@ const wsBase = `ws://127.0.0.1:${addr.port}/ws`;
 }
 
 /* ---------- рукопожатие и версия протокола ---------- */
-function connectRaw(pred, ms = 3000, helloV = 3) {
+function connectRaw(pred, ms = 3000, helloV = 4) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(wsBase);
     const seen = [];
@@ -97,8 +97,8 @@ function connectRaw(pred, ms = 3000, helloV = 3) {
 
 {
   const { ws, msg } = await connectRaw(m => m.t === 'hello');
-  eq(msg.v, 3, 'сервер сообщает версию протокола');
-  eq(msg.version, '4.6.0', 'сервер сообщает версию сборки');
+  eq(msg.v, 4, 'сервер сообщает версию протокола');
+  eq(msg.version, '4.7.0', 'сервер сообщает версию сборки');
   ws.close();
 }
 

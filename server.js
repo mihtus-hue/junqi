@@ -20,8 +20,8 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 // Версия протокола — растёт при несовместимых изменениях формата сообщений.
-const PROTOCOL = 3;
-const VERSION = '4.6.0';
+const PROTOCOL = 4;
+const VERSION = '4.7.0';
 
 const STATIC = {
   '/': ['app.html', 'text/html; charset=utf-8'],
@@ -193,9 +193,10 @@ class WsConn {
 /* ================= игра ================= */
 
 export function createApp(opts = {}) {
-  const moveMs = opts.moveMs ?? 60000;
-  const graceMs = opts.graceMs ?? 60000;
-  const roomTtlMs = opts.roomTtlMs ?? 3 * 60 * 60 * 1000;
+  // Дружеская сетевая партия живёт без часов на ход. Срок — 7 суток с последней
+  // активности; для тестов срок и период уборки можно уменьшить.
+  const roomTtlMs = opts.roomTtlMs ?? 7 * 24 * 60 * 60 * 1000;
+  const sweepMs = opts.sweepMs ?? 60000;
   const maxRooms = opts.maxRooms ?? 500;
   const heartbeatMs = opts.heartbeatMs ?? 25000;
   const connTimeoutMs = opts.connTimeoutMs ?? 60000;
@@ -253,28 +254,6 @@ export function createApp(opts = {}) {
   function log(room, text, cls) {
     room.log.push({ text, cls: cls || 'move' });
     if (room.log.length > 120) room.log.shift();
-  }
-
-  /* ---------- таймер хода ---------- */
-  const anyOnline = room => ['red', 'blue'].some(s => room.players[s] && room.players[s].connected);
-
-  function clearTimer(room) {
-    if (room.moveTimer) { clearTimeout(room.moveTimer); room.moveTimer = null; }
-    room.deadline = 0;
-  }
-
-  function armTimer(room) {
-    if (room.moveTimer) { clearTimeout(room.moveTimer); room.moveTimer = null; }
-    if (room.status !== 'playing') { room.deadline = 0; return; }
-    // Пока оба офлайн (например, партия восстановлена после перезапуска), часы стоят.
-    if (!anyOnline(room)) { room.deadline = 0; return; }
-    room.deadline = Date.now() + moveMs;
-    room.moveTimer = setTimeout(() => {
-      if (room.status !== 'playing') return;
-      const mv = QI.randomMove(room.state, room.state.turn);
-      if (!mv) return;
-      commit(room, mv, 'время вышло — сделан случайный ход');
-    }, moveMs + 25);
   }
 
   /* ---------- вскрытие фигур ---------- */
@@ -352,10 +331,7 @@ export function createApp(opts = {}) {
       room.reason = ev.reason;
       revealAll(room);
       log(room, `Партия окончена: победа ${who} — ${REASON[ev.reason] || ev.reason}`, 'win');
-      clearTimer(room);
       archiveGame(room);
-    } else {
-      armTimer(room);
     }
     room.lastActivity = Date.now();
     broadcast(room);
@@ -375,8 +351,6 @@ export function createApp(opts = {}) {
       revealed: [...room.revealed],
       log: room.log,
       seq: room.seq,
-      deadline: room.status === 'playing' ? room.deadline : 0,
-      moveMs,
       winner: room.winner,
       reason: room.reason,
       rematch: room.rematch,
@@ -391,7 +365,7 @@ export function createApp(opts = {}) {
 
   // Каждая рассылка — это изменение состояния: сохраняем комнату в SQLite.
   function broadcast(room) {
-    if (closed) return;
+    if (closed || room.deleted) return;
     if (persistRooms) {
       try { store.saveRoom(room); } catch (err) { console.error('не удалось сохранить комнату', room.code, err.message); }
     }
@@ -417,14 +391,13 @@ export function createApp(opts = {}) {
       winner: null,
       reason: null,
       players: { red: null, blue: null },
-      deadline: 0,
-      moveTimer: null,
       rematch: { red: false, blue: false },
+      deleted: false,
     };
   }
 
   function newPlayer(side, name, conn) {
-    return { token: newToken(), name: cleanName(name), side, conn, connected: true, graceTimer: null };
+    return { token: newToken(), name: cleanName(name), side, conn, connected: true };
   }
 
   function attach(client, room, player) {
@@ -445,7 +418,6 @@ export function createApp(opts = {}) {
     room.rematch = { red: false, blue: false };
     log(room, 'Партия началась. Красные ходят первыми, фигуры соперника закрыты.', 'info');
     room.lastActivity = Date.now();
-    armTimer(room);
   }
 
   // Восстановление активных комнат из SQLite после перезапуска сервера.
@@ -457,6 +429,7 @@ export function createApp(opts = {}) {
         if (rooms.has(row.code)) continue;
         const room = newRoom(row.code);
         room.createdAt = row.createdAt || room.createdAt;
+        room.lastActivity = row.updatedAt || room.lastActivity;
         room.status = row.status === 'playing' ? 'playing' : 'waiting';
         // комнаты, сохранённые до правила раскрытия флага, доигрываются по старым правилам
         if (row.state && row.state.flagReveal === undefined) {
@@ -478,7 +451,6 @@ export function createApp(opts = {}) {
             side: p.side,
             conn: null,
             connected: false,
-            graceTimer: null,
           };
         }
         rooms.set(room.code, room);
@@ -507,7 +479,7 @@ export function createApp(opts = {}) {
     attach(client, room, p);
     log(room, `Комната создана. ${p.name} за красных. Ждём второго игрока.`, 'info');
     client.conn.send({ t: 'room', code, token: p.token, side: p.side });
-    sendSnap(room, p);
+    broadcast(room);
   }
 
   function doJoin(client, msg) {
@@ -523,12 +495,10 @@ export function createApp(opts = {}) {
     for (const side of ['red', 'blue']) {
       const p = room.players[side];
       if (!p || !token || p.token !== token) continue;
-      if (p.graceTimer) { clearTimeout(p.graceTimer); p.graceTimer = null; }
       if (p.conn && p.conn !== client.conn && p.conn.open) { try { p.conn.close(); } catch { /* уже мёртв */ } }
       attach(client, room, p);
       room.lastActivity = Date.now();
       if (room.status === 'playing') log(room, `${p.name} вернулся в партию.`, 'info');
-      if (room.status === 'playing') armTimer(room);
       client.conn.send({ t: 'room', code, token: p.token, side: p.side, reconnected: true });
       broadcast(room);
       return;
@@ -572,7 +542,6 @@ export function createApp(opts = {}) {
     room.winner = QI.other(player.side);
     room.reason = 'resign';
     revealAll(room);
-    clearTimer(room);
     log(room, `${player.name} сдался. Победа за ${colorWord(room.winner)}.`, 'win');
     room.lastActivity = Date.now();
     archiveGame(room);
@@ -581,7 +550,7 @@ export function createApp(opts = {}) {
 
   function doRematch(client) {
     const { room, player } = client;
-    if (!room || !player || room.status !== 'over') return;
+    if (!room || !player || room.deleted || room.status !== 'over') return;
     room.rematch[player.side] = true;
     room.lastActivity = Date.now();
     if (room.rematch.red && room.rematch.blue) {
@@ -597,19 +566,54 @@ export function createApp(opts = {}) {
 
   function doLeave(client) {
     const { room, player } = client;
-    if (!room || !player) return;
-    if (room.status === 'playing') doResign(client);
+    if (!room || !player || room.deleted) return;
+    // В идущей партии это не сдача и не освобождение места: игрок просто выходит
+    // из-за стола, а его партия и токен ждут возвращения.
+    if (room.status === 'playing') {
+      if (player.conn && client.conn && player.conn === client.conn) {
+        player.conn = null;
+        player.connected = false;
+      }
+      client.room = null;
+      client.player = null;
+      log(room, `${player.name} вышел в лобби. Партия ждёт возвращения.`, 'info');
+      room.lastActivity = Date.now();
+      broadcast(room);
+      return;
+    }
     room.players[player.side] = null;
-    if (player.graceTimer) clearTimeout(player.graceTimer);
     client.room = null;
     client.player = null;
     room.lastActivity = Date.now();
     if (!room.players.red && !room.players.blue) {
-      clearTimer(room);
       rooms.delete(room.code);
       if (store) { try { store.deleteRoom(room.code); } catch (err) { console.error('store delete error', err.message); } }
     }
     else broadcast(room);
+  }
+
+  // Комната пережила свой срок. Показываем активным игрокам финальный снимок
+  // и аккуратно отпускаем их; после удаления старые сокеты больше её не воскресят.
+  function expireRoom(room) {
+    room.status = 'expired';
+    room.reason = 'expired';
+    for (const side of ['red', 'blue']) {
+      const p = room.players[side];
+      if (p && p.conn && p.conn.open) {
+        try { p.conn.send(snapshot(room, p)); } catch { /* сокет уже закрыт */ }
+      }
+    }
+    room.deleted = true;
+    rooms.delete(room.code);
+    if (store) { try { store.deleteRoom(room.code); } catch (err) { console.error('store delete error', err.message); } }
+    for (const side of ['red', 'blue']) {
+      const p = room.players[side];
+      if (p && p.conn) {
+        try { p.conn.close(); } catch { /* уже закрыт */ }
+        p.conn = null;
+        p.connected = false;
+      }
+    }
   }
 
   function onMessage(client, msg) {
@@ -641,30 +645,14 @@ export function createApp(opts = {}) {
 
   function onClose(client) {
     const { room, player } = client;
-    if (!room || !player) return;
+    if (!room || !player || room.deleted) return;
     if (player.conn !== client.conn) return; // старый сокет после переподключения
     player.conn = null;
     player.connected = false;
     room.lastActivity = Date.now();
     if (room.status === 'playing') {
-      log(room, `${player.name} отключился, ждём ${Math.round(graceMs / 1000)} с.`, 'info');
-      if (player.graceTimer) clearTimeout(player.graceTimer);
-      const side = player.side;
-      player.graceTimer = setTimeout(() => {
-        player.graceTimer = null;
-        if (player.connected || room.status !== 'playing') return;
-        room.status = 'over';
-        room.winner = QI.other(side);
-        room.reason = 'abandon';
-        revealAll(room);
-        clearTimer(room);
-        log(room, `${player.name} не вернулся. Победа за ${colorWord(room.winner)} по неявке.`, 'win');
-        archiveGame(room);
-        broadcast(room);
-      }, graceMs);
+      log(room, `${player.name} вышел из сети. Партия ждёт возвращения.`, 'info');
     }
-    // если оба офлайн — останавливаем часы, чтобы ходы не делались в пустоту
-    if (!anyOnline(room)) clearTimer(room);
     broadcast(room);
   }
 
@@ -871,12 +859,7 @@ export function createApp(opts = {}) {
   const sweep = setInterval(() => {
     const now = Date.now();
     for (const [code, room] of rooms) {
-      const busy = (room.players.red && room.players.red.connected) || (room.players.blue && room.players.blue.connected);
-      if (!busy && now - room.lastActivity > roomTtlMs) {
-        clearTimer(room);
-        rooms.delete(code);
-        if (store) { try { store.deleteRoom(code); } catch (err) { console.error('store delete error', err.message); } }
-      }
+      if (now - room.lastActivity > roomTtlMs) expireRoom(room);
     }
     // чистим статистику адресов, иначе карта растёт от разовых подключений
     for (const [ip, b] of ipStats) {
@@ -887,7 +870,7 @@ export function createApp(opts = {}) {
       if (b.api.length || b.joins.length) continue;
       ipStats.delete(ip);
     }
-  }, 60000);
+  }, sweepMs);
   if (sweep.unref) sweep.unref();
 
   // Heartbeat: ping всем и закрытие мёртвых соединений (иначе «тихий» сокет живёт часами).
@@ -905,13 +888,6 @@ export function createApp(opts = {}) {
     closed = true;
     clearInterval(sweep);
     clearInterval(heartbeat);
-    for (const room of rooms.values()) {
-      clearTimer(room);
-      for (const side of ['red', 'blue']) {
-        const p = room.players[side];
-        if (p && p.graceTimer) { clearTimeout(p.graceTimer); p.graceTimer = null; }
-      }
-    }
     for (const c of conns) { try { c.conn.close(); } catch { /* ignore */ } }
     conns.clear();
     ipStats.clear();
@@ -955,9 +931,9 @@ if (isMain) {
     console.error(`не удалось открыть SQLite (${dbFile}): ${err.message}`);
     console.error('партии не будут сохраняться');
   }
+  const roomTtlMs = Number(process.env.ROOM_TTL_MS);
   const app = createApp({
-    moveMs: Number(process.env.MOVE_MS || 60000),
-    graceMs: Number(process.env.GRACE_MS || 60000),
+    roomTtlMs: Number.isFinite(roomTtlMs) && roomTtlMs > 0 ? roomTtlMs : 7 * 24 * 60 * 60 * 1000,
     store,
   });
   const addr = await app.listen(port);

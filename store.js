@@ -151,12 +151,13 @@ export function openStore(file) {
       });
     },
 
-    // Возвращает комнаты, изменённые после cutoff (по умолчанию — за последние сутки).
-    loadRooms(cutoff = Date.now() - 24 * 60 * 60 * 1000) {
+    // Возвращает комнаты, изменённые после cutoff (по умолчанию — за последние 7 суток).
+    loadRooms(cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000) {
       const rows = selectRooms.all(cutoff, 'over');
       return rows.map(row => ({
         code: row.code,
         createdAt: row.created_at,
+        updatedAt: row.updated_at,
         status: row.status,
         state: parse(row.state, null),
         revealed: parse(row.revealed, []),

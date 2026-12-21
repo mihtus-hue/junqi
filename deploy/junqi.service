@@ -17,8 +17,7 @@ Group=junqi
 WorkingDirectory=/opt/junqi
 Environment=NODE_ENV=production
 Environment=PORT=8080
-Environment=MOVE_MS=60000
-Environment=GRACE_MS=60000
+Environment=ROOM_TTL_MS=604800000
 Environment=DB_FILE=/var/lib/junqi/junqi.db
 ExecStart=/usr/bin/node /opt/junqi/server.js
 Restart=always

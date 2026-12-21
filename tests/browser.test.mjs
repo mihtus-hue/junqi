@@ -40,7 +40,7 @@ const eq = (a, b, msg) => { assert.deepEqual(a, b, msg); checks++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- сервер ---------- */
-const app = createApp({ moveMs: 120000, graceMs: 120000 });
+const app = createApp({ roomTtlMs: 300000, sweepMs: 20 });
 const addr = await app.listen(0, '127.0.0.1');
 const base = `http://127.0.0.1:${addr.port}`;
 
@@ -258,15 +258,100 @@ const afterDom = await evaluate(`(async () => {
 ok(afterDom.log >= 2, 'журнал в браузере обновился');
 ok(afterDom.last >= 2, 'последний ход подсвечен');
 
+/* ---------- неторопливая партия: в лобби без сдачи и возврат ---------- */
+await evaluate(`document.getElementById('btn-newroom').click(), true`);
+const inLobby = await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 40; i++) {
+    const lobby = document.getElementById('lobby');
+    if (lobby.style.display !== 'none' && !document.getElementById('resumeCard').hidden) break;
+    await sleep(80);
+  }
+  return {
+    lobby: document.getElementById('lobby').style.display !== 'none',
+    resumeShown: !document.getElementById('resumeCard').hidden,
+    lastRoom: localStorage.getItem('junqi.lastRoom'),
+    token: localStorage.getItem('junqi.token.' + ${JSON.stringify(code)}),
+  };
+})()`);
+ok(inLobby.lobby && inLobby.resumeShown, 'в лобби видна карточка продолжения');
+eq(inLobby.lastRoom, code, 'код комнаты сохранён для возврата');
+ok(!!inLobby.token, 'токен не стёрт при выходе в лобби');
+
+await host.next(m => m.t === 'snap' && m.opponent && m.opponent.connected === false);
+eq(app.rooms.get(code).status, 'playing', 'выход в лобби не сдал партию');
+const hv2 = pickMove(afterMove.view, 'red');
+host.send({ t: 'move', from: hv2.from, to: hv2.to, seq: afterMove.seq });
+const whileAway = await host.next(m => m.t === 'snap' && m.seq === afterMove.seq + 1);
+eq(whileAway.view.turn, 'blue', 'отсутствующий соперник не мешает сделать ход');
+
+await evaluate(`document.getElementById('btn-resume').click(), true`);
+ok(await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 80; i++) {
+    const game = document.getElementById('gameScreen');
+    if (!game.classList.contains('hidden') && document.getElementById('status').textContent.includes('Ваш ход')) return true;
+    await sleep(100);
+  }
+  return false;
+})()`), 'продолжение партии вернуло за стол');
+await host.next(m => m.t === 'snap' && m.opponent && m.opponent.connected === true);
+
+/* ---------- соперник закрыл вкладку: ждём, а не побеждаем по таймеру ---------- */
+host.ws.close();
+ok(await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 80; i++) {
+    if (document.getElementById('status').textContent.includes('соперник не в сети')) return true;
+    await sleep(100);
+  }
+  return false;
+})()`), 'офлайн соперника виден в статусе');
+await sleep(1400);
+eq(app.rooms.get(code).status, 'playing', 'после старого grace партия всё ещё ждёт');
+eq(app.rooms.get(code).seq, afterMove.seq + 1, 'за отсутствующего не сделано случайного хода');
+const stillWaiting = await evaluate(`({
+  status: document.getElementById('status').textContent,
+  over: document.getElementById('overOverlay').classList.contains('show')
+})`);
+ok(stillWaiting.status.includes('соперник не в сети') && !stillWaiting.over, 'таймер не закончил партию');
+
+const host2 = await wsClient(`ws://127.0.0.1:${addr.port}/ws`);
+host2.send({ t: 'join', code, token: roomMsg.token, name: 'Хозяин' });
+await host2.next(m => m.t === 'room' && m.reconnected === true);
+await host2.next(m => m.t === 'snap' && m.status === 'playing');
+ok(await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 80; i++) {
+    const s = document.getElementById('status').textContent;
+    if (s.includes('Ваш ход') && !s.includes('не в сети')) return true;
+    await sleep(100);
+  }
+  return false;
+})()`), 'возвращение соперника сразу видно в статусе');
+
 /* ---------- скриншот ---------- */
 const shot = await cdpSend('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync(path.join(ROOT, 'preview-online.png'), Buffer.from(shot.data, 'base64'));
 ok(fs.statSync(path.join(ROOT, 'preview-online.png')).size > 20000, 'скриншот сохранён');
 
+/* ---------- истёкшая комната возвращает в лобби без победителя ---------- */
+app.rooms.get(code).lastActivity = Date.now() - 310000;
+ok(await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 80; i++) {
+    const lobby = document.getElementById('lobby');
+    if (lobby.style.display !== 'none' && document.getElementById('lobbyErr').textContent.includes('Срок комнаты')) return true;
+    await sleep(100);
+  }
+  return false;
+})()`), 'истёкшая комната возвращает в лобби');
+
 /* ---------- уборка ---------- */
 try { await cdpSend('Browser.close'); } catch { /* уже закрыт */ }
 try { child.kill(); } catch { /* уже мёртв */ }
 host.ws.close();
+host2.ws.close();
 await app.close();
 await sleep(200);
 fs.rmSync(profile, { recursive: true, force: true });

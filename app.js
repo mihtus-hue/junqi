@@ -13,12 +13,12 @@ window.I18N.initLang();
 const typeName = t => window.I18N.typeName(t, TYPE[t] ? TYPE[t].name : t);
 
 // Версия протокола: должна совпадать с сервером, иначе просим обновить страницу.
-const PROTOCOL = 3;
+const PROTOCOL = 4;
 
 const $ = id => document.getElementById(id);
 const el = {
   game: $('gameScreen'), lobby: $('lobby'), board: $('board'), cells: $('cells'), lines: $('lines'),
-  status: $('status'), turnDot: $('turnDot'), pills: $('pills'), timer: $('timer'), hint: $('hint'),
+  status: $('status'), turnDot: $('turnDot'), pills: $('pills'), hint: $('hint'),
   log: $('log'), legend: $('legend'), roomPill: $('roomPill'), roomLink: $('roomLink'),
   name: $('name'), code: $('code'), lobbyErr: $('lobbyErr'),
   btnCreate: $('btn-create'), btnJoin: $('btn-join'), btnResign: $('btn-resign'), btnRematch: $('btn-rematch'),
@@ -30,6 +30,7 @@ const el = {
   boardViewBar: $('boardViewBar'), boardViewNote: $('boardViewNote'), btnBoardView: $('btn-board-view'),
   connTitle: $('connTitle'), connText: $('connText'),
   overTitle: $('overTitle'), overText: $('overText'), toast: $('toast'),
+  resumeCard: $('resumeCard'), btnResume: $('btn-resume'), resumeCode: $('resumeCode'),
 };
 
 const S = {
@@ -185,11 +186,21 @@ function handle(msg) {
     S.pending = false;
     store('junqi.name', playerName());
     store('junqi.token.' + msg.code, msg.token);
+    store('junqi.lastRoom', msg.code);
     showGame();
     if (msg.reconnected) toast(L('Вы вернулись в партию', 'You are back in the game'));
     return;
   }
   if (msg.t === 'snap') {
+    if (msg.status === 'expired') {
+      expiredToLobby();
+      return;
+    }
+    if (msg.status === 'playing' || msg.status === 'waiting') {
+      store('junqi.lastRoom', msg.code);
+    } else if (msg.status === 'over' && store('junqi.lastRoom') === msg.code) {
+      store('junqi.lastRoom', '');
+    }
     S.snap = msg;
     S.you = msg.you;
     S.pending = false;
@@ -206,7 +217,10 @@ function handle(msg) {
     }
     if (!S.code || msg.code === 'no-room' || msg.code === 'full') {
       // комнаты больше нет или она занята — возвращаемся в лобби
-      if (S.code) store('junqi.token.' + S.code, '');
+      if (S.code) {
+        store('junqi.token.' + S.code, '');
+        if (store('junqi.lastRoom') === S.code) store('junqi.lastRoom', '');
+      }
       S.code = null;
       S.token = null;
       S.snap = null;
@@ -236,6 +250,16 @@ function showLobby() {
   el.conn.classList.remove('show');
   el.lobbyErr.textContent = '';
   el.name.value = store('junqi.name') || '';
+  updateResumeCard();
+}
+
+function updateResumeCard() {
+  if (!el.resumeCard) return;
+  const code = store('junqi.lastRoom') || '';
+  const token = code ? store('junqi.token.' + code) : '';
+  const has = /^[A-Z0-9]{6}$/.test(code) && !!token;
+  el.resumeCard.hidden = !has;
+  if (el.resumeCode) el.resumeCode.textContent = has ? ' · ' + code : '';
 }
 
 function lobbyButtons(on) {
@@ -446,7 +470,13 @@ function renderStatus() {
   else if (snap.status === 'over') text = snap.winner === snap.you ? L('Победа', 'Victory') : L('Поражение', 'Defeat');
   else {
     const mine = snap.view.turn === snap.you;
-    text = mine ? L('Ваш ход', 'Your move') : L('Ход соперника', "Opponent's move");
+    const offline = !!opp && !opp.connected;
+    if (mine) text = offline
+      ? L('Ваш ход · соперник не в сети', 'Your move · opponent offline', '轮到你 · 对手不在线')
+      : L('Ваш ход', 'Your move');
+    else text = offline
+      ? L('Ждём соперника', 'Waiting for the opponent', '等待对手')
+      : L('Ход соперника', "Opponent's move");
     dot = snap.view.turn;
   }
   el.turnDot.className = 'tdot ' + dot;
@@ -512,22 +542,7 @@ function render() {
   renderLegend();
   renderOver();
   renderBoardViewBar();
-  tick();
   fitBoard();
-}
-
-/* ---------- таймер ---------- */
-function tick() {
-  const snap = S.snap;
-  const bar = el.timer.firstElementChild;
-  if (!snap || snap.status !== 'playing' || !snap.deadline) {
-    el.timer.style.visibility = 'hidden';
-    return;
-  }
-  el.timer.style.visibility = 'visible';
-  const left = Math.max(0, snap.deadline - Date.now());
-  bar.style.width = (Math.min(1, left / snap.moveMs) * 100).toFixed(1) + '%';
-  el.timer.classList.toggle('low', left < 15000);
 }
 
 /* ---------- ходы ---------- */
@@ -607,7 +622,11 @@ el.btnRematch.addEventListener('click', () => send({ t: 'rematch' }));
 el.btnAgain.addEventListener('click', () => send({ t: 'rematch' }));
 
 function leaveToLobby() {
-  if (S.code) store('junqi.token.' + S.code, '');
+  const code = S.code;
+  if (code) {
+    store('junqi.token.' + code, '');
+    if (store('junqi.lastRoom') === code) store('junqi.lastRoom', '');
+  }
   send({ t: 'leave' });
   S.code = null;
   S.token = null;
@@ -619,8 +638,65 @@ function leaveToLobby() {
   showLobby();
 }
 
-el.btnNewRoom.addEventListener('click', leaveToLobby);
+// «В лобби» во время идущей партии — не сдача: место за столом и токен остаются,
+// а в лобби появляется карточка «Продолжить партию».
+function backToLobbyKeepSeat() {
+  if (S.code) store('junqi.lastRoom', S.code);
+  send({ t: 'leave' });
+  S.code = null;
+  S.token = null;
+  S.snap = null;
+  S.you = null;
+  S.sel = null;
+  S.moves = [];
+  S.pending = false;
+  S.autoJoin = null;
+  showLobby();
+}
+
+function resumeLastRoom() {
+  const code = store('junqi.lastRoom') || '';
+  const token = code ? store('junqi.token.' + code) : '';
+  if (!/^[A-Z0-9]{6}$/.test(code) || !token) { updateResumeCard(); return; }
+  S.code = code;
+  S.token = token;
+  S.you = null;
+  S.snap = null;
+  S.sel = null;
+  S.moves = [];
+  S.pending = false;
+  S.autoJoin = null;
+  showGame();
+  el.conn.classList.add('show');
+  if (S.open) send({ t: 'join', code, token, name: playerName() });
+  else { S.retry = 0; connect(); }
+}
+
+function expiredToLobby() {
+  const code = S.code;
+  if (code) {
+    store('junqi.token.' + code, '');
+    if (store('junqi.lastRoom') === code) store('junqi.lastRoom', '');
+  }
+  S.code = null;
+  S.token = null;
+  S.snap = null;
+  S.you = null;
+  S.sel = null;
+  S.moves = [];
+  S.pending = false;
+  S.autoJoin = null;
+  showLobby();
+  el.lobbyErr.textContent = L('Срок комнаты истёк — начните новую партию',
+    'The room has expired — start a new game', '房间已过期——请开始新对局');
+}
+
+el.btnNewRoom.addEventListener('click', () => {
+  if (S.snap && S.snap.status === 'playing') backToLobbyKeepSeat();
+  else leaveToLobby();
+});
 el.btnOverNew.addEventListener('click', leaveToLobby);
+if (el.btnResume) el.btnResume.addEventListener('click', resumeLastRoom);
 el.btnReload.addEventListener('click', () => location.reload());
 
 el.btnCopy.addEventListener('click', async () => {
@@ -725,9 +801,9 @@ function boot() {
       S.autoJoin = room;
     }
   }
+  updateResumeCard();
   lobbyButtons(false);
   connect();
-  setInterval(tick, 250);
 }
 
 boot();

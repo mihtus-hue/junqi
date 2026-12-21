@@ -48,7 +48,6 @@
       <div class="card status-card">
         <div class="turnline"><span class="tdot gold" id="turnDot"></span><span id="status" role="status" aria-live="polite" data-ru="Соединение…" data-en="Connecting…">Соединение…</span></div>
         <div class="pills" id="pills"></div>
-        <div class="timer" id="timer"><i></i></div>
         <div class="board-view" id="boardViewBar" hidden>
           <span class="board-view-note" id="boardViewNote"></span>
           <button type="button" id="btn-board-view"></button>
@@ -59,7 +58,7 @@
         <div class="btns">
           <button id="btn-resign" data-ru="Сдаться" data-en="Resign">Сдаться</button>
           <button id="btn-rematch" hidden data-ru="Реванш" data-en="Rematch">Реванш</button>
-          <button id="btn-newroom" data-ru="Новая комната" data-en="New room">Новая комната</button>
+          <button id="btn-newroom" data-ru="В лобби" data-en="Lobby" data-zh="大厅">В лобби</button>
         </div>
         <div class="link-row">
           <input id="roomLink" readonly>
@@ -132,11 +131,13 @@
           <ul>
             <li data-ru="Ходы проверяет сервер, а не браузер: подсказки на доске — только удобство."
               data-en="The server validates moves, not the browser: on-board hints are just convenience.">Ходы проверяет сервер, а не браузер: подсказки на доске — только удобство.</li>
-            <li data-ru="На ход даётся 60 секунд, иначе ход делается случайно."
-              data-en="A move has 60 seconds, otherwise a random move is played.">На ход даётся <b>60 секунд</b>, иначе ход делается случайно.</li>
-            <li data-ru="При обрыве связи партия ждёт 60 секунд: перезагрузите страницу или откройте ссылку снова — вы вернётесь на своё место. Если не вернуться, победа достанется сопернику."
-              data-en="On a disconnect the game waits 60 seconds: reload the page or reopen the link and you return to your seat. If you do not, the opponent wins.">При обрыве связи партия ждёт <b>60 секунд</b>: перезагрузите страницу или откройте ссылку снова —
-              вы вернётесь на своё место. Если не вернуться, победа достанется сопернику.</li>
+            <li data-ru="Таймера хода нет: можно играть быстро, пока оба у экрана, или неторопливо, если кто-то отошёл."
+              data-en="There is no move timer: play quickly while both are at the screen, or take your time when someone steps away."
+              data-zh="没有走棋计时：两人都在时可以快下，有人离开时也可以慢慢来。">Таймера хода нет: можно играть быстро, пока оба у экрана, или неторопливо, если кто-то отошёл.</li>
+            <li data-ru="Если вы закрыли вкладку или пропала связь, партия сохранится. Вернитесь по той же ссылке или через «Продолжить партию» в лобби. Комната живёт 7 суток с последней активности."
+              data-en="If you close the tab or lose connection, the game is kept. Return by the same link or through Resume game in the lobby. A room lives for 7 days since its last activity."
+              data-zh="如果关闭标签页或断网，对局会保留。请通过同一链接或大厅里的“继续对局”返回。房间自最后活动起保留 7 天。">Если вы закрыли вкладку или пропала связь, партия сохранится. Вернитесь по той же ссылке или через «Продолжить партию» в лобби.
+              Комната живёт <b>7 суток</b> с последней активности.</li>
             <li data-ru="Сдаться можно в любой момент кнопкой слева."
               data-en="You can resign at any moment with the button on the left.">Сдаться можно в любой момент кнопкой слева.</li>
           </ul>
@@ -154,9 +155,17 @@
       <span data-ru="Игротека" data-en="Game Shelf" data-zh="桌游馆">Игротека</span>
     </a>
     <h2 data-ru="Партия по сети" data-en="Online game">Партия по сети</h2>
-    <p class="note" data-ru="Создайте комнату и отправьте другу ссылку — он сядет за синих. Каждый видит только свои фигуры, чужие приходят закрытыми."
-      data-en="Create a room and send the link to a friend — they take blue. Each player sees only their own pieces; the opponent's come closed.">Создайте комнату и отправьте другу ссылку — он сядет за синих.
-      Каждый видит только свои фигуры, чужие приходят закрытыми.</p>
+    <p class="note" data-ru="Создайте комнату и отправьте ссылку. Играть можно быстро, пока оба у экрана, или неторопливо: партия ждёт ответа до 7 суток."
+      data-en="Create a room and send the link. Play quickly while both are at the screen, or take your time: the game waits up to 7 days."
+      data-zh="创建房间并发送链接。两人都在时可以快下，也可以慢慢来：对局最多等待 7 天。">Создайте комнату и отправьте ссылку.
+      Играть можно быстро, пока оба у экрана, или неторопливо: партия ждёт ответа до 7 суток.</p>
+
+    <div class="resume-card" id="resumeCard" hidden>
+      <div>
+        <strong data-ru="Партия ждёт вас" data-en="Your game is waiting" data-zh="对局在等你">Партия ждёт вас</strong><span id="resumeCode"></span>
+      </div>
+      <button id="btn-resume" class="primary" type="button" data-ru="Продолжить партию" data-en="Resume game" data-zh="继续对局">Продолжить партию</button>
+    </div>
 
     <label class="field"><span data-ru="Ваше имя" data-en="Your name">Ваше имя</span>
       <input id="name" maxlength="16" autocomplete="nickname" placeholder="Игрок"

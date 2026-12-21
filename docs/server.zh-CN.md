@@ -107,8 +107,7 @@ sudo systemctl restart junqi
 | 变量 | 默认值 | 作用 |
 |---|---|---|
 | `PORT` | `8080` | HTTP/WebSocket 端口 |
-| `MOVE_MS` | `60000` | 每步时间限制 |
-| `GRACE_MS` | `60000` | 断线后等待重连的时间 |
+| `ROOM_TTL_MS` | `604800000` | 自最后活动起的房间保留时间（7 天） |
 | `DB_FILE` | `junqi.db` | SQLite 文件；`:memory:` 关闭磁盘存储 |
 | `TRUST_PROXY` | — | `1` — 信任 `X-Forwarded-For`/`X-Forwarded-Proto`（放在 nginx 后面时必须） |
 | `ALLOWED_ORIGINS` | — | 允许的额外 WebSocket Origin，逗号分隔（同主机始终允许） |

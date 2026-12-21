@@ -26,7 +26,7 @@
 
 - **单机**——单个 `junqi.html`，双击即玩：四档电脑难度、三种显示模式（明棋、暗棋（阵亡亮子）、暗棋）、动画、复盘。
 - **双人同屏**——同一文件：分步布阵、交接设备时的不透明遮挡、对手走棋回放。
-- **联网**——`server.js`（Node.js，零依赖）：房间号与链接、服务器仲裁、断线重连、走棋计时、再来一局、SQLite 存档。
+- **联网**——`server.js`（Node.js，零依赖）：房间号与链接、服务器仲裁、无计时等待（最长 7 天）、返回保存的对局、再来一局、SQLite 存档。
 
 ## 快速开始
 
@@ -77,7 +77,7 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 | **更新** | PWA 发现新版本会提示更新，不丢失当前对局 |
 | **阵型** | 16 种：14 种固定阵型，加「多样布阵」和「沿用上局」；可保存自己的阵型并交换代码 |
 | **双人同屏** | 分步布阵、不透明遮挡、交接后回放对手的走法 |
-| **联网** | 房间号与链接、服务器校验、走棋计时、断线重连、认输、再来一局、SQLite 存档、蓝方棋盘旋转 |
+| **联网** | 房间号与链接、服务器校验、无计时等待最长 7 天、返回保存的对局、认输、再来一局、SQLite 存档、蓝方棋盘旋转 |
 | **界面** | 浅色主题（浅色竹、纸与木）和深色主题（哑光黄铜、绿色毛毡）、棋盘四周 A–E / 1–12 坐标、与棋子同材质的压印盾牌背面、复盘、动画速度、俄语/英语/简体中文 |
 | **棋子显示** | 数字、图形、汉字三种，独立于界面语言切换 |
 | **邀请** | 房间链接与二维码——朋友用手机扫码即可执蓝方 |
@@ -159,8 +159,9 @@ node server.js
 2. 复制形如 `http://.../?room=AB12CD` 的链接，或直接展示**二维码**——朋友用手机打开即执蓝方。
 
 服务器是仲裁者：真实状态只存在于服务器，浏览器只发送走棋意图。发给客户端的消息中
-根本不含对手的兵种。断线后对局等待 60 秒，页面会凭 `localStorage` 中的令牌自动重连；
-未返回则判对手获胜。每步限时 60 秒。支持认输与换边再来一局。
+根本不含对手的兵种。没有走棋计时：两人都在时可以快下，有人离开时对局会等待。房间自最后活动起
+保留 7 天，过期后不会判定胜负。页面会凭 `localStorage` 中的令牌自动重连；对局中点击「大厅」
+不会认输，大厅里会出现「继续对局」。支持认输与换边再来一局。
 
 <details>
 <summary>服务器运维</summary>
@@ -173,7 +174,7 @@ node server.js
 - **安全响应头**：CSP、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、
   `Permissions-Policy`。
 - **优雅停止**：收到 `SIGTERM`/`SIGINT` 时通知玩家后关闭套接字。
-- **环境变量**：`PORT`、`MOVE_MS`、`GRACE_MS`、`DB_FILE`、`TRUST_PROXY`。
+- **环境变量**：`PORT`、`ROOM_TTL_MS`（默认 7 天）、`DB_FILE`、`TRUST_PROXY`。
 - **存档 API**：`GET /api/games?limit=20`、`GET /api/games/代码`。
 
 </details>
@@ -186,7 +187,7 @@ node server.js
 
 - **数据库文件**：`DB_FILE`，默认是 `server.js` 旁的 `junqi.db`；`:memory:` 关闭写盘。
 - **进行中的对局可跨重启恢复**：局面、已揭示棋子、记录、步数与玩家令牌都会恢复；
-  双方离线时走棋计时暂停。
+  对局会等待玩家返回。
 - **已结束对局存档**：胜方、原因、名字、步数、记录与最终局面。
 - systemd 单元已配置 `StateDirectory=junqi` 与 `DB_FILE=/var/lib/junqi/junqi.db`；
   Docker 中数据库位于 `/data` 卷。
@@ -198,7 +199,7 @@ node server.js
 ```bash
 node tests/run-all.mjs           # 无头套件：构建、规则、AI、属性、QR、服务器、存储
 node tests/solo.test.mjs         # 88 项：单机与同屏（真实浏览器）
-node tests/browser.test.mjs      # 20 项：联网对局（真实浏览器）
+node tests/browser.test.mjs      # 32 项：联网对局（真实浏览器）
 node tests/online-ui.test.mjs    # 118 项：二维码、语言、坐标、手机布局与可访问性
 node tests/orientation.test.mjs  # 40 项：蓝方棋盘旋转、点击、坐标与保存
 node tests/theme.test.mjs        # 34 项：坐标框、B5 背面、主题材质、带细线的数字
@@ -226,7 +227,7 @@ CI 在每次推送和 PR 时运行无头套件；徽章在页面顶部。
 | [glyphs.js](glyphs.js) | 军衔标记与棋子图示（数字/图形/汉字） |
 | [i18n.js](i18n.js) | 俄语、英语、简体中文界面 |
 | [junqi.html](junqi.html) | 单文件单机游戏（由构建脚本生成） |
-| [server.js](server.js) | HTTP 静态服务 + WebSocket：房间、仲裁、计时、重连 |
+| [server.js](server.js) | HTTP 静态服务 + WebSocket：房间、仲裁、7 天等待、重连 |
 | [store.js](store.js) | SQLite 存档：进行中房间与历史 |
 | [app.html](app.html)、[app.js](app.js) | 联网客户端：大厅、棋盘、暗牌、记录、再来一局、二维码 |
 | [qr.js](qr.js) | 轻量二维码生成器（邀请链接） |
