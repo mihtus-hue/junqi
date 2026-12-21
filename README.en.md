@@ -11,7 +11,7 @@
 [![Node](https://img.shields.io/badge/node-22.5%2B-3c873a)](https://nodejs.org)
 [![CI](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml/badge.svg)](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml)
 
-[**▶ Play in the browser**](https://mihtus-hue.github.io/junqi/?lang=en) · [Download](../../releases/latest) · [По-русски](README.md)
+[**▶ Play in the browser**](https://junqi.funboard.site/?lang=en) · [Game Shelf](https://funboard.site/) · [Download](../../releases/latest) · [По-русски](README.md)
 
 <img src="preview.png" width="760" alt="Board: your pieces are open, the opponent's are hidden behind shields">
 
@@ -32,16 +32,14 @@ Three modes in one project:
 - **Online** — `server.js` on Node.js with zero dependencies: rooms by code and link, authoritative
   server, reconnect, move timer, rematch, SQLite archive.
 
-The site's home page (`index.html`) is the Game Shelf hub: a Junqi card with single-player, online
-and hotseat entries, plus a shelf for future board games.
-
 ## Quick start
 
 ### Play without installing
 
 Download [junqi.html](../../releases/latest) and open it — no internet needed. Or
-[play in the browser](https://mihtus-hue.github.io/junqi/?lang=en) from the Game Shelf home page
-(GitHub Pages). Single-player and hotseat work there; online play needs a running `server.js`.
+[play in the browser](https://junqi.funboard.site/?lang=en) — the primary address. The
+[GitHub Pages mirror](https://mihtus-hue.github.io/junqi/?lang=en) is also available.
+Junqi is part of [Game Shelf](https://funboard.site/).
 
 ### Run the server
 
@@ -110,10 +108,6 @@ Details and the measurement method — [docs/ai.md](docs/ai.md) (Russian).
 
 ## Screenshots
 
-Game Shelf home page:
-
-<img src="preview-hub.png" width="760" alt="Home page: a Junqi card with single-player and online buttons and a shelf for future board games">
-
 | Dark theme | Light theme | Online game |
 |---|---|---|
 | ![Dark theme](preview.png) | ![Light theme](preview-light.png) | ![Online game](preview-online.png) |
@@ -138,10 +132,8 @@ numbers, symbols or Chinese characters independently of the interface language.
 node tests/run-all.mjs           # headless suite: build, rules, AI, properties, QR, server, storage
 node tests/solo.test.mjs         # 88 checks: solo and hotseat game in a real browser
 node tests/browser.test.mjs      # 20 checks: online game in a browser
-node tests/hub.test.mjs          # 43 checks: home page and /, /app.html, /junqi.html routes
-node tests/hub.browser.test.mjs  # 38 checks: languages, theme, links, mode from URL, mobile layout
 node tests/mobile.test.mjs       # 100 checks: board fits at 6 resolutions, touch, notations
-node tests/pwa.test.mjs          # 47 checks: network-first, update banner, offline reload, empty HTML recovery
+node tests/pwa.test.mjs          # 46 checks: network-first, update banner, offline reload, empty HTML recovery
 node tests/i18n.test.mjs         # 37 checks: Russian and English UI and game modes
 node tests/online-ui.test.mjs    # 118 checks: QR, languages, coordinates, mobile layout and accessibility
 node tests/orientation.test.mjs  # 40 checks: blue board rotation, clicks, coordinates, persistence
@@ -156,7 +148,7 @@ node tests/a11y.test.mjs         # 18 checks: roles, labels, keyboard
 node tests/security.test.mjs     # 38 checks: server limits, Origin, HSTS
 ```
 
-CI runs the headless and browser suites on every push to `main` and on pull requests.
+CI runs the headless suite on every push to `main` and on pull requests.
 
 ## Files
 
@@ -171,9 +163,7 @@ CI runs the headless and browser suites on every push to `main` and on pull requ
 | [store.js](store.js) | SQLite persistence for active rooms and the archive |
 | [app.html](app.html), [app.js](app.js) | online client: lobby, board, hidden pieces, log, rematch, QR |
 | [qr.js](qr.js) | compact QR generator for invitation links |
-| [index.html](index.html) | Game Shelf home page: Junqi modes and a shelf for future games |
-| [hub.css](hub.css), [hub.js](hub.js) | home page styles, themes, languages and transitions |
-| [hub-board-bamboo.png](hub-board-bamboo.png), [hub-board-brass.png](hub-board-brass.png) | board covers for the dark and light themes |
+| [brand/](brand/) | vendored B1 brand kit, version 1.0.0 |
 | [docs/](docs/) | server setup, AI internals, rules (Russian) |
 | [deploy/](deploy/), [Dockerfile](Dockerfile) | systemd unit, nginx config, container |
 

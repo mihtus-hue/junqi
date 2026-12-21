@@ -21,15 +21,13 @@ const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 // Версия протокола — растёт при несовместимых изменениях формата сообщений.
 const PROTOCOL = 3;
-const VERSION = '4.5.0';
+const VERSION = '4.6.0';
 
 const STATIC = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/': ['app.html', 'text/html; charset=utf-8'],
+  '/index.html': ['app.html', 'text/html; charset=utf-8'],
   '/app.html': ['app.html', 'text/html; charset=utf-8'],
   '/junqi.html': ['junqi.html', 'text/html; charset=utf-8'],
-  '/hub.css': ['hub.css', 'text/css; charset=utf-8'],
-  '/hub.js': ['hub.js', 'text/javascript; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/engine.js': ['engine.js', 'text/javascript; charset=utf-8'],
   '/glyphs.js': ['glyphs.js', 'text/javascript; charset=utf-8'],
@@ -44,8 +42,11 @@ const STATIC = {
   '/icons/apple-touch-icon.png': ['icons/apple-touch-icon.png', 'image/png'],
   '/preview.png': ['preview.png', 'image/png'],
   '/preview-light.png': ['preview-light.png', 'image/png'],
-  '/hub-board-bamboo.png': ['hub-board-bamboo.png', 'image/png'],
-  '/hub-board-brass.png': ['hub-board-brass.png', 'image/png'],
+  '/brand/logo/b1-dark.svg': ['brand/logo/b1-dark.svg', 'image/svg+xml'],
+  '/brand/logo/b1-light.svg': ['brand/logo/b1-light.svg', 'image/svg+xml'],
+  '/brand/logo/b1-mono-ink.svg': ['brand/logo/b1-mono-ink.svg', 'image/svg+xml'],
+  '/brand/logo/b1-mono-ivory.svg': ['brand/logo/b1-mono-ivory.svg', 'image/svg+xml'],
+  '/brand/logo/b1-favicon.svg': ['brand/logo/b1-favicon.svg', 'image/svg+xml'],
 };
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -788,12 +789,7 @@ export function createApp(opts = {}) {
       return sendJson(200, game);
     }
 
-    // Старые ссылки-приглашения /?room=… сразу открывают сетевой клиент.
-    const roomEntry = url.searchParams.has('room')
-      && (url.pathname === '/' || url.pathname === '/index.html')
-      ? STATIC['/app.html']
-      : null;
-    const entry = roomEntry || STATIC[url.pathname];
+    const entry = STATIC[url.pathname];
     if (!entry) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', ...SEC });
       res.end('404');

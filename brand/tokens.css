@@ -1,0 +1,39 @@
+/*
+ * Funboard brand tokens, B1 "Три клетки и фишка".
+ * This file is vendored into funboard-site and games; it is not a runtime dependency.
+ */
+:root,
+[data-theme="dark"] {
+  --fb-bg: #0b1310;
+  --fb-bg-soft: #0f1b16;
+  --fb-panel: #13241c;
+  --fb-line: #2b4036;
+  --fb-ink: #f1e8d5;
+  --fb-ink-soft: #d3d9ca;
+  --fb-muted: #a6b1a1;
+  --fb-brass: #c9a66b;
+  --fb-brass-bright: #e0bf85;
+  --fb-brass-deep: #8e6937;
+  --fb-seal: #b43a2d;
+  --fb-seal-dark: #7e251d;
+  --fb-seal-ink: #fff3dd;
+  --fb-font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Songti SC", "STSong", serif;
+  --fb-font-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Noto Sans SC", Arial, sans-serif;
+  --fb-font-cn: "KaiTi", "STKaiti", "Kaiti SC", "Noto Serif CJK SC", "Songti SC", serif;
+}
+
+[data-theme="light"] {
+  --fb-bg: #ece1cb;
+  --fb-bg-soft: #f5edde;
+  --fb-panel: #fbf5e8;
+  --fb-line: #e0d3bb;
+  --fb-ink: #30291f;
+  --fb-ink-soft: #504534;
+  --fb-muted: #756348;
+  --fb-brass: #946d36;
+  --fb-brass-bright: #7d592a;
+  --fb-brass-deep: #a57d42;
+  --fb-seal: #ad372b;
+  --fb-seal-dark: #81261e;
+  --fb-seal-ink: #fff3dd;
+}

@@ -34,7 +34,6 @@ jobs:
         env:
           BROWSER_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: |
-          node tests/hub.browser.test.mjs
           node tests/solo.test.mjs
           node tests/mobile.test.mjs
           node tests/i18n.test.mjs

@@ -84,6 +84,9 @@
   padding:7px 9px;color:var(--text);font-size:12px;
 }
 .lang-fixed{position:fixed;top:12px;right:12px;z-index:70}
+.brand-home{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);text-decoration:none}
+.brand-home:hover{border-color:var(--gold)}
+.brand-home img{display:block;width:25px;height:25px}
 .lang-select{
   width:auto;padding:6px 8px;font-size:12px;border-radius:8px;
   background:#0f1a15;color:var(--text);border:1px solid var(--line);

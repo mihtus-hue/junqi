@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Игротека: упрощённый знак для favicon">
+  <g>
+    <rect x="14" y="14" width="60" height="60" rx="17" fill="#c9a66b"/>
+    <rect x="86" y="14" width="60" height="60" rx="17" fill="#c9a66b"/>
+    <rect x="14" y="86" width="60" height="60" rx="17" fill="#c9a66b"/>
+    <circle cx="116" cy="116" r="30" fill="#b43a2d"/>
+  </g>
+</svg>

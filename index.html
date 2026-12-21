@@ -1,206 +1,54 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1310">
-<meta name="description" content="Игротека: настольные игры в браузере. Цзюньци — китайские военные шахматы: одиночная игра, вдвоём за одним устройством и по сети.">
-<title data-ru="Игротека — настольные игры в браузере" data-en="Game Shelf — board games in your browser" data-zh="桌游馆 — 浏览器里的桌游">Игротека — настольные игры в браузере</title>
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="hub.css">
-<script src="hub.js"></script>
-<script src="i18n.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>军棋 · Цзюньци — китайские военные шахматы</title>
+<meta name="description" content="Китайские военные шахматы: одиночная игра в браузере, сетевой сервер и режим вдвоём.">
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    background: #101714; color: #e8e2d4;
+    font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+    text-align: center; padding: 24px;
+  }
+  .card { max-width: 460px; }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: .02em; color: #c9a227; }
+  p { margin: 0 0 18px; color: #9aa3b2; }
+  a.button {
+    display: inline-block; padding: 11px 20px; border-radius: 10px;
+    background: #c9a227; color: #14181f; text-decoration: none; font-weight: 600;
+  }
+  a.button:hover { filter: brightness(1.08); }
+  .small { margin-top: 18px; font-size: 12.5px; color: #6f7889; }
+  .langs { margin-top: 14px; font-size: 13px; }
+  .langs a { color: #c9a227; text-decoration: none; }
+  .langs a:hover { text-decoration: underline; }
+</style>
 </head>
 <body>
-
-<a class="skip-link" href="#game">
-  <span data-ru="Перейти к игре" data-en="Go to the game" data-zh="前往游戏">Перейти к игре</span>
-</a>
-
-<div class="bg-grid" aria-hidden="true"></div>
-<div class="bg-mark" aria-hidden="true">棋</div>
-
-<div class="page">
-
-  <header class="site-header">
-    <a class="brand" href="index.html">
-      <span class="brand-seal" aria-hidden="true">棋</span>
-      <span class="brand-copy">
-        <span class="brand-name" data-ru="Игротека" data-en="Game Shelf" data-zh="桌游馆">Игротека</span>
-        <span class="brand-tagline" data-ru="настольные игры в браузере" data-en="board games in your browser" data-zh="浏览器里的桌游">настольные игры в браузере</span>
-      </span>
-    </a>
-
-    <nav class="site-nav">
-      <a class="nav-link" href="#collection">
-        <span data-ru="Коллекция" data-en="Collection" data-zh="馆藏">Коллекция</span>
-      </a>
-
-      <div class="tools">
-        <label class="lang-switch">
-          <span class="visually-hidden" data-ru="Язык интерфейса" data-en="Interface language" data-zh="界面语言">Язык интерфейса</span>
-          <select id="langSel">
-            <option value="ru">Русский</option>
-            <option value="en">English</option>
-            <option value="zh">简体中文</option>
-          </select>
-        </label>
-        <button class="theme-btn" id="themeBtn" type="button" aria-label="Светлая или тёмная тема" title="Светлая или тёмная тема">◐</button>
-      </div>
-    </nav>
-  </header>
-
-  <main>
-
-    <section class="hero" id="game" aria-labelledby="hero-title">
-
-      <div class="hero-copy">
-        <p class="eyebrow">
-          <span class="eyebrow-number">01</span>
-          <span class="eyebrow-line" aria-hidden="true"></span>
-          <span data-ru="первая игра коллекции" data-en="first game in the collection" data-zh="馆藏第一款">первая игра коллекции</span>
-        </p>
-
-        <h1 class="hero-title" id="hero-title">
-          <span class="hero-title-cn" lang="zh-CN">军棋</span>
-          <span class="hero-title-lat" data-ru="Цзюньци" data-en="Junqi" data-zh="中国军棋">Цзюньци</span>
-        </h1>
-
-        <p class="lead" data-ru="Китайские военные шахматы. 25 фигур, скрытые звания и один флаг, который решает партию. Играйте с компьютером, вдвоём за одним экраном или по сети." data-en="Chinese military chess. 25 pieces, hidden ranks and one flag that decides the game. Play against the computer, with a friend on one screen, or online." data-zh="中国军棋。每方 25 枚棋子，兵种暗藏，一面军旗决定胜负。可与电脑对战、双人同屏，或联网对局。">Китайские военные шахматы. 25 фигур, скрытые звания и один флаг, который решает партию. Играйте с компьютером, вдвоём за одним экраном или по сети.</p>
-
-        <div class="play-grid">
-          <a class="play-card play-card-primary" href="junqi.html?mode=ai&amp;lang=ru" data-game-link>
-            <span class="play-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="4" width="16" height="16" rx="4"/>
-                <path d="M12 7.6l1.35 2.74 3.02.44-2.18 2.13.51 3.01L12 14.5l-2.7 1.42.51-3.01-2.18-2.13 3.02-.44z"/>
-              </svg>
-            </span>
-            <span class="play-copy">
-              <span class="play-title" data-ru="Одиночная игра" data-en="Single player" data-zh="单人游戏">Одиночная игра</span>
-              <span class="play-note" data-ru="против компьютера · 4 уровня" data-en="vs. the computer · 4 levels" data-zh="对战电脑 · 4 个难度">против компьютера · 4 уровня</span>
-            </span>
-            <span class="play-go" aria-hidden="true">→</span>
-          </a>
-
-          <a class="play-card" href="app.html?lang=ru" data-game-link>
-            <span class="play-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4.5" width="7" height="7" rx="2"/>
-                <rect x="14" y="12.5" width="7" height="7" rx="2"/>
-                <path d="M10 8h2.5a2 2 0 0 1 2 2v2.5"/>
-                <path d="M17.5 8.5v2.7M18.9 9.9l-1.4 1.3-1.4-1.3"/>
-              </svg>
-            </span>
-            <span class="play-copy">
-              <span class="play-title" data-ru="Сетевая игра" data-en="Online game" data-zh="联网对局">Сетевая игра</span>
-              <span class="play-note" data-ru="комната по коду или ссылке" data-en="room code or invite link" data-zh="房间号或邀请链接">комната по коду или ссылке</span>
-            </span>
-            <span class="play-go" aria-hidden="true">→</span>
-          </a>
-        </div>
-
-        <p class="hotseat-row">
-          <span class="hotseat-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="6" width="8" height="8" rx="2"/>
-              <rect x="13" y="10" width="8" height="8" rx="2"/>
-            </svg>
-          </span>
-          <a class="text-link" href="junqi.html?mode=duo&amp;lang=ru" data-game-link>
-            <span data-ru="Вдвоём за одним устройством" data-en="Two players, one device" data-zh="双人同屏">Вдвоём за одним устройством</span>
-            <span class="text-link-go" aria-hidden="true">→</span>
-          </a>
-        </p>
-
-        <dl class="facts">
-          <div>
-            <dt>5 × 12</dt>
-            <dd data-ru="клеток" data-en="squares" data-zh="棋格">клеток</dd>
-          </div>
-          <div>
-            <dt>25</dt>
-            <dd data-ru="фигур у каждой стороны" data-en="pieces per side" data-zh="每方棋子">фигур у каждой стороны</dd>
-          </div>
-          <div>
-            <dt>4</dt>
-            <dd data-ru="уровня ИИ" data-en="AI levels" data-zh="电脑难度">уровня ИИ</dd>
-          </div>
-        </dl>
-      </div>
-
-      <figure class="hero-art">
-        <div class="board-card">
-          <img class="board-img board-img-bamboo" src="hub-board-bamboo.png" width="439" height="663" alt="" aria-hidden="true">
-          <img class="board-img board-img-brass" src="hub-board-brass.png" width="439" height="663" alt="" aria-hidden="true">
-          <span class="board-mark" aria-hidden="true">军棋</span>
-        </div>
-        <figcaption class="visually-hidden" data-ru="Доска цзюньци 5 × 12: фигуры, лагеря, ставки и железные дороги." data-en="Junqi board, 5 × 12: pieces, camps, headquarters and railways." data-zh="军棋棋盘 5 × 12：棋子、营地、大本营和铁路。">Доска цзюньци 5 × 12: фигуры, лагеря, ставки и железные дороги.</figcaption>
-      </figure>
-
-    </section>
-
-    <section class="collection" id="collection" aria-labelledby="collection-title">
-      <div class="section-head">
-        <div class="section-head-copy">
-          <p class="eyebrow">
-            <span class="eyebrow-number">02</span>
-            <span class="eyebrow-line" aria-hidden="true"></span>
-            <span data-ru="Коллекция" data-en="Collection" data-zh="馆藏">Коллекция</span>
-          </p>
-          <h2 id="collection-title" data-ru="Место для новых игр" data-en="Room for new games" data-zh="留给新游戏的位置">Место для новых игр</h2>
-          <p class="section-lead" data-ru="Цзюньци — первая на этой полке. Следующие настольные игры получат свои карточки, режимы и место за столом." data-en="Junqi is first on this shelf. More board games will get their own cards, modes and a seat at the table." data-zh="军棋是这里的第一个游戏。接下来会有更多桌游，每款都有自己的卡片、玩法入口和位置。">Цзюньци — первая на этой полке. Следующие настольные игры получат свои карточки, режимы и место за столом.</p>
-        </div>
-        <div class="shelf-meta" aria-hidden="true">
-          <span>01—04</span>
-          <i></i>
-        </div>
-      </div>
-
-      <!-- Новая настольная игра: замените один .game-slot карточкой с обложкой,
-           описанием и входами в режимы. Сетка .shelf подстроится сама. -->
-      <div class="shelf">
-        <article class="game-slot game-slot-red">
-          <span class="slot-index" aria-hidden="true">02</span>
-          <span class="slot-plus" aria-hidden="true">+</span>
-          <div class="slot-copy">
-            <h3 data-ru="Скоро" data-en="Coming soon" data-zh="即将推出">Скоро</h3>
-            <p data-ru="место для следующей игры" data-en="room for the next game" data-zh="留给下一款游戏">место для следующей игры</p>
-          </div>
-        </article>
-
-        <article class="game-slot game-slot-blue">
-          <span class="slot-index" aria-hidden="true">03</span>
-          <span class="slot-plus" aria-hidden="true">+</span>
-          <div class="slot-copy">
-            <h3 data-ru="Скоро" data-en="Coming soon" data-zh="即将推出">Скоро</h3>
-            <p data-ru="место для следующей игры" data-en="room for the next game" data-zh="留给下一款游戏">место для следующей игры</p>
-          </div>
-        </article>
-
-        <article class="game-slot game-slot-gold">
-          <span class="slot-index" aria-hidden="true">04</span>
-          <span class="slot-plus" aria-hidden="true">+</span>
-          <div class="slot-copy">
-            <h3 data-ru="Скоро" data-en="Coming soon" data-zh="即将推出">Скоро</h3>
-            <p data-ru="место для следующей игры" data-en="room for the next game" data-zh="留给下一款游戏">место для следующей игры</p>
-          </div>
-        </article>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="site-footer">
-    <div class="footer-brand">
-      <span class="footer-seal" aria-hidden="true">棋</span>
-      <span class="footer-name" data-ru="Игротека" data-en="Game Shelf" data-zh="桌游馆">Игротека</span>
-    </div>
-    <p class="footer-note" data-ru="Настольные игры, которые всегда под рукой. Без установки и регистрации." data-en="Board games, always within reach. No installs or sign-ups." data-zh="随时都能来一局的桌游。无需安装，无需注册。">Настольные игры, которые всегда под рукой. Без установки и регистрации.</p>
-  </footer>
-
+<div class="card">
+  <h1>军棋 · Цзюньци</h1>
+  <p>Китайские военные шахматы: одиночная игра в браузере, сетевой сервер и режим вдвоём.</p>
+  <p><a class="button" id="go" href="junqi.html">Играть · Play</a></p>
+  <p class="langs">
+    <a href="junqi.html?lang=ru">Русский</a> ·
+    <a href="junqi.html?lang=en">English</a> ·
+    <a href="junqi.html?lang=zh-CN">简体中文</a>
+  </p>
+  <p class="small">Если переход не произошёл автоматически — нажмите кнопку.<br>
+  If the redirect does not work, use the button above.</p>
 </div>
-
+<script>
+  // сохраняем ?lang=ru|en|zh-CN при переходе на игру
+  var target = 'junqi.html' + location.search + location.hash;
+  document.getElementById('go').href = target;
+  if (document.getElementById('go')) {
+    // без meta-refresh: только JS, чтобы не потерять параметр языка
+    location.replace(target);
+  }
+</script>
 </body>
 </html>

@@ -13,7 +13,7 @@
 [![Made with](https://img.shields.io/badge/без%20зависимостей-0%20npm-3c873a)](#файлы)
 [![CI](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml/badge.svg)](https://github.com/mihtus-hue/junqi/actions/workflows/tests.yml)
 
-[**▶ Играть в браузере**](https://mihtus-hue.github.io/junqi/) · [Скачать](../../releases/latest) · [Правила](#правила) · [English](README.en.md)
+[**▶ Играть в браузере**](https://junqi.funboard.site/) · [Игротека](https://funboard.site/) · [Скачать](../../releases/latest) · [Правила](#правила) · [English](README.en.md)
 
 <img src="preview.png" width="760" alt="Доска: свои фигуры открыты, чужие закрыты щитами">
 
@@ -33,16 +33,13 @@
 - **Сетевая игра** — `server.js` на Node.js без зависимостей: комнаты по коду и ссылке, скрытые
   фигуры, переподключение, таймер, реванш, сохранение партий в SQLite.
 
-Главная страница сайта — хаб «Игротека» (`index.html`): карточка цзюньци с входами в одиночную
-игру, сеть и режим вдвоём, а ниже — полка под следующие настольные игры.
-
 ## Быстрый старт
 
 ### Играть без установки
 
 Скачайте [junqi.html](../../releases/latest) и откройте двойным щелчком — интернет не нужен.
-Или [играйте в браузере](https://mihtus-hue.github.io/junqi/) на главной «Игротеки» (GitHub Pages).
-Одиночная игра и игра вдвоём работают и там; для сетевой нужен запущенный `server.js`.
+Или [играйте в браузере](https://junqi.funboard.site/) — основной адрес игры. Зеркало доступно на
+[GitHub Pages](https://mihtus-hue.github.io/junqi/). Игра входит в [«Игротеку»](https://funboard.site/).
 
 ### Поднять сервер
 
@@ -107,10 +104,6 @@ Docker: `docker build -t junqi . && docker run -d --name junqi --restart=always 
 Звания и значки — в [docs/rules.md](docs/rules.md).
 
 ## Скриншоты
-
-Главная страница «Игротеки»:
-
-<img src="preview-hub.png" width="760" alt="Главная: карточка Цзюньци с кнопками одиночной и сетевой игры и полка под будущие настольные игры">
 
 | Тёмная тема | Светлая тема | Сетевая партия |
 |---|---|---|
@@ -178,8 +171,7 @@ Docker: `docker build -t junqi . && docker run -d --name junqi --restart=always 
 node server.js
 ```
 
-1. Откройте `http://localhost:8080`, нажмите **«Сетевая игра»** (или сразу
-   `http://localhost:8080/app.html`), введите имя и нажмите **«Создать комнату»**.
+1. Откройте `http://localhost:8080`, введите имя и нажмите **«Создать комнату»**.
 2. Скопируйте ссылку вида `http://.../?room=AB12CD` кнопкой **«Ссылка»** или покажите
    **QR-код** — друг открывает ссылку с телефона и садится за синих.
 
@@ -230,7 +222,6 @@ node server.js
 node build.mjs                   # собирает junqi.html и styles.css из общих исходников
 node tests/engine.test.mjs       # 37 776 проверок правил, включая раскрытие флага
 node tests/build.test.mjs        # сборка не разъехалась с исходниками
-node tests/hub.test.mjs          # 43 проверки: главная, маршруты /, /app.html и /junqi.html
 node tests/ai.test.mjs           # тактика ИИ, честность, скорость
 node tests/server.test.mjs       # 199 проверок сервера
 node tests/server-http.test.mjs  # 30 проверок: healthz, gzip, ETag, заголовки, версия, heartbeat, лимиты
@@ -240,12 +231,11 @@ node tests/qr.test.mjs           # 22 проверки QR: матрицы све
 node tests/solo.test.mjs         # 88 проверок одиночной и парной игры в настоящем браузере
 node tests/browser.test.mjs      # 20 проверок сетевой игры в браузере
 node tests/online-ui.test.mjs    # 118 проверок онлайн-клиента: QR, языки, координаты, мобильная вёрстка
-node tests/hub.browser.test.mjs  # 38 проверок главной: языки, тема, ссылки, режим из ссылки, телефон
 node tests/orientation.test.mjs  # 40 проверок: разворот доски синего, клики, координаты, сохранение
 node tests/theme.test.mjs        # 34 проверки: координатная рамка, рубашки B5, материалы тем, цифры с линией
 node tests/trail.test.mjs        # 10 проверок: трейл последнего хода и очистка при отмене
 node tests/mobile.test.mjs       # 100 проверок: доска в экране на 6 разрешениях, касание, обозначения
-node tests/pwa.test.mjs          # 47 проверок PWA: network-first, обновление, офлайн, пустой HTML и восстановление
+node tests/pwa.test.mjs          # 46 проверок PWA: network-first, обновление, офлайн, пустой HTML и восстановление
 node tests/i18n.test.mjs         # 37 проверок русского и английского интерфейса и режимов игры
 node tests/zh.test.mjs           # 36 проверок китайского интерфейса, режимов, обозначений и мобильной вёрстки
 node tests/ai-worker.test.mjs    # 21 проверка: ИИ в Web Worker, блокировка уровня, отмена задач
@@ -277,10 +267,9 @@ node tests/security.test.mjs     # 38 проверок безопасности 
 | [app.html](app.html), [app.js](app.js) | онлайн-клиент: лобби, доска, закрытые фигуры, журнал, реванш, QR приглашения |
 | [qr.js](qr.js) | компактный генератор QR-кодов для ссылки приглашения |
 | [build.mjs](build.mjs) | сборка `junqi.html` и `styles.css` |
+| [brand/](brand/) | вендорная копия бренд-кита B1 версии 1.0.0 |
 | [docs/](docs/) | подробно: установка на сервер, устройство ИИ, правила |
-| [index.html](index.html) | главная-хаб «Игротека»: Цзюньци, режимы и полка под следующие игры |
-| [hub.css](hub.css), [hub.js](hub.js) | оформление, темы, языки и переходы главной |
-| [hub-board-bamboo.png](hub-board-bamboo.png), [hub-board-brass.png](hub-board-brass.png) | обложки доски для тёмной и светлой темы |
+| [index.html](index.html) | страница GitHub Pages, ведёт на `junqi.html` |
 | [manifest.webmanifest](manifest.webmanifest), [sw.js](sw.js) | PWA: установка на телефон и офлайн-кэш |
 | [icons/](icons/) | иконки приложения 192/512 и maskable |
 | [deploy/](deploy/) | systemd-юнит и конфиг nginx |

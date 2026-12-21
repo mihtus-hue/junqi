@@ -16,7 +16,6 @@ const STEPS = [
   ['QR-коды', ['tests/qr.test.mjs']],
   ['сервер', ['tests/server.test.mjs']],
   ['HTTP-обвязка', ['tests/server-http.test.mjs']],
-  ['главная-хаб', ['tests/hub.test.mjs']],
   ['хранилище', ['tests/store.test.mjs']],
   ['безопасность', ['tests/security.test.mjs']],
 ];

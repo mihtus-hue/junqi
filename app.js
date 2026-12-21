@@ -37,8 +37,36 @@ const S = {
   code: null, token: null, you: null,
   sel: null, moves: [], pending: false,
   retry: 0, reconnectTimer: null, autoJoin: null, toastTimer: null, fatal: false,
-  notation: 'numeric', boardView: 'own',
+  notation: 'numeric', boardView: 'own', theme: 'dark',
 };
+
+const HUB_ORIGIN = 'https://funboard.site/';
+function updateBrandHome() {
+  const a = document.getElementById('brand-home');
+  if (!a) return;
+  const url = new URL(HUB_ORIGIN);
+  const current = getLang();
+  url.searchParams.set('lang', current === 'zh' ? 'zh-CN' : current);
+  url.searchParams.set('theme', S.theme);
+  a.href = url.href;
+  a.setAttribute('aria-label', current === 'zh' ? '桌游馆' : current === 'en' ? 'Game Shelf' : 'Игротека');
+}
+function applyTheme(theme) {
+  if (theme !== 'light' && theme !== 'dark') return;
+  S.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#ece1cb' : '#0b1310');
+  try { localStorage.setItem('junqi.theme', theme); } catch { /* приватный режим */ }
+  updateBrandHome();
+}
+try {
+  const q = new URLSearchParams(location.search).get('theme');
+  const saved = localStorage.getItem('junqi.theme');
+  if (q === 'light' || q === 'dark') applyTheme(q);
+  else if (saved === 'light' || saved === 'dark') applyTheme(saved);
+} catch { /* приватный режим */ }
+updateBrandHome();
 
 const sideWord = s => (s === 'red' ? L('красные', 'red', '红方') : L('синие', 'blue', '蓝方'));
 const sideNoun = s => (s === 'red' ? L('Красные', 'Red', '红方') : L('Синие', 'Blue', '蓝方'));
@@ -642,6 +670,7 @@ function updateLangSelect() {
 el.langSel.addEventListener('change', () => {
   setLang(el.langSel.value);
   updateLangSelect();
+  updateBrandHome();
   legendBuilt = false;
   renderLegend();
   if (S.snap) { render(); renderOver(); }

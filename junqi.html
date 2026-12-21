@@ -62,6 +62,9 @@
   header.top h1 .cn{color:var(--gold)}
   header.top .sub{color:var(--muted);font-size:13px}
   .top-actions{margin-left:auto;display:flex;gap:8px}
+  .brand-home{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);text-decoration:none}
+  .brand-home:hover{border-color:var(--gold)}
+  .brand-home img,.brand-home svg{display:block;width:25px;height:25px}
   .wrap{display:flex;gap:18px;align-items:flex-start;justify-content:center}
   .board-col{display:flex;flex-direction:column;align-items:center;gap:10px}
 
@@ -466,6 +469,14 @@
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
     <span class="sub" id="subtitle">одиночная игра · режим «Закрытая»</span>
     <div class="top-actions">
+      <a id="brand-home" class="brand-home" href="https://funboard.site/" title="Игротека" aria-label="Игротека" data-ru-title="Игротека" data-en-title="Game Shelf" data-zh-title="桌游馆">
+        <svg viewBox="0 0 160 160" width="25" height="25" aria-hidden="true" focusable="false">
+          <rect x="14" y="14" width="60" height="60" rx="17" fill="#c9a66b"/>
+          <rect x="86" y="14" width="60" height="60" rx="17" fill="#c9a66b"/>
+          <rect x="14" y="86" width="60" height="60" rx="17" fill="#c9a66b"/>
+          <circle cx="116" cy="116" r="30" fill="#b43a2d"/>
+        </svg>
+      </a>
       <select id="langSel" class="lang-select" aria-label="Язык интерфейса / Interface language" data-ru-title="Язык интерфейса" data-en-title="Interface language" data-zh-title="界面语言">
         <option value="ru" data-ru="Русский" data-en="Русский" data-zh="Русский">Русский</option>
         <option value="en" data-ru="English" data-en="English" data-zh="English">English</option>
@@ -3705,14 +3716,28 @@ const AI = (QI) => {
   };
 
   /* ---------- тема ---------- */
+  const HUB_ORIGIN = 'https://funboard.site/';
   function applyTheme(t) {
     S.theme = t;
     document.documentElement.dataset.theme = t;
     try { localStorage.setItem('junqi.theme', t); } catch { /* приватный режим */ }
+    updateBrandHome();
+  }
+  function updateBrandHome() {
+    const a = document.getElementById('brand-home');
+    if (!a) return;
+    const url = new URL(HUB_ORIGIN);
+    const current = getLang();
+    url.searchParams.set('lang', current === 'zh' ? 'zh-CN' : current);
+    url.searchParams.set('theme', S.theme);
+    a.href = url.href;
+    a.setAttribute('aria-label', current === 'zh' ? '桌游馆' : current === 'en' ? 'Game Shelf' : 'Игротека');
   }
   try {
+    const q = new URLSearchParams(location.search).get('theme');
     const saved = localStorage.getItem('junqi.theme');
-    if (saved === 'light' || saved === 'dark') applyTheme(saved);
+    if (q === 'light' || q === 'dark') applyTheme(q);
+    else if (saved === 'light' || saved === 'dark') applyTheme(saved);
   } catch { /* приватный режим */ }
 
   /* ---------- скорость анимации ---------- */
@@ -5440,6 +5465,7 @@ const AI = (QI) => {
   el.langSel.addEventListener('change', () => {
     setLang(el.langSel.value);
     updateLangSelect();
+    updateBrandHome();
     legendBuilt = false;
     buildTemplateSelect();
     renderSaved();
@@ -5450,6 +5476,7 @@ const AI = (QI) => {
   /* ---------- старт ---------- */
   window.I18N.initLang();
   updateLangSelect();
+  updateBrandHome();
   // Ссылки с главной страницы могут сразу выбрать режим: ?mode=ai или ?mode=duo.
   try {
     const preset = new URLSearchParams(location.search).get('mode');
