@@ -13,14 +13,14 @@ window.I18N.initLang();
 const typeName = t => window.I18N.typeName(t, TYPE[t] ? TYPE[t].name : t);
 
 // Версия протокола: должна совпадать с сервером, иначе просим обновить страницу.
-const PROTOCOL = 4;
+const PROTOCOL = 5;
 
 const $ = id => document.getElementById(id);
 const el = {
   game: $('gameScreen'), lobby: $('lobby'), board: $('board'), cells: $('cells'), lines: $('lines'),
-  status: $('status'), turnDot: $('turnDot'), pills: $('pills'), hint: $('hint'),
+  status: $('status'), turnDot: $('turnDot'), pills: $('pills'), hint: $('hint'), onlineMode: $('onlineMode'),
   log: $('log'), legend: $('legend'), roomPill: $('roomPill'), roomLink: $('roomLink'),
-  name: $('name'), code: $('code'), lobbyErr: $('lobbyErr'),
+  name: $('name'), code: $('code'), mode: $('mode'), lobbyErr: $('lobbyErr'),
   btnCreate: $('btn-create'), btnJoin: $('btn-join'), btnResign: $('btn-resign'), btnRematch: $('btn-rematch'),
   btnNewRoom: $('btn-newroom'), btnCopy: $('btn-copy'), btnAgain: $('btn-again'), btnOverNew: $('btn-over-new'),
   btnReload: $('btn-reload'), conn: $('connOverlay'), over: $('overOverlay'),
@@ -494,6 +494,18 @@ function renderStatus() {
   el.btnNewRoom.hidden = false;
 }
 
+function updateOnlineMode() {
+  if (!el.onlineMode) return;
+  const mode = (S.snap && S.snap.visibility) || 'referee';
+  if (mode === 'open') {
+    el.onlineMode.textContent = L('сетевая партия · открытая', 'online game · open', '联网对局 · 明棋');
+  } else if (mode === 'hidden') {
+    el.onlineMode.textContent = L('сетевая партия · полуоткрытая', 'online game · semi-open', '联网对局 · 暗棋（阵亡亮子）');
+  } else {
+    el.onlineMode.textContent = L('сетевая партия · закрытая', 'online game · closed', '联网对局 · 暗棋');
+  }
+}
+
 function renderLog() {
   const log = S.snap.log || [];
   el.log.innerHTML = log.slice(-60).map(e => `<div class="e ${esc(e.cls || 'move')}">${esc(e.text)}</div>`).join('')
@@ -542,6 +554,7 @@ function render() {
   renderLegend();
   renderOver();
   renderBoardViewBar();
+  updateOnlineMode();
   fitBoard();
 }
 
@@ -597,7 +610,7 @@ function onCell(i) {
 el.btnCreate.addEventListener('click', () => {
   el.lobbyErr.textContent = '';
   store('junqi.name', playerName());
-  if (!send({ t: 'create', name: playerName() })) el.lobbyErr.textContent = L('Нет связи с сервером, подождите…', 'No connection to the server, please wait…');
+  if (!send({ t: 'create', name: playerName(), mode: el.mode ? el.mode.value : 'referee' })) el.lobbyErr.textContent = L('Нет связи с сервером, подождите…', 'No connection to the server, please wait…');
 });
 
 el.btnJoin.addEventListener('click', () => {

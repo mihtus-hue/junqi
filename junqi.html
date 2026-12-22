@@ -5012,7 +5012,9 @@ const AI = (QI) => {
     // Фигура, которая просто ходит, остаётся закрытой: имя видно только в открытом режиме,
     // своему хозяину и когда она погибла (тогда она вскрыта).
     const mineMove = S.mode === 'ai' && ev.side === S.human;
-    const attackerRevealed = S.visibility === 'open' || mineMove || ev.result === 'defender' || ev.result === 'both';
+    const bombRevealed = ev.piece === 'zhadan' && ev.result === 'both';
+    const attackerRevealed = S.visibility === 'open' || mineMove || bombRevealed
+      || (S.visibility === 'hidden' && (ev.result === 'defender' || ev.result === 'both'));
     const moveMode = S.visibility;
     // В скрытом режиме выживший защитник остаётся тайной; мина и бомба выдают себя взрывом.
     const pieceName = (type, hidden) => (hidden ? L('фигура', 'piece') : typeName(type));

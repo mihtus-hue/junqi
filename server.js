@@ -20,8 +20,8 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 // Версия протокола — растёт при несовместимых изменениях формата сообщений.
-const PROTOCOL = 4;
-const VERSION = '4.7.0';
+const PROTOCOL = 5;
+const VERSION = '4.8.0';
 
 const STATIC = {
   '/': ['app.html', 'text/html; charset=utf-8'],
@@ -57,8 +57,18 @@ const REASON = {
   abandon: 'соперник не вернулся',
 };
 
+const MODES = new Set(['open', 'hidden', 'referee']);
+const cleanMode = value => (MODES.has(value) ? value : null);
+
 const SIDE_RU = { red: 'Красные', blue: 'Синие' };
 const colorWord = side => (side === 'red' ? 'красных' : 'синих');
+
+// Тип фигуры в общей записи журнала виден только владельцу, в открытой партии
+// и после публичного вскрытия (погибшая в «Полуоткрытой», мина/бомба).
+function pieceLabel(room, side, viewer, type, id) {
+  if (room.visibility === 'open' || side === viewer || room.revealed.has(id)) return QI.TYPE[type].name;
+  return 'закрытая фигура';
+}
 
 const newCode = () => {
   const b = crypto.randomBytes(6);
@@ -257,20 +267,33 @@ export function createApp(opts = {}) {
   }
 
   /* ---------- вскрытие фигур ---------- */
-  // Погибшая фигура открывается обоим; встреченная мина тоже становится известной.
+  // Режим комнаты определяет, что становится публичным после боя.
   function revealCombat(room, ev) {
     if (!ev.defender) return;
-    if (ev.result === 'both') {
-      if (ev.attackerId) room.revealed.add(ev.attackerId);
-      if (ev.defenderId) room.revealed.add(ev.defenderId);
+    const add = id => { if (id) room.revealed.add(id); };
+    const mode = room.visibility || 'referee';
+    if (mode === 'open') {
+      add(ev.attackerId);
+      add(ev.defenderId);
       return;
     }
-    if (ev.result === 'attacker') {
-      if (ev.defenderId) room.revealed.add(ev.defenderId);
-    } else {
-      if (ev.attackerId) room.revealed.add(ev.attackerId);
+    if (ev.piece === 'zhadan' || ev.defender === 'zhadan') {
+      // Взрыв бомбы выдаёт обе фигуры в любом режиме.
+      add(ev.attackerId);
+      add(ev.defenderId);
+      return;
     }
-    if (ev.defender === 'dilei' && ev.defenderId) room.revealed.add(ev.defenderId);
+    if (ev.defender === 'dilei') add(ev.defenderId);
+    if (mode === 'hidden') {
+      if (ev.result === 'both') {
+        add(ev.attackerId);
+        add(ev.defenderId);
+      } else if (ev.result === 'attacker') {
+        add(ev.defenderId);
+      } else {
+        add(ev.attackerId);
+      }
+    }
   }
 
   function revealAll(room) {
@@ -290,7 +313,9 @@ export function createApp(opts = {}) {
         redName: room.players.red ? room.players.red.name : null,
         blueName: room.players.blue ? room.players.blue.name : null,
         moves: room.seq,
-        log: room.log,
+        log: room.log.map(e => (typeof e === 'string'
+          ? { text: e, cls: 'info' }
+          : { text: e.text != null ? e.text : (e.red || ''), cls: e.cls || 'info' })),
         state: room.state,
       });
     } catch (err) { console.error('не удалось сохранить партию в архив', room.code, err.message); }
@@ -307,19 +332,26 @@ export function createApp(opts = {}) {
 
     const who = SIDE_RU[ev.side];
     const from = QI.cellName(ev.from), to = QI.cellName(ev.to);
-    const aName = QI.TYPE[ev.piece].name;
-    let entry;
-
-    if (!ev.defender) {
-      entry = { text: `${who}: ${aName} ${from} → ${to}`, cls: 'move' };
-    } else {
-      const dName = room.revealed.has(ev.defenderId) ? QI.TYPE[ev.defender].name : 'закрытая фигура';
-      const res = ev.result === 'attacker' ? 'побеждает атакующий'
-        : ev.result === 'defender' ? 'атакующий гибнет' : 'гибнут оба';
-      entry = { text: `${who}: ${aName} ${from} × ${dName} ${to} — ${res}`, cls: 'fight' };
+    const res = ev.result === 'attacker' ? 'побеждает атакующий'
+      : ev.result === 'defender' ? 'атакующий гибнет' : 'гибнут оба';
+    const makeText = viewer => {
+      const aName = pieceLabel(room, ev.side, viewer, ev.piece, ev.attackerId);
+      if (!ev.defender) return `${who}: ${aName} ${from} → ${to}`;
+      const dName = pieceLabel(room, ev.defenderSide, viewer, ev.defender, ev.defenderId);
+      return `${who}: ${aName} ${from} × ${dName} ${to} — ${res}`;
+    };
+    const entry = {
+      cls: ev.defender ? 'fight' : 'move',
+      red: makeText('red'),
+      blue: makeText('blue'),
+      text: makeText(null),
+    };
+    if (note) {
+      entry.red += ` · ${note}`;
+      entry.blue += ` · ${note}`;
+      entry.text += ` · ${note}`;
     }
-    if (note) entry.text += ` · ${note}`;
-    log(room, entry.text, entry.cls);
+    room.log.push(entry);
     // гибель главкома раскрывает его флаг: информация публичная
     for (const side of ev.flagRevealed || []) {
       log(room, `${SIDE_RU[side]}: главком погиб — флаг раскрыт.`, 'win');
@@ -346,10 +378,15 @@ export function createApp(opts = {}) {
       code: room.code,
       you: p.side,
       status: room.status,
+      visibility: room.visibility || 'referee',
       last: room.lastMove,
       view: hasGame ? QI.publicView(room.state, p.side, room.revealed) : { pieces: {}, turn: 'red', you: p.side },
       revealed: [...room.revealed],
-      log: room.log,
+      log: room.log.map(e => {
+        if (typeof e === 'string') return { text: e, cls: 'info' };
+        const text = e[p.side] != null ? e[p.side] : e.text;
+        return { text: text != null ? text : '', cls: e.cls };
+      }),
       seq: room.seq,
       winner: room.winner,
       reason: room.reason,
@@ -387,6 +424,7 @@ export function createApp(opts = {}) {
       log: [],
       seq: 0,
       status: 'waiting',
+      visibility: 'referee',
       lastMove: null,
       winner: null,
       reason: null,
@@ -410,6 +448,9 @@ export function createApp(opts = {}) {
   function startGame(room) {
     room.state = QI.createGame();
     room.revealed = new Set();
+    if (room.visibility === 'open') {
+      for (const k in room.state.pieces) room.revealed.add(room.state.pieces[k].id);
+    }
     room.log = [];
     room.seq = 0;
     room.status = 'playing';
@@ -431,6 +472,7 @@ export function createApp(opts = {}) {
         room.createdAt = row.createdAt || room.createdAt;
         room.lastActivity = row.updatedAt || room.lastActivity;
         room.status = row.status === 'playing' ? 'playing' : 'waiting';
+        room.visibility = cleanMode(row.visibility) || 'hidden';
         // комнаты, сохранённые до правила раскрытия флага, доигрываются по старым правилам
         if (row.state && row.state.flagReveal === undefined) {
           row.state.flagReveal = false;
@@ -473,6 +515,7 @@ export function createApp(opts = {}) {
     let code = newCode();
     while (rooms.has(code)) code = newCode();
     const room = newRoom(code);
+    room.visibility = cleanMode(msg.mode) || 'referee';
     rooms.set(code, room);
     const p = newPlayer('red', msg.name, client.conn);
     room.players.red = p;

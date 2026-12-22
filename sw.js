@@ -8,7 +8,7 @@
 //  - новая версия не активируется сама, кроме случая, когда в кэше уже лежит пустой HTML
 //    (такой пользователь иначе не увидит ни игру, ни баннер обновления).
 
-const VERSION = '4.7.0'; // подставляется build.mjs из package.json
+const VERSION = '4.8.0'; // подставляется build.mjs из package.json
 const CACHE = 'junqi-v' + VERSION;
 const SHELL = './junqi.html';
 const MIN_HTML = 200;

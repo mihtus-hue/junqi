@@ -39,6 +39,12 @@ const page = await launch({ width: 900, height: 1000, url: `http://127.0.0.1:${p
 try {
   const { evaluate, waitFor, sleep } = page;
   ok(await waitFor(`!!document.getElementById('lobby')`, 8000), 'лобби открылось');
+  const lobbyMode = await evaluate(`(() => ({
+    value: document.getElementById('mode').value,
+    options: [...document.querySelectorAll('#mode option')].map(o => o.value),
+  }))()`);
+  eq(lobbyMode.value, 'referee', 'в лобби по умолчанию выбрана закрытая партия');
+  eq(lobbyMode.options, ['open', 'hidden', 'referee'], 'в лобби есть все три режима');
 
   // создаём комнату
   await evaluate(`(() => {
@@ -75,6 +81,8 @@ try {
     await page2.close();
   }
   ok(await waitFor(`document.querySelectorAll('.piece').length >= 40`, 5000), 'фигуры видны и у первого игрока');
+  ok((await evaluate(`document.getElementById('onlineMode').textContent`)).includes('закрытая'),
+    'в шапке партии показан закрытый режим');
   const coords = await evaluate(`(() => {
     const text = sel => [...document.querySelectorAll(sel + ' span')].map(s => s.textContent).join('');
     return { top: text('#coordsTop'), bottom: text('#coordsBottom'), left: text('#coordsLeft'), right: text('#coordsRight') };

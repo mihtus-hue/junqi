@@ -61,7 +61,7 @@ const addr1 = await app1.listen(0, '127.0.0.1');
 const ws1 = `ws://127.0.0.1:${addr1.port}/ws`;
 
 const a1 = await connect(ws1);
-a1.send({ t: 'create', name: 'Аня' });
+a1.send({ t: 'create', name: 'Аня', mode: 'hidden' });
 const roomMsg = await a1.next(isRoom);
 const code = roomMsg.code;
 const tokenRed = roomMsg.token;
@@ -98,6 +98,7 @@ const room = app1.rooms.get(code);
 const before = {
   seq: room.seq,
   status: room.status,
+  visibility: room.visibility,
   turn: room.state.turn,
   pieces: Object.keys(room.state.pieces).length,
   revealed: room.revealed.size,
@@ -117,6 +118,7 @@ const restored = app2.rooms.get(code);
 ok(!!restored, 'комната восстановлена из SQLite');
 eq(restored.seq, before.seq, 'номер хода сохранён');
 eq(restored.status, before.status, 'статус сохранён');
+eq(restored.visibility, before.visibility, 'режим партии сохранён');
 eq(restored.state.turn, before.turn, 'очередь хода сохранена');
 eq(Object.keys(restored.state.pieces).length, before.pieces, 'позиция сохранена');
 eq(restored.revealed.size, before.revealed, 'вскрытые фигуры сохранены');

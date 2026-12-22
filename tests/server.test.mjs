@@ -65,7 +65,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- сценарий ---------- */
 const red = await connectClient();
-red.send({ t: 'create', name: 'Аня' });
+red.send({ t: 'create', name: 'Аня', mode: 'hidden' });
 const roomMsg = await red.next(isRoom);
 ok(/^[A-Z0-9]{6}$/.test(roomMsg.code), 'код комнаты из 6 символов');
 eq(roomMsg.side, 'red', 'создатель за красных');
@@ -326,6 +326,107 @@ function stage(pieces, turn = 'red') {
   r5.close();
   b5.close();
   await expApp.close();
+}
+
+/* ---------- режим партии, вскрытие и журнал для каждого игрока ---------- */
+async function modeRoom(mode) {
+  const modeApp = createApp({ roomTtlMs: 60000, sweepMs: 20 });
+  const addr = await modeApp.listen(0, '127.0.0.1');
+  const url = `ws://127.0.0.1:${addr.port}/ws`;
+  const r = await connectClient(url);
+  const create = { t: 'create', name: 'Режим-1' };
+  if (mode) create.mode = mode;
+  r.send(create);
+  const first = await r.next(isRoom);
+  const b = await connectClient(url);
+  b.send({ t: 'join', code: first.code, name: 'Режим-2' });
+  const rs = await r.next(m => isSnap(m) && m.status === 'playing');
+  const bs = await b.next(m => isSnap(m) && m.status === 'playing');
+  return { app: modeApp, r, b, code: first.code, rs, bs };
+}
+
+function stageMode(t, pieces) {
+  const room = t.app.rooms.get(t.code);
+  room.state = { pieces, turn: 'red' };
+  room.revealed = new Set();
+  room.status = 'playing';
+  room.winner = null;
+  room.reason = null;
+  room.seq = t.rs.seq;
+  room.lastMove = null;
+  return room.seq;
+}
+
+{
+  const t = await modeRoom(null);
+  eq(t.rs.visibility, 'referee', 'без выбора включается закрытая партия');
+  const from = QI.idx(11, 1), to = QI.idx(11, 2);
+  const seq = stageMode(t, {
+    [from]: { id: 9701, side: 'red', type: 'siling' },
+    [to]: { id: 9702, side: 'blue', type: 'gongbing' },
+    [QI.idx(4, 1)]: { id: 9703, side: 'blue', type: 'paizhang' },
+  });
+  t.r.send({ t: 'move', from, to, seq });
+  const redSees = await t.r.next(m => isSnap(m) && m.seq === seq + 1);
+  const blueSees = await t.b.next(m => isSnap(m) && m.seq === seq + 1);
+  const redLast = redSees.log.find(e => e.cls === 'fight').text;
+  const blueLast = blueSees.log.find(e => e.cls === 'fight').text;
+  ok(redLast.includes('Главком') && redLast.includes('закрытая фигура'), 'свой нападавший виден, погибший защитник скрыт');
+  ok(!redLast.includes('Сапёр'), 'в закрытой партии звание погибшего защитника не показано');
+  ok(blueLast.includes('закрытая фигура') && blueLast.includes('Сапёр'), 'синий видит своё звание, но не чужого нападавшего');
+  ok(!blueLast.includes('Главком'), 'чужой нападавший не раскрыт в журнале');
+  ok(!redSees.revealed.includes(9702) && !blueSees.revealed.includes(9702), 'обычный погибший не попал в публично вскрытые');
+  eq(blueSees.view.pieces[to].type, null, 'синий не видит тип красного нападавшего');
+  t.r.close(); t.b.close(); await t.app.close();
+}
+
+{
+  const t = await modeRoom('hidden');
+  eq(t.rs.visibility, 'hidden', 'выбор полуоткрытой сохраняется');
+  const from = QI.idx(11, 1), to = QI.idx(11, 2);
+  const seq = stageMode(t, {
+    [from]: { id: 9711, side: 'red', type: 'siling' },
+    [to]: { id: 9712, side: 'blue', type: 'gongbing' },
+    [QI.idx(4, 1)]: { id: 9713, side: 'blue', type: 'paizhang' },
+  });
+  t.r.send({ t: 'move', from, to, seq });
+  const redSees = await t.r.next(m => isSnap(m) && m.seq === seq + 1);
+  const blueSees = await t.b.next(m => isSnap(m) && m.seq === seq + 1);
+  const redFight = redSees.log.find(e => e.cls === 'fight').text;
+  const blueFight = blueSees.log.find(e => e.cls === 'fight').text;
+  ok(redSees.revealed.includes(9712), 'полуоткрытая вскрывает погибшего защитника');
+  ok(redFight.includes('Сапёр'), 'погибший защитник назван в журнале');
+  ok(!blueFight.includes('Главком'), 'живой чужой нападавший в журнале скрыт');
+  ok(blueFight.includes('Сапёр'), 'погибший свой защитник назван');
+  t.r.close(); t.b.close(); await t.app.close();
+}
+
+{
+  const t = await modeRoom(null);
+  const from = QI.idx(11, 1), to = QI.idx(11, 2);
+  const seq = stageMode(t, {
+    [from]: { id: 9721, side: 'red', type: 'gongbing' },
+    [to]: { id: 9722, side: 'blue', type: 'dilei' },
+    [QI.idx(4, 1)]: { id: 9723, side: 'blue', type: 'paizhang' },
+  });
+  t.r.send({ t: 'move', from, to, seq });
+  const redSees = await t.r.next(m => isSnap(m) && m.seq === seq + 1);
+  const blueSees = await t.b.next(m => isSnap(m) && m.seq === seq + 1);
+  const redLast = redSees.log.find(e => e.cls === 'fight').text;
+  const blueLast = blueSees.log.find(e => e.cls === 'fight').text;
+  ok(redSees.revealed.includes(9722) && blueSees.revealed.includes(9722), 'мина вскрывается взрывом');
+  ok(redLast.includes('Мина') && blueLast.includes('Мина'), 'мина названа в журнале обоим');
+  ok(redLast.includes('Сапёр'), 'свой сапёр назван в журнале');
+  ok(!blueLast.includes('Сапёр'), 'чужой атакующий сапёр скрыт в закрытом журнале');
+  t.r.close(); t.b.close(); await t.app.close();
+}
+
+{
+  const t = await modeRoom('open');
+  eq(t.rs.visibility, 'open', 'выбор открытой сохраняется');
+  const blueTypes = Object.values(t.rs.view.pieces).filter(p => p.side === 'blue');
+  ok(blueTypes.length === 25 && blueTypes.every(p => !!p.type), 'в открытой партии видны все чужие типы');
+  t.r.close(); t.b.close(); await t.app.close();
 }
 
 /* ---------- мусор не ломает сервер ---------- */

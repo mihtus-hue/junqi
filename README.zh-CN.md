@@ -155,13 +155,17 @@ Docker：`docker build -t junqi . && docker run -d --name junqi --restart=always
 node server.js
 ```
 
-1. 打开 `http://localhost:8080`，输入名字，点击**「创建房间」**。
+1. 打开 `http://localhost:8080`，输入名字，选择**对局模式**（默认「暗棋」），点击**「创建房间」**。
 2. 复制形如 `http://.../?room=AB12CD` 的链接，或直接展示**二维码**——朋友用手机打开即执蓝方。
 
 服务器是仲裁者：真实状态只存在于服务器，浏览器只发送走棋意图。发给客户端的消息中
 根本不含对手的兵种。没有走棋计时：两人都在时可以快下，有人离开时对局会等待。房间自最后活动起
 保留 7 天，过期后不会判定胜负。页面会凭 `localStorage` 中的令牌自动重连；对局中点击「大厅」
 不会认输，大厅里会出现「继续对局」。支持认输与换边再来一局。
+
+创建房间时可以选择模式：「暗棋」（默认）、「暗棋（阵亡亮子）」或「明棋」。在暗棋中，阵亡和存活的
+棋子身份都不公开；只有地雷和炸弹会因爆炸而暴露。日志按玩家分别生成：自己的棋子有名称，
+对手的棋子在被公开前只写作「封闭棋子」。
 
 <details>
 <summary>服务器运维</summary>
@@ -200,7 +204,7 @@ node server.js
 node tests/run-all.mjs           # 无头套件：构建、规则、AI、属性、QR、服务器、存储
 node tests/solo.test.mjs         # 88 项：单机与同屏（真实浏览器）
 node tests/browser.test.mjs      # 32 项：联网对局（真实浏览器）
-node tests/online-ui.test.mjs    # 118 项：二维码、语言、坐标、手机布局与可访问性
+node tests/online-ui.test.mjs    # 121 项：模式、二维码、语言、坐标、手机布局与可访问性
 node tests/orientation.test.mjs  # 40 项：蓝方棋盘旋转、点击、坐标与保存
 node tests/theme.test.mjs        # 34 项：坐标框、B5 背面、主题材质、带细线的数字
 node tests/trail.test.mjs        # 10 项：最后一步路径与悔棋清除

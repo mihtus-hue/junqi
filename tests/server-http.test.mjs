@@ -25,8 +25,8 @@ const wsBase = `ws://127.0.0.1:${addr.port}/ws`;
   eq(res.headers.get('cache-control'), 'no-store', 'healthz не кешируется');
   const body = await res.json();
   eq(body.ok, true, 'healthz: ok');
-  eq(body.version, '4.7.0', 'healthz: версия');
-  eq(body.protocol, 4, 'healthz: протокол');
+  eq(body.version, '4.8.0', 'healthz: версия');
+  eq(body.protocol, 5, 'healthz: протокол');
   ok(body.rooms === 0 && body.conns === 0, 'healthz: комната и соединения считаются');
   ok(body.uptimeSec >= 0, 'healthz: uptime есть');
 }
@@ -79,7 +79,7 @@ const wsBase = `ws://127.0.0.1:${addr.port}/ws`;
 }
 
 /* ---------- рукопожатие и версия протокола ---------- */
-function connectRaw(pred, ms = 3000, helloV = 4) {
+function connectRaw(pred, ms = 3000, helloV = 5) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(wsBase);
     const seen = [];
@@ -97,8 +97,8 @@ function connectRaw(pred, ms = 3000, helloV = 4) {
 
 {
   const { ws, msg } = await connectRaw(m => m.t === 'hello');
-  eq(msg.v, 4, 'сервер сообщает версию протокола');
-  eq(msg.version, '4.7.0', 'сервер сообщает версию сборки');
+  eq(msg.v, 5, 'сервер сообщает версию протокола');
+  eq(msg.version, '4.8.0', 'сервер сообщает версию сборки');
   ws.close();
 }
 

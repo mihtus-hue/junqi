@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   status     TEXT NOT NULL,
+  visibility TEXT NOT NULL DEFAULT 'hidden',
   state      TEXT,
   revealed   TEXT NOT NULL,
   log        TEXT NOT NULL,
@@ -71,6 +72,13 @@ export function openStore(file) {
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA synchronous = NORMAL;');
   db.exec(SCHEMA);
+  // Старые активные комнаты играли в «Полуоткрытую»; после миграции они
+  // сохраняют этот режим, а новые комнаты получают выбранный при создании
+  // (по умолчанию — «Закрытая»).
+  const roomColumns = db.prepare('PRAGMA table_info(rooms)').all();
+  if (!roomColumns.some(c => c.name === 'visibility')) {
+    db.exec("ALTER TABLE rooms ADD COLUMN visibility TEXT NOT NULL DEFAULT 'hidden'");
+  }
 
   const tx = fn => {
     db.exec('BEGIN');
@@ -78,11 +86,12 @@ export function openStore(file) {
   };
 
   const upsertRoom = db.prepare(`
-    INSERT INTO rooms (code, created_at, updated_at, status, state, revealed, log, seq, winner, reason, rematch, last_move, deadline)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO rooms (code, created_at, updated_at, status, visibility, state, revealed, log, seq, winner, reason, rematch, last_move, deadline)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(code) DO UPDATE SET
       updated_at = excluded.updated_at,
       status = excluded.status,
+      visibility = excluded.visibility,
       state = excluded.state,
       revealed = excluded.revealed,
       log = excluded.log,
@@ -126,6 +135,7 @@ export function openStore(file) {
           room.createdAt,
           Date.now(),
           room.status,
+          room.visibility || 'referee',
           json(room.state),
           json([...room.revealed]),
           json(room.log),
@@ -159,6 +169,7 @@ export function openStore(file) {
         createdAt: row.created_at,
         updatedAt: row.updated_at,
         status: row.status,
+        visibility: row.visibility || 'hidden',
         state: parse(row.state, null),
         revealed: parse(row.revealed, []),
         log: parse(row.log, []),

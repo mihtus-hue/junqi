@@ -19,7 +19,7 @@
 <div class="app online hidden" id="gameScreen">
   <header class="top">
     <h1><span class="cn">军棋</span> · Цзюньци</h1>
-    <span class="sub" data-ru="сетевая партия · полуоткрытая" data-en="online game · semi-open" data-zh="联网对局 · 暗棋（阵亡亮子）">сетевая партия · полуоткрытая</span>
+    <span class="sub" id="onlineMode" data-ru="сетевая партия · закрытая" data-en="online game · closed" data-zh="联网对局 · 暗棋">сетевая партия · закрытая</span>
     <span class="pill" id="roomPill">—</span>
     <a id="brand-home" class="brand-home" href="https://funboard.site/" title="Игротека" aria-label="Игротека" data-ru-title="Игротека" data-en-title="Game Shelf" data-zh-title="桌游馆">
       <img src="brand/logo/b1-favicon.svg" width="25" height="25" alt="">
@@ -87,10 +87,10 @@
       <details class="card rules">
         <summary data-ru="Правила и сетевой режим" data-en="Rules and online mode">Правила и сетевой режим</summary>
         <div class="body">
-          <p data-ru="Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда). Партия идёт в сети в режиме «Полуоткрытая»: у каждого свой экран, фигуры соперника скрыты, но погибшие вскрываются."
-            data-en="Board 5 × 12: each side has 25 pieces, 5 camps (circles) and 2 HQs (corners of the back row). The online game uses Semi-open mode: each player has their own screen, the opponent's pieces are hidden, but fallen pieces are revealed."
-            data-zh="棋盘 5×12：每方 25 枚棋子、5 个营地（圆圈）和 2 个大本营（后排两角）。联网对局使用“暗棋（阵亡亮子）”模式：每方各有屏幕，对手棋子保持隐藏，但阵亡棋子会公开身份。">Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).
-          Партия идёт в сети в режиме «Полуоткрытая»: у каждого свой экран, <b>фигуры соперника скрыты, но погибшие вскрываются</b>.</p>
+          <p data-ru="Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда). Режим выбирается при создании комнаты: «Закрытая» (по умолчанию) не раскрывает звания даже после столкновений, «Полуоткрытая» вскрывает погибших и сработавшие мины, «Открытая» показывает все фигуры."
+            data-en="Board 5 × 12: each side has 25 pieces, 5 camps (circles) and 2 HQs (corners of the back row). The mode is chosen when the room is created: Closed (default) never reveals ranks after clashes, Semi-open reveals fallen pieces and triggered mines, Open shows all pieces."
+            data-zh="棋盘 5×12：每方 25 枚棋子、5 个营地（圆圈）和 2 个大本营（后排两角）。对局模式在创建房间时选择：“暗棋”（默认）即使交战也不公开身份，“暗棋（阵亡亮子）”公开阵亡棋子和触发的雷，“明棋”公开全部棋子。">Доска 5 × 12: у каждой стороны 25 фигур, 5 лагерей (кружки) и 2 ставки (углы заднего ряда).
+          Режим выбирается при создании комнаты: <b>«Закрытая»</b> (по умолчанию), «Полуоткрытая» или «Открытая».</p>
 
           <h4 data-ru="Обозначения" data-en="Symbols">Обозначения</h4>
           <ul>
@@ -170,6 +170,14 @@
     <label class="field"><span data-ru="Ваше имя" data-en="Your name">Ваше имя</span>
       <input id="name" maxlength="16" autocomplete="nickname" placeholder="Игрок"
         data-ru-ph="Игрок" data-en-ph="Player">
+    </label>
+
+    <label class="field"><span data-ru="Режим игры" data-en="Game mode" data-zh="对局模式">Режим игры</span>
+      <select id="mode" class="notation-select">
+        <option value="open" data-ru="Открытая" data-en="Open" data-zh="明棋">Открытая</option>
+        <option value="hidden" data-ru="Полуоткрытая" data-en="Semi-open" data-zh="暗棋（阵亡亮子）">Полуоткрытая</option>
+        <option value="referee" selected data-ru="Закрытая" data-en="Closed" data-zh="暗棋">Закрытая</option>
+      </select>
     </label>
 
     <button id="btn-create" class="primary" data-ru="Создать комнату" data-en="Create room">Создать комнату</button>
